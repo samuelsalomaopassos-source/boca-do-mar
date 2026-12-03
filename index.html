@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Boca do Mar · Lotes à beira-mar em Alcobaça, Bahia</title>
+  <meta name="description" content="Condomínio Boca do Mar: 571 lotes à beira-mar em Alcobaça, Bahia. Faça o passeio pelo condomínio e escolha o seu lote no mapa.">
+  <meta name="theme-color" content="#0A2E36">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preload" href="fonts/gambarino-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/general-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/general-sans-500.woff2" as="font" type="font/woff2" crossorigin>
+  <meta property="og:title" content="Boca do Mar · Lotes à beira-mar em Alcobaça, Bahia">
+  <meta property="og:description" content="Onde o mar beija a cidade e a vida vira canção. Faça o passeio e escolha o seu lote.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Boca do Mar">
+  <meta property="og:url" content="https://samuelsalomaopassos-source.github.io/boca-do-mar/">
+  <meta property="og:image" content="https://samuelsalomaopassos-source.github.io/boca-do-mar/og-boca-do-mar.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Vista aérea do Condomínio Boca do Mar, com os lotes e o mar">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="bar" id="topo">
+    <a class="bar__brand" href="#inicio" aria-label="Boca do Mar, voltar ao início">
+      <span class="bar__icon" data-svg="rosacea"></span><span class="bar__word" data-svg="wordmark-line"></span>
+    </a>
+    <nav class="bar__nav" aria-label="Seções">
+      <a href="#passeio">O passeio</a>
+      <a href="#lazer">O lazer</a>
+      <a href="#lotes">Os lotes</a>
+      <a href="#obra">A obra</a>
+      <a href="#contato">Contato</a>
+    </nav>
+    <button class="bar__tour" type="button" data-action="tour" aria-pressed="false">
+      <span class="bar__tour-icon" aria-hidden="true"></span><span class="bar__tour-label">Fazer o passeio</span>
+    </button>
+    <button class="bar__som" type="button" data-action="sound-on" aria-label="Ligar a música Verão 073" title="Ligar a música">
+      <span class="bars bars--still" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    </button>
+    <a class="btn btn--sol bar__cta" href="#lotes">Escolher meu lote</a>
+  </header>
+
+  <main id="conteudo">
+
+    <!-- 1. A capa do disco -->
+    <section class="hero" id="inicio" aria-labelledby="hero-title">
+      <div class="hero__stage" aria-hidden="true">
+        <canvas class="hero__canvas" id="rosacea-canvas"></canvas>
+        <div class="hero__fallback" data-svg="rosacea"></div>
+      </div>
+      <div class="hero__body">
+        <h1 class="hero__title" id="hero-title">
+          <span class="hero__wordmark" data-svg="wordmark-line" role="img" aria-label="Boca do Mar"></span>
+          <span class="sr-only">Boca do Mar</span>
+        </h1>
+        <p class="hero__line">Lotes à beira-mar em Alcobaça, Bahia</p>
+        <div class="hero__row">
+          <p class="hero__spec">571 lotes, de 176 a 1.183 m²</p>
+          <button class="btn btn--sol btn--big" type="button" data-action="enter-sound">
+            <span class="btn__play" aria-hidden="true"></span>Entrar com som
+          </button>
+          <p class="hero__spec">Avenida Atlântica, de frente para o mar</p>
+        </div>
+        <a class="hero__mute" href="#frase" data-action="enter-silent">Entrar sem som</a>
+      </div>
+    </section>
+
+    <!-- 2. A frase -->
+    <section class="frase" id="frase" aria-labelledby="frase-title">
+      <div class="frase__stairs" data-reveal="stairs">
+        <h2 class="frase__h" id="frase-title"><span class="frase__line" style="--i:0">Onde o mar</span> <span class="frase__line" style="--i:1">beija a cidade</span></h2>
+        <h2 class="frase__h"><span class="frase__line" style="--i:2">e a vida</span> <span class="frase__line" style="--i:3">vira canção</span></h2>
+      </div>
+      <div class="frase__photos" data-reveal>
+        <figure>
+          <img src="media/img/frase-praia.webp" width="960" height="640" alt="Perspectiva da praia em frente ao condomínio, com o portal ao fundo" loading="lazy" decoding="async">
+        </figure>
+        <figure>
+          <img src="media/img/frase-piscina.webp" width="960" height="640" alt="Perspectiva da piscina com prainha no fim da tarde" loading="lazy" decoding="async">
+        </figure>
+      </div>
+      <p class="frase__note" data-reveal>“Verão 073” é a música que a Pajé lançou para o Boca do Mar. No mapa, ela também virou nome de rua.</p>
+    </section>
+
+    <!-- 3. O passeio (cena de scroll) -->
+    <section class="reel" id="passeio" data-reel="a" aria-labelledby="passeio-title">
+      <div class="reel__sticky">
+        <canvas class="reel__canvas" aria-hidden="true"></canvas>
+        <img class="reel__poster" src="media/seq/mar/d/001.webp" alt="" aria-hidden="true">
+        <h2 class="sr-only" id="passeio-title">O passeio pelo condomínio</h2>
+        <div class="cap" data-seg="mar" data-a="0.03" data-b="0.84">
+          <h3 class="cap__title">O mar na porta</h3>
+          <p class="cap__text">Do outro lado da Avenida Atlântica, a areia. É assim que o Boca do Mar começa.</p>
+        </div>
+        <div class="cap cap--small" data-seg="t1" data-a="0.22" data-b="0.62">
+          <p class="cap__text">Atravesse a avenida.</p>
+        </div>
+        <div class="cap" data-seg="portal" data-a="-0.35" data-b="0.92">
+          <h3 class="cap__title">Um arco na chegada</h3>
+          <p class="cap__text">A portaria fica sob um arco de madeira, com o símbolo do Boca do Mar no alto.</p>
+        </div>
+        <div class="cap cap--small" data-seg="arch" data-a="0.08" data-b="0.95">
+          <p class="cap__text">Passe pelo arco.</p>
+        </div>
+        <div class="cap cap--right" data-seg="rotatoria" data-a="0.12" data-b="0.86">
+          <h3 class="cap__title">A rosácea virou jardim</h3>
+          <p class="cap__text">Na rotatória da Avenida Ricardolorena, o canteiro repete o desenho da marca.</p>
+        </div>
+        <div class="cap cap--small" data-seg="t2" data-a="0.1" data-b="0.5">
+          <p class="cap__text">Mergulhe no jardim.</p>
+        </div>
+        <div class="cap" data-seg="piscina" data-a="-0.12" data-b="0.97">
+          <h3 class="cap__title">A piscina tem prainha</h3>
+          <p class="cap__text">Piscina adulto, piscina infantil e prainha, com espreguiçadeiras e coqueiros em volta.</p>
+        </div>
+        <div class="reel__loading" aria-hidden="true"><span></span></div>
+      </div>
+    </section>
+
+    <!-- 4. O lazer -->
+    <section class="lazer" id="lazer" aria-labelledby="lazer-title">
+      <div class="lazer__head" data-reveal>
+        <h2 class="h-head" id="lazer-title">O lazer</h2>
+        <p class="lead">Quase dois hectares de área de lazer: piscinas com prainha, quadras, quiosques e academia.</p>
+      </div>
+      <ul class="tiles" role="list">
+        <li class="tile tile--a" data-reveal>
+          <img src="media/img/lazer-piscina.webp" width="720" height="900" alt="Piscina adulto com prainha e espreguiçadeiras" loading="lazy" decoding="async">
+          <div class="tile__tag">
+            <p class="tile__vals"><span>Adulto</span><span>Infantil</span><span>Prainha</span></p>
+            <p class="tile__name">Piscinas</p>
+          </div>
+        </li>
+        <li class="tile tile--b" data-reveal>
+          <img src="media/img/lazer-praca.webp" width="720" height="900" alt="Vista do alto da praça, com a rotatória, as palmeiras e o quiosque" loading="lazy" decoding="async">
+          <div class="tile__tag">
+            <p class="tile__vals"><span>Rotatória</span><span>Palmeiras</span><span>Praça</span></p>
+            <p class="tile__name">Praça</p>
+          </div>
+        </li>
+        <li class="tile tile--c" data-reveal>
+          <img src="media/img/lazer-quiosque.webp" width="720" height="900" alt="Quiosque com telhado de madeira, mesas e canteiros floridos" loading="lazy" decoding="async">
+          <div class="tile__tag">
+            <p class="tile__vals"><span>2 quiosques</span><span>Sanitários</span><span>Parque coberto</span></p>
+            <p class="tile__name">Quiosques</p>
+          </div>
+        </li>
+        <li class="tile tile--d" data-reveal>
+          <img src="media/img/lazer-pickleball.webp" width="720" height="900" alt="Quadra de pickleball azul com raquetes na rede" loading="lazy" decoding="async">
+          <div class="tile__tag">
+            <p class="tile__vals"><span>2 quadras</span><span>Piso azul</span><span>Ao ar livre</span></p>
+            <p class="tile__name">Pickleball</p>
+          </div>
+        </li>
+        <li class="tile tile--b" data-reveal>
+          <img src="media/img/lazer-poliesportiva.webp" width="720" height="900" alt="Quadra poliesportiva com traves e tabelas" loading="lazy" decoding="async">
+          <div class="tile__tag">
+            <p class="tile__vals"><span>Futsal</span><span>Basquete</span><span>Alambrado</span></p>
+            <p class="tile__name">Quadra poliesportiva</p>
+          </div>
+        </li>
+        <li class="tile tile--a" data-reveal>
+          <img src="media/img/lazer-academia.webp" width="720" height="900" alt="Academia com estrutura de madeira e janelas para o jardim" loading="lazy" decoding="async">
+          <div class="tile__tag">
+            <p class="tile__vals"><span>Aparelhos</span><span>Janelas amplas</span><span>Jardim</span></p>
+            <p class="tile__name">Academia</p>
+          </div>
+        </li>
+        <li class="tile tile--d" data-reveal>
+          <img src="media/img/lazer-portal.webp" width="720" height="900" alt="Portal em arco de madeira na entrada do condomínio" loading="lazy" decoding="async">
+          <div class="tile__tag">
+            <p class="tile__vals"><span>Portaria</span><span>Recepção</span><span>Arco de madeira</span></p>
+            <p class="tile__name">Portal</p>
+          </div>
+        </li>
+        <li class="tile tile--c" data-reveal>
+          <img src="media/img/lazer-praia.webp" width="720" height="900" alt="Praia em frente ao condomínio, com guarda-sóis na areia" loading="lazy" decoding="async">
+          <div class="tile__tag">
+            <p class="tile__vals"><span>Frente-mar</span><span>Av. Atlântica</span><span>Areia clara</span></p>
+            <p class="tile__name">Praia</p>
+          </div>
+        </li>
+      </ul>
+      <p class="lazer__foot">Também na área de lazer: três chopanas, praça, parque infantil, memorial com espaço multiuso e pista de caminhada. Perspectivas ilustrativas.</p>
+    </section>
+
+    <!-- 5. O número -->
+    <section class="numero" aria-labelledby="numero-title">
+      <h2 class="numero__claim" id="numero-title" data-reveal>Lugar para escolher</h2>
+      <div class="numero__figure" data-reveal>
+        <p class="numero__fig">571</p>
+        <p class="numero__cap">lotes residenciais em 19 quadras. A maioria tem 240 ou 300 m². Na beira-mar, as quadras A e B têm lotes de 750 m², com 15 metros de frente.</p>
+      </div>
+      <p class="numero__src">Projeto urbanístico, revisão 6, setembro de 2026.</p>
+    </section>
+
+    <!-- 6. A vista de cima (cena de scroll) -->
+    <section class="reel reel--b" id="vista" data-reel="b" aria-labelledby="vista-title">
+      <div class="reel__sticky">
+        <canvas class="reel__canvas" aria-hidden="true"></canvas>
+        <img class="reel__poster" src="media/seq/lazer/d/001.webp" alt="" aria-hidden="true">
+        <h2 class="sr-only" id="vista-title">A vista de cima</h2>
+        <div class="cap" data-seg="lazer" data-a="0.04" data-b="0.84">
+          <h3 class="cap__title">O lazer, visto do alto</h3>
+          <p class="cap__text">Piscinas, quadras e quiosques ficam junto da rotatória da rosácea.</p>
+        </div>
+        <div class="cap cap--small" data-seg="t3" data-a="0.18" data-b="0.62">
+          <p class="cap__text">Suba mais um pouco.</p>
+        </div>
+        <div class="cap" data-seg="voo" data-a="0.02" data-b="0.8">
+          <h3 class="cap__title">A vista de cima</h3>
+          <p class="cap__text">Daqui dá para ver as 19 quadras, da beira-mar até a área de lazer.</p>
+        </div>
+        <div class="cap cap--center" data-seg="map" data-a="0.36" data-b="9">
+          <h3 class="cap__title">Agora, escolha o seu</h3>
+        </div>
+        <div class="reel__loading" aria-hidden="true"><span></span></div>
+      </div>
+    </section>
+
+    <!-- 7. O mapa -->
+    <section class="mapa" id="lotes" aria-labelledby="lotes-title">
+      <div class="mapa__head" data-reveal>
+        <h2 class="h-head" id="lotes-title">Escolha o seu lote</h2>
+        <p class="lead">Toque em um lote para ver a área e as medidas. Preço e condições, a equipe de vendas passa pelo WhatsApp.</p>
+      </div>
+
+      <div class="mapa__tools" role="group" aria-label="Filtrar lotes">
+        <button type="button" class="chip is-on" data-filter="todos" aria-pressed="true">Todos</button>
+        <button type="button" class="chip" data-filter="mar" aria-pressed="false">Beira-mar</button>
+        <button type="button" class="chip" data-filter="p" aria-pressed="false">Até 250 m²</button>
+        <button type="button" class="chip" data-filter="m" aria-pressed="false">250 a 400 m²</button>
+        <button type="button" class="chip" data-filter="g" aria-pressed="false">Acima de 400 m²</button>
+        <form class="busca" id="busca" autocomplete="off">
+          <label for="busca-q">Quadra</label>
+          <select id="busca-q" name="q"></select>
+          <label for="busca-n">Lote</label>
+          <input id="busca-n" name="n" type="number" inputmode="numeric" min="1" max="44" placeholder="12">
+          <button class="btn btn--noite" type="submit">Ver lote</button>
+        </form>
+      </div>
+
+      <div class="mapa__wrap">
+        <div class="mapa__view" id="mapa-view" tabindex="0" aria-label="Mapa do condomínio com os 571 lotes">
+          <div class="mapa__pan" id="mapa-pan">
+            <img class="mapa__img" id="mapa-img" src="media/map/mapa-2048.webp" data-hi="media/map/mapa-4096.webp" width="5458" height="4426" alt="Mapa do Condomínio Boca do Mar visto de cima, com as quadras de A a S, as ruas, a área de lazer e a praia" decoding="async">
+            <svg class="mapa__svg" id="mapa-svg" viewBox="0 0 5458 4426" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Lotes"></svg>
+          </div>
+          <div class="mapa__zoom">
+            <button type="button" class="ibtn" data-zoom="in" aria-label="Aproximar o mapa">+</button>
+            <button type="button" class="ibtn" data-zoom="out" aria-label="Afastar o mapa">−</button>
+            <button type="button" class="ibtn ibtn--txt" data-zoom="reset">Mapa inteiro</button>
+          </div>
+          <p class="mapa__tip" id="mapa-tip" aria-hidden="true"></p>
+        </div>
+
+        <aside class="lote" id="lote" aria-live="polite" aria-labelledby="lote-title">
+          <div class="lote__empty" id="lote-empty">
+            <p class="lote__title" id="lote-title">Nenhum lote escolhido</p>
+            <p>Escolha um lote no mapa ou busque pela quadra e pelo número.</p>
+            <dl class="lote__legend">
+              <div><dt><span class="sw sw--livre"></span>Disponível</dt><dd>571</dd></div>
+              <div><dt><span class="sw sw--res"></span>Reservado</dt><dd>0</dd></div>
+              <div><dt><span class="sw sw--vend"></span>Vendido</dt><dd>0</dd></div>
+            </dl>
+            <a class="lote__game" href="https://boca-do-mar.condominiobocadomar.workers.dev/" target="_blank" rel="noopener noreferrer">Jogue na maquete 3D</a>
+          </div>
+          <div class="lote__card" id="lote-card" hidden>
+            <p class="lote__q" id="lote-q"></p>
+            <p class="lote__area"><span id="lote-area"></span><small> m²</small></p>
+            <dl class="lote__dl">
+              <div><dt>Medidas</dt><dd id="lote-med"></dd></div>
+              <div><dt>Situação</dt><dd id="lote-st">Disponível</dd></div>
+              <div><dt>Na quadra</dt><dd id="lote-onde"></dd></div>
+            </dl>
+            <button type="button" class="btn btn--sol btn--wide" data-action="quero">Quero este lote</button>
+            <button type="button" class="lote__close" data-action="fechar">Ver outro lote</button>
+            <a class="lote__game" href="https://boca-do-mar.condominiobocadomar.workers.dev/" target="_blank" rel="noopener noreferrer">Jogue na maquete 3D</a>
+          </div>
+        </aside>
+      </div>
+      <p class="mapa__note">Medidas aproximadas, calculadas a partir do projeto urbanístico. A área de cada lote é a do projeto.</p>
+    </section>
+
+    <!-- 8. A obra -->
+    <section class="obra" id="obra" aria-labelledby="obra-title">
+      <div class="obra__media" data-reveal>
+        <video class="obra__video" src="media/video/obra-1.mp4" poster="media/video/obra-1.jpg" muted loop playsinline preload="none" width="832" height="464" aria-label="Voo de drone sobre o terreno do condomínio, com as ruas abertas na terra"></video>
+      </div>
+      <div class="obra__text" data-reveal>
+        <h2 class="h-head" id="obra-title">A obra já começou</h2>
+        <p class="lead">Imagens recentes de drone: as ruas já estão abertas no terreno, de frente para o mar.</p>
+        <p>Acompanhe o andamento pelo Instagram <a href="https://www.instagram.com/bocadomar_ba/" target="_blank" rel="noopener noreferrer">@bocadomar_ba</a>.</p>
+      </div>
+    </section>
+
+    <!-- 9. As ruas -->
+    <section class="ruas" aria-labelledby="ruas-title">
+      <div class="ruas__head" data-reveal>
+        <h2 class="h-head" id="ruas-title">As ruas</h2>
+        <p class="lead">Os nomes parecem verso de música. Uma das ruas é a própria música.</p>
+      </div>
+      <ul class="ruas__list" role="list">
+        <li data-reveal><span class="ruas__name">Mar Aberto</span><span class="ruas__fact">entre as quadras B e D</span></li>
+        <li data-reveal><span class="ruas__name">Vento Vela</span><span class="ruas__fact">entre as quadras D e F</span></li>
+        <li data-reveal><span class="ruas__name">Pura Vida</span><span class="ruas__fact">entre as quadras F e H</span></li>
+        <li data-reveal><span class="ruas__name">Luz do Sol</span><span class="ruas__fact">entre as quadras J e L</span></li>
+        <li data-reveal><span class="ruas__name">Beijupirá</span><span class="ruas__fact">entre as quadras L e N</span></li>
+        <li data-reveal><span class="ruas__name">Verão 073</span><span class="ruas__fact">ao sul, a rua da música</span></li>
+      </ul>
+    </section>
+
+    <!-- 10. Contato -->
+    <section class="contato" id="contato" aria-labelledby="contato-title">
+      <div class="contato__row"><h2 id="contato-title">Boca do Mar</h2></div>
+      <a class="contato__row" href="https://www.google.com/maps/search/?api=1&amp;query=-17.4967,-39.1973" target="_blank" rel="noopener noreferrer"><span>Avenida Atlântica, s/n</span></a>
+      <div class="contato__row"><p>Alcobaça, Bahia</p></div>
+      <a class="contato__row" href="https://www.instagram.com/pajeempreend/" target="_blank" rel="noopener noreferrer"><span>Incorporação Pajé</span></a>
+      <a class="contato__row" href="tel:+557321060151"><span>(73) 2106-0151</span></a>
+      <div class="contato__row contato__go">
+        <span>Quero visitar</span>
+        <button type="button" class="round" data-action="visita" aria-label="Pedir uma visita pelo WhatsApp"><span aria-hidden="true">→</span></button>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="foot">
+    <div class="foot__cols">
+      <div>
+        <p class="foot__strong">Onde fica</p>
+        <p>Avenida Atlântica, s/n</p>
+        <p>Alcobaça, Bahia</p>
+      </div>
+      <nav aria-label="Rodapé">
+        <p class="foot__strong">No site</p>
+        <p><a href="#passeio">O passeio</a></p>
+        <p><a href="#lazer">O lazer</a></p>
+        <p><a href="#lotes">Os lotes</a></p>
+        <p><a href="#obra">A obra</a></p>
+      </nav>
+      <div>
+        <p class="foot__strong">Instagram</p>
+        <p><a href="https://www.instagram.com/bocadomar_ba/" target="_blank" rel="noopener noreferrer">@bocadomar_ba</a></p>
+        <p><a href="https://www.instagram.com/pajeempreend/" target="_blank" rel="noopener noreferrer">@pajeempreend</a></p>
+      </div>
+      <div>
+        <p class="foot__strong">Aviso</p>
+        <p>Material preliminar. Perspectivas ilustrativas. Áreas e medidas conforme o projeto urbanístico em análise.</p>
+      </div>
+    </div>
+    <div class="foot__mark" data-svg="wordmark-line" role="img" aria-label="Boca do Mar"></div>
+    <p class="foot__legal">© 2026 Boca do Mar Empreendimentos SPE Ltda. Incorporação Pajé Empreend. Site por OFFSET studio.</p>
+  </footer>
+
+  <!-- Tocador: o passeio e a música -->
+  <div class="som" id="som" role="group" aria-label="Música Verão 073">
+    <button class="som__btn" type="button" data-action="sound" aria-pressed="false" aria-label="Tocar a música">
+      <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    </button>
+    <div class="som__more">
+      <p class="som__song">Verão 073</p>
+      <label class="som__vol"><span class="sr-only">Volume</span><input type="range" id="som-vol" min="0" max="100" step="1" value="80"></label>
+      <button class="som__off" type="button" data-action="no-music">Sem música</button>
+    </div>
+  </div>
+
+  <!-- Pedido pelo WhatsApp -->
+  <dialog class="leadbox" id="lead" aria-labelledby="lead-title">
+    <form method="dialog" class="lead__form" id="lead-form" novalidate>
+      <h2 class="lead__title" id="lead-title">Falar com um corretor</h2>
+      <p class="lead__lot" id="lead-lot"></p>
+      <label for="lead-nome">Seu nome</label>
+      <input id="lead-nome" name="nome" autocomplete="name" required maxlength="80">
+      <label for="lead-zap">Seu WhatsApp com DDD</label>
+      <input id="lead-zap" name="zap" type="tel" inputmode="tel" autocomplete="tel" placeholder="(73) 99999-9999" required maxlength="20" aria-describedby="lead-zap-help">
+      <p class="lead__help" id="lead-zap-help">Só números com DDD.</p>
+      <label class="lead__check"><input type="checkbox" name="lgpd" required> <span>Autorizo a equipe do Boca do Mar a falar comigo pelo WhatsApp sobre este contato.</span></label>
+      <p class="lead__err" id="lead-err" role="alert"></p>
+      <div class="lead__btns">
+        <button class="btn btn--sol" type="submit" value="send">Abrir o WhatsApp</button>
+        <button class="btn btn--ghost" type="button" data-action="lead-close">Cancelar</button>
+      </div>
+    </form>
+    <div class="lead__done" id="lead-done" hidden>
+      <h2 class="lead__title">Tudo certo</h2>
+      <p id="lead-done-text"></p>
+      <button class="btn btn--sol" type="button" data-action="lead-close">Fechar</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
