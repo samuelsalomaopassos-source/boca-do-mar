@@ -453,13 +453,24 @@ a.contato__row:hover { color: var(--sol); }
 .reel__anchor { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; }
 .esc { position: absolute; inset: 0; z-index: 3; visibility: hidden; pointer-events: none; color: var(--areia); --panel: 0; }
 .esc.is-live { pointer-events: auto; }
-.esc__map {
-  position: absolute; left: 0; top: 0; width: 2048px; height: 1661px; transform-origin: 0 0; opacity: 0; will-change: transform;
+.esc__stage { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; outline: none; }
+.esc.is-live .esc__stage { cursor: grab; }
+.esc__stage.is-pannable { touch-action: none; }
+.esc__stage.is-dragging { cursor: grabbing; }
+.esc__stage:focus-visible { box-shadow: inset 0 0 0 3px var(--sol); }
+.esc__map { position: absolute; left: 0; top: 0; width: 2048px; height: 1661px; transform-origin: 0 0; opacity: 0; will-change: transform; }
+/* entrada sem a cena "mapa": o mapa em perspectiva se funde ao voo pelas bordas */
+.esc.is-persp:not(.is-flat) .esc__map {
   -webkit-mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent);
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent);
   mask-composite: intersect;
 }
+.esc::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 240px; z-index: 1; pointer-events: none; background: linear-gradient(rgba(6, 26, 31, .78), rgba(6, 26, 31, 0)); opacity: var(--hd, 0); }
+.esc__head, .esc__zoom, .esc__panel, .esc__tip { z-index: 2; }
+.esc__zoom { position: absolute; left: var(--m); bottom: var(--m); display: flex; flex-direction: column; gap: 8px; opacity: var(--ui, 0); pointer-events: none; }
+.esc.is-live .esc__zoom { pointer-events: auto; }
+.esc.is-zoomed .quadra__lbl { opacity: 0; }
 .esc__img { width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .esc__svg { position: absolute; inset: 0; width: 100%; height: 100%; --p: 0; --sw: 4; }
 .esc .lot {
@@ -486,7 +497,7 @@ a.contato__row:hover { color: var(--sol); }
 
 .esc__head { position: absolute; left: var(--m); top: calc(var(--bar-h) + 4px); max-width: min(46vw, 620px); }
 .esc__title { font-family: var(--display); font-size: clamp(2rem, 1rem + 1.9vw, 3rem); line-height: .95; letter-spacing: -0.02em; transform-origin: 0 0; opacity: 0; will-change: transform; text-shadow: 0 2px 24px rgba(6, 26, 31, .55); }
-.esc__hint { margin-top: 12px; font-size: 1.0625rem; font-weight: 500; opacity: 0; text-shadow: 0 1px 12px rgba(6, 26, 31, .8); }
+.esc__hint { margin-top: 12px; font-size: 1.0625rem; font-weight: 500; opacity: var(--ui, 0); max-width: 34ch; text-shadow: 0 1px 12px rgba(6, 26, 31, .8); }
 .esc__back {
   margin-top: 14px; min-height: 40px; padding: 0 16px; border: 0; cursor: pointer;
   background: var(--areia); color: var(--noite); font: inherit; font-weight: 500; font-size: .9375rem;
@@ -539,6 +550,8 @@ a.contato__row:hover { color: var(--sol); }
 .esc.is-mobile .esc__title { font-size: 2.125rem; }
 .esc.is-mobile .esc__hint { font-size: .9375rem; margin-top: 8px; }
 .esc.is-mobile .esc__back { margin-top: 8px; min-height: 36px; padding: 0 12px; font-size: .8125rem; }
+.esc.is-mobile .esc__zoom { left: auto; right: 12px; bottom: auto; top: 42%; }
+.esc.is-mobile::before { height: 190px; }
 .esc.is-mobile .esc__panel {
   left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 52svh; gap: 14px;
   padding: 14px 14px calc(14px + env(safe-area-inset-bottom));

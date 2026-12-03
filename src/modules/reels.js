@@ -18,6 +18,10 @@ const CONFIG = {
     { id: 'lazer', seq: 'lazer', len: 1.6 },
     { id: 't3', seq: 't3', len: 2.187 },
     { id: 'voo', seq: 'voo', len: 1.7 },
+    // quando a cena "mapa" (IA: a câmera desce até olhar reto para baixo) chegar:
+    // { id: 'voo', seq: 'voo', len: 1.7, gradeOut: true },
+    // { id: 'mapa', seq: 'mapa', len: 1.6, grade: false },
+    // { id: 'map', fx: 'map', from: 'mapa', len: 2.6 },
     { id: 'map', fx: 'map', from: 'voo', len: 2.6 },
   ],
 };
@@ -270,7 +274,7 @@ class Reel {
     if (t > 0.02 && b && a === s.get(i0)) this.drawImg(b, t, opts.scale, opts.fx, opts.fy);
     return r;
   }
-  grade() {
+  grade(a = 1) {
     // escurece a base do quadro para a legenda (faz parte do filme)
     const ctx = this.ctx, W = this.canvas.width, H = this.canvas.height;
     if (!this.g || this.gH !== H) {
@@ -281,7 +285,9 @@ class Reel {
       this.gH = H;
     }
     ctx.fillStyle = this.g;
+    ctx.globalAlpha = a;
     ctx.fillRect(0, H * 0.4, W, H * 0.6);
+    ctx.globalAlpha = 1;
   }
   draw(u) {
     const ctx = this.ctx;
@@ -303,19 +309,25 @@ class Reel {
       this.drawMap(seg, local);
     }
     if (seg.fx !== 'map' && this.mapOn) { this.mapOn = false; this.onMapFx && this.onMapFx(-1); }
-    this.grade();
+    // a faixa escura da legenda some antes da câmera olhar para baixo (o mapa assume sem diferença de tom)
+    let ga = 1;
+    if (seg.grade === false || (seg.fx === 'map' && seg.from === 'mapa')) ga = 0;
+    else if (seg.gradeOut) ga = 1 - smooth(0.7, 1, local);
+    if (ga > 0.001) this.grade(ga);
   }
   // fim do passeio B: o voo para devagar, o fundo escurece e o mapa (no DOM, ver map.js) toma conta
   drawMap(seg, t) {
-    const ps = 1 + 0.045 * smooth(0, 0.22, t);
+    // com a cena "mapa" a câmera já termina olhando reto para baixo: o mapa assume sem empurrão
+    const top = seg.from === 'mapa';
+    const ps = top ? 1 : 1 + 0.045 * smooth(0, 0.22, t);
     this.drawSeq(seg.from, 1, { scale: ps });
-    const dk = smooth(0.08, 0.3, t);
+    const dk = top ? smooth(0.05, 0.12, t) : smooth(0.08, 0.3, t);
     if (dk > 0) {
       this.ctx.fillStyle = `rgba(10,46,54,${dk.toFixed(3)})`;
       this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     }
     this.mapOn = true;
-    this.onMapFx && this.onMapFx(t, ps);
+    this.onMapFx && this.onMapFx(t, ps, top ? 'top' : 'persp');
   }
   drawArch(seg, t) {
     const ctx = this.ctx;
