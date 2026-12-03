@@ -25,10 +25,15 @@ const reels = initReels({ reduce });
 // gancho para gravar o passeio quadro a quadro (?film): só existe quando pedido
 if (new URLSearchParams(location.search).has('film')) window.__bdm = { reels, lenis };
 initReveal({ reduce });
-initMap({ lead, lenis }).catch(() => {});
+initMap({ lead, lenis }).then((map) => {
+  if (!map) return;
+  const rb = reels.reels.find((r) => r.key === 'b');
+  if (rb) { rb.onMapFx = (t, ps) => map.frame(t, ps); rb.lastDrawn = -1; }
+  else map.frame(1, 1);
+}).catch(() => {});
 
 // links internos com rolagem suave
-const reelIds = new Set(['passeio', 'vista']);
+const reelIds = new Set(['passeio', 'vista', 'lotes']);
 document.querySelectorAll('a[href^="#"]').forEach((a) => {
   a.addEventListener('click', (e) => {
     const id = a.getAttribute('href').slice(1);

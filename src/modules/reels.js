@@ -1,21 +1,24 @@
-// Cenas de scroll: sequências de quadros tocadas pela rolagem, desenhadas num canvas.
+// Cenas de scroll: o passeio tocado pela rolagem, desenhado num canvas.
 // Cada unidade de "len" equivale a uma altura de tela de rolagem.
+// As cenas tocam como vídeo de verdade (H.264 + WebCodecs, 24 quadros por segundo);
+// navegadores sem WebCodecs recebem as fotos WebP (12 por segundo).
+import { VSeq, videoSupport } from './vseq.js';
 
 const CONFIG = {
   a: [
-    { id: 'mar', seq: 'mar', n: 61, len: 1.6 },
-    { id: 't1', seq: 't1', n: 77, len: 2.027 },
-    { id: 'portal', seq: 'portal', n: 61, len: 1.0 },
+    { id: 'mar', seq: 'mar', len: 1.6 },
+    { id: 't1', seq: 't1', len: 2.027 },
+    { id: 'portal', seq: 'portal', len: 1.0 },
     { id: 'arch', fx: 'arch', from: 'portal', to: 'rotatoria', len: 0.55 },
-    { id: 'rotatoria', seq: 'rotatoria', n: 61, len: 1.8 },
-    { id: 't2', seq: 't2', n: 81, len: 2.4 },
-    { id: 'piscina', seq: 'piscina', n: 61, len: 1.6 },
+    { id: 'rotatoria', seq: 'rotatoria', len: 1.8 },
+    { id: 't2', seq: 't2', len: 2.4 },
+    { id: 'piscina', seq: 'piscina', len: 1.6 },
   ],
   b: [
-    { id: 'lazer', seq: 'lazer', n: 61, len: 1.6 },
-    { id: 't3', seq: 't3', n: 83, len: 2.187 },
-    { id: 'voo', seq: 'voo', n: 61, len: 1.7 },
-    { id: 'map', seq: 'fusao', n: 41, len: 1.1, veil: true },
+    { id: 'lazer', seq: 'lazer', len: 1.6 },
+    { id: 't3', seq: 't3', len: 2.187 },
+    { id: 'voo', seq: 'voo', len: 1.7 },
+    { id: 'map', fx: 'map', from: 'voo', len: 2.6 },
   ],
 };
 
@@ -26,67 +29,97 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-const loaded = new Map(); // nome -> { imgs: [], ready: Set }
-
 function variant() {
   return window.innerWidth / window.innerHeight < 0.9 ? 'm' : 'd';
 }
 
-function loadSeq(name, n, onProgress) {
-  if (loaded.has(name)) return loaded.get(name);
-  const v = variant();
-  const s = { imgs: new Array(n), ok: new Array(n).fill(false), count: 0, n, promise: null };
-  loaded.set(name, s);
-  s.promise = new Promise((resolve) => {
-    let i = 0, active = 0;
-    const MAX = 6;
-    const next = () => {
-      while (active < MAX && i < n) {
-        const idx = i++;
-        active++;
-        const img = new Image();
-        img.decoding = 'async';
-        img.src = `media/seq/${name}/${v}/${String(idx + 1).padStart(3, '0')}.webp`;
-        const done = () => {
-          active--; s.count++;
-          onProgress && onProgress();
-          if (s.count >= n) resolve(s); else next();
-        };
-        img.onload = () => {
-          (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => { s.imgs[idx] = img; s.ok[idx] = true; done(); });
-        };
-        img.onerror = done;
-      }
-    };
-    next();
-  });
+// fotos WebP (reserva): mesma interface da VSeq
+class ImgSeq {
+  constructor(name, n, v) {
+    this.name = name; this.n = n; this.v = v;
+    this.imgs = new Array(n); this.ok = new Array(n).fill(false);
+    this.bytes = n * (v === 'm' ? 42000 : 140000);
+  }
+  load(onBytes) {
+    if (this.promise) return this.promise;
+    this.promise = new Promise((resolve) => {
+      let i = 0, active = 0, count = 0;
+      const per = this.bytes / this.n;
+      const next = () => {
+        while (active < 6 && i < this.n) {
+          const idx = i++;
+          active++;
+          const img = new Image();
+          img.decoding = 'async';
+          img.src = `media/seq/${this.name}/${this.v}/${String(idx + 1).padStart(3, '0')}.webp`;
+          const done = () => { active--; count++; onBytes && onBytes(per); this.onFrame && this.onFrame(this, idx); if (count >= this.n) resolve(this); else next(); };
+          img.onload = () => {
+            (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => { this.imgs[idx] = img; this.ok[idx] = true; done(); });
+          };
+          img.onerror = done;
+        }
+      };
+      next();
+    });
+    return this.promise;
+  }
+  get(i) { return this.ok[i] ? this.imgs[i] : null; }
+  nearest(idx) {
+    if (this.ok[idx]) return this.imgs[idx];
+    for (let d = 1; d < this.n; d++) {
+      if (idx - d >= 0 && this.ok[idx - d]) return this.imgs[idx - d];
+      if (idx + d < this.n && this.ok[idx + d]) return this.imgs[idx + d];
+    }
+    return null;
+  }
+  request() {}
+  release() {}
+}
+
+const store = { mode: 'img', v: 'd', man: {}, seqs: new Map() };
+
+function seqFor(name) {
+  if (store.seqs.has(name)) return store.seqs.get(name);
+  const m = store.man[name];
+  if (!m) return null;
+  let s;
+  if (store.mode === 'video' && m.codec) {
+    s = new VSeq(name, { ...m, url: `media/vid/${name}/${store.v}.bin` });
+    s.bytes = m.s.reduce((a, x) => a + x[1], 0);
+    s.onError = () => fallback(name);
+  } else {
+    s = new ImgSeq(name, m.ni || m.n, store.v);
+  }
+  store.seqs.set(name, s);
   return s;
 }
 
-function nearest(s, idx) {
-  if (!s) return null;
-  if (s.ok[idx]) return s.imgs[idx];
-  for (let d = 1; d < s.n; d++) {
-    if (idx - d >= 0 && s.ok[idx - d]) return s.imgs[idx - d];
-    if (idx + d < s.n && s.ok[idx + d]) return s.imgs[idx + d];
-  }
-  return null;
+// se o decodificador falhar numa cena, ela passa para as fotos
+function fallback(name) {
+  const old = store.seqs.get(name);
+  if (!old || old instanceof ImgSeq) return;
+  const m = store.man[name];
+  const s = new ImgSeq(name, m.ni || m.n, store.v);
+  s.onFrame = old.onFrame;
+  store.seqs.set(name, s);
+  try { old.release(); } catch (e) { /* nada */ }
+  s.load();
 }
 
-let mapImg = null;
-function getMapImg() {
-  if (!mapImg) { mapImg = new Image(); mapImg.src = 'media/map/mapa-2048.webp'; }
-  return mapImg.complete && mapImg.naturalWidth ? mapImg : null;
+function sourceSize(img) {
+  if (img.naturalWidth) return [img.naturalWidth, img.naturalHeight];
+  if (img.displayWidth) return [img.displayWidth, img.displayHeight]; // VideoFrame
+  return [img.width, img.height];
 }
 
 class Reel {
   constructor(section) {
     this.section = section;
     this.key = section.dataset.reel;
-    this.segs = CONFIG[this.key];
+    this.segs = CONFIG[this.key].map((s) => ({ ...s }));
     this.total = this.segs.reduce((a, s) => a + s.len, 0);
     let acc = 0;
-    this.segs.forEach((s) => { s.start = acc; acc += s.len; s.end = acc; });
+    this.segs.forEach((s, i) => { s.i = i; s.start = acc; acc += s.len; s.end = acc; });
     this.canvas = section.querySelector('.reel__canvas');
     this.ctx = this.canvas.getContext('2d', { alpha: false });
     const byId = Object.fromEntries(this.segs.map((sg) => [sg.id, sg]));
@@ -97,7 +130,7 @@ class Reel {
     });
     this.bar = section.querySelector('.reel__loading span');
     this.started = false;
-    this.u = 0; this.su = 0; this.lastDrawn = -1;
+    this.u = 0; this.su = 0; this.lastDrawn = -1; this.dir = 1; this.cur = 0;
     section.style.height = `${(this.total + 1) * 100}svh`;
     this.measure();
   }
@@ -108,20 +141,28 @@ class Reel {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const w = Math.round(window.innerWidth * dpr), h = Math.round(this.vh * dpr);
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; this.lastDrawn = -1; }
+    const an = this.section.querySelector('[data-anchor-end]');
+    if (an) an.style.top = `${((this.total - +an.dataset.anchorEnd) * this.vh).toFixed(0)}px`;
   }
   load() {
     if (this.started) return;
     this.started = true;
-    const seqs = this.segs.filter((s) => s.seq);
-    const totalFrames = seqs.reduce((a, s) => a + s.n, 0);
-    let done = 0;
-    const tick = () => { done++; if (this.bar) this.bar.style.transform = `scaleX(${done / totalFrames})`; if (done >= totalFrames) this.section.classList.add('is-loaded'); };
-    // carrega em ordem: a primeira sequência antes das outras
-    const all = seqs.reduce((p, s) => p.then(() => loadSeq(s.seq, s.n, tick).promise), Promise.resolve());
-    if (this.key === 'b') getMapImg();
-    all.then(() => this.onLoaded && this.onLoaded());
+    const seqs = this.segs.filter((s) => s.seq).map((s) => seqFor(s.seq)).filter(Boolean);
+    const total = seqs.reduce((a, s) => a + s.bytes, 0) || 1;
+    let got = 0;
+    const tick = (b) => {
+      got += b;
+      if (this.bar) this.bar.style.transform = `scaleX(${Math.min(1, got / total)})`;
+    };
+    // carrega em ordem: a primeira cena antes das outras
+    const all = seqs.reduce((p, s) => p.then(() => s.load(tick).catch(() => fallback(s.name))), Promise.resolve());
+    all.then(() => {
+      if (this.bar) this.bar.style.transform = 'scaleX(1)';
+      this.section.classList.add('is-loaded');
+      this.lastDrawn = -1;
+      this.onLoaded && this.onLoaded();
+    });
   }
-  // posição da cena em unidades
   progress(scrollY) {
     return clamp((scrollY - this.top) / this.vh, -1, this.total + 1);
   }
@@ -129,14 +170,19 @@ class Reel {
     const u = this.progress(scrollY);
     return u > -2.5 && u < this.total + 1.2;
   }
+  seg(u) {
+    return this.segs.find((s) => u >= s.start && u <= s.end) || this.segs[this.segs.length - 1];
+  }
   update(scrollY) {
     const u = clamp(this.progress(scrollY), 0, this.total);
+    if (Math.abs(u - this.u) > 1e-5) this.dir = u > this.u ? 1 : -1;
     this.u = u;
     // suaviza o avanço do quadro para não pular
     this.su += (u - this.su) * 0.22;
     if (Math.abs(u - this.su) < 0.0005) this.su = u;
     const su = this.su;
-    if (Math.abs(su - this.lastDrawn) > 0.0004) { this.draw(su); this.lastDrawn = su; }
+    this.schedule(su);
+    if (Math.abs(su - this.lastDrawn) > 0.0004 || this.dirty) { this.dirty = false; this.draw(su); this.lastDrawn = su; }
     for (const c of this.caps) {
       const fadeIn = smooth(c.a, c.a + 0.22, u);
       const fadeOut = 1 - smooth(c.b - 0.22, c.b, u);
@@ -150,9 +196,53 @@ class Reel {
       }
     }
   }
+  // pede ao decodificador os quadros de agora e das pontas das cenas vizinhas; solta as distantes
+  schedule(u) {
+    const seg = this.seg(u);
+    this.cur = seg.i;
+    const local = seg.len ? clamp((u - seg.start) / seg.len) : 0;
+    const want = new Set();
+    const ask = (sg, at, dir) => {
+      if (!sg) return;
+      if (sg.fx === 'arch') { ask(this.segs.find((x) => x.id === sg.from), 1, -1); ask(this.segs.find((x) => x.id === sg.to), 0, 1); return; }
+      if (sg.fx === 'map') { ask(this.segs.find((x) => x.id === sg.from), 1, -1); return; }
+      const s = seqFor(sg.seq);
+      if (!s) return;
+      want.add(s);
+      s.request(Math.round(at * (s.n - 1)), dir);
+    };
+    ask(seg, local, this.dir);
+    if (local > 0.6) ask(this.segs[seg.i + 1], 0, 1);
+    if (local < 0.4) ask(this.segs[seg.i - 1], 1, -1);
+    for (const sg of this.segs) {
+      if (!sg.seq) continue;
+      const s = seqFor(sg.seq);
+      if (s && !want.has(s) && Math.abs(sg.i - seg.i) > 1) s.release();
+    }
+  }
+  releaseAll() {
+    for (const sg of this.segs) { const s = sg.seq && seqFor(sg.seq); if (s) s.release(); }
+    this.lastDrawn = -1;
+  }
+  // a cena atual já tem os quadros decodificados? (usado na gravação do passeio)
+  ready() {
+    const u = this.su;
+    const seg = this.seg(u);
+    if (seg.fx === 'arch') {
+      const a = seqFor(seg.from), b = seqFor(seg.to);
+      return !!(a && b && a.get(a.n - 1) && b.get(0));
+    }
+    if (seg.fx === 'map') { const a = seqFor(seg.from); return !!(a && a.get(a.n - 1)); }
+    const s = seqFor(seg.seq);
+    if (!s) return true;
+    const f = clamp((u - seg.start) / seg.len) * (s.n - 1);
+    const i0 = Math.floor(f), i1 = Math.min(s.n - 1, i0 + 1);
+    return !!(s.get(i0) && (f - i0 < 0.02 || s.get(i1)));
+  }
   cover(img, scale = 1, fx = 0.5, fy = 0.5) {
     const W = this.canvas.width, H = this.canvas.height;
-    const ir = img.naturalWidth / img.naturalHeight, cr = W / H;
+    const [iw, ih] = sourceSize(img);
+    const ir = iw / ih, cr = W / H;
     let dw, dh;
     if (cr > ir) { dw = W; dh = W / ir; } else { dh = H; dw = H * ir; }
     const bx = (W - dw) / 2, by = (H - dh) / 2;
@@ -169,15 +259,15 @@ class Reel {
     this.ctx.globalAlpha = 1;
     return r;
   }
-  drawSeq(name, f, opts = {}) {
-    const s = loaded.get(name);
+  drawSeq(name, local, opts = {}) {
+    const s = seqFor(name);
     if (!s) return null;
-    const n = s.n;
-    const ff = clamp(f, 0, n - 1);
-    const i0 = Math.floor(ff), i1 = Math.min(n - 1, i0 + 1), t = ff - i0;
-    const a = nearest(s, i0);
+    const ff = clamp(local, 0, 1) * (s.n - 1);
+    const i0 = Math.floor(ff), i1 = Math.min(s.n - 1, i0 + 1), t = ff - i0;
+    const a = s.nearest(i0);
     const r = this.drawImg(a, 1, opts.scale, opts.fx, opts.fy);
-    if (t > 0.02 && s.ok[i1]) this.drawImg(s.imgs[i1], t, opts.scale, opts.fx, opts.fy);
+    const b = s.get(i1);
+    if (t > 0.02 && b && a === s.get(i0)) this.drawImg(b, t, opts.scale, opts.fx, opts.fy);
     return r;
   }
   grade() {
@@ -195,13 +285,13 @@ class Reel {
   }
   draw(u) {
     const ctx = this.ctx;
-    const seg = this.segs.find((s) => u >= s.start && u <= s.end) || this.segs[this.segs.length - 1];
+    const seg = this.seg(u);
     const local = seg.len ? clamp((u - seg.start) / seg.len) : 0;
     ctx.fillStyle = '#0A2E36';
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     if (seg.seq) {
-      if (!this.section.classList.contains('is-live') && loaded.get(seg.seq)?.count) this.section.classList.add('is-live');
-      this.drawSeq(seg.seq, local * (seg.n - 1));
+      const r = this.drawSeq(seg.seq, local);
+      if (r && !this.section.classList.contains('is-live')) this.section.classList.add('is-live');
       if (seg.veil) {
         // véu para a frase final ler bem sobre o mapa claro
         ctx.fillStyle = `rgba(6,26,31,${(0.42 * smooth(0.3, 0.9, local)).toFixed(3)})`;
@@ -209,20 +299,35 @@ class Reel {
       }
     } else if (seg.fx === 'arch') {
       this.drawArch(seg, local);
+    } else if (seg.fx === 'map') {
+      this.drawMap(seg, local);
     }
+    if (seg.fx !== 'map' && this.mapOn) { this.mapOn = false; this.onMapFx && this.onMapFx(-1); }
     this.grade();
+  }
+  // fim do passeio B: o voo para devagar, o fundo escurece e o mapa (no DOM, ver map.js) toma conta
+  drawMap(seg, t) {
+    const ps = 1 + 0.045 * smooth(0, 0.22, t);
+    this.drawSeq(seg.from, 1, { scale: ps });
+    const dk = smooth(0.08, 0.3, t);
+    if (dk > 0) {
+      this.ctx.fillStyle = `rgba(10,46,54,${dk.toFixed(3)})`;
+      this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    }
+    this.mapOn = true;
+    this.onMapFx && this.onMapFx(t, ps);
   }
   drawArch(seg, t) {
     const ctx = this.ctx;
     const e = easeInOut(t);
-    const from = loaded.get(seg.from), to = loaded.get(seg.to);
     // o portal se aproxima do arco
     const zoom = 1 + 0.55 * e;
-    const fxc = variant() === 'm' ? (ARCH.cx - 0.3417) / 0.3167 : ARCH.cx;
-    const r = this.drawSeq(seg.from, (from?.n || 61) - 1, { scale: zoom, fx: fxc, fy: ARCH.cy });
+    const m = variant() === 'm';
+    const fxc = m ? (ARCH.cx - 0.3417) / 0.3167 : ARCH.cx;
+    const r = this.drawSeq(seg.from, 1, { scale: zoom, fx: fxc, fy: ARCH.cy });
     if (!r) return;
     // no celular os quadros são um recorte vertical do centro (608 de 1920 px)
-    const mx = variant() === 'm' ? (x) => (x - 0.3417) / 0.3167 : (x) => x;
+    const mx = m ? (x) => (x - 0.3417) / 0.3167 : (x) => x;
     const P = (x, y) => [r.x + r.w * mx(x), r.y + r.h * y];
     const grow = 1 + 11 * Math.pow(e, 3);
     const [cx, cy] = P(ARCH.cx, ARCH.base);
@@ -239,40 +344,55 @@ class Reel {
     ctx.closePath();
     ctx.save();
     ctx.clip();
-    if (to) this.drawSeq(seg.to, 0, { scale: 1.3 - 0.3 * e });
+    this.drawSeq(seg.to, 0, { scale: 1.3 - 0.3 * e });
     ctx.restore();
-    // a madeira do arco acompanha a abertura
     ctx.lineWidth = Math.max(2, 7 * grow * (this.canvas.width / 1600));
     ctx.strokeStyle = `rgba(217,152,74,${(1 - e) * 0.9})`;
     ctx.stroke();
     ctx.restore();
   }
-
 }
 
 export function initReels({ reduce }) {
   if (reduce) {
     document.documentElement.classList.add('reduce');
-    return { update() {}, measure() {}, reels: [] };
+    return { update() {}, measure() {}, reels: [], ready: () => true };
   }
   const reels = [...document.querySelectorAll('[data-reel]')].map((s) => new Reel(s));
   const measure = () => reels.forEach((r) => r.measure());
   window.addEventListener('resize', () => { measure(); }, { passive: true });
   window.addEventListener('load', measure);
-  // começa a carregar a primeira cena logo; a segunda assim que a primeira termina (ou quando chegar perto)
-  // no computador o passeio B já vem logo depois do A; no celular ou com economia de dados, só quando chegar perto
+  store.v = variant();
   const conn = navigator.connection || {};
-  const light = variant() === 'm' || conn.saveData || /2g|3g/.test(conn.effectiveType || '');
-  if (!light) reels.forEach((r, i) => { r.onLoaded = () => reels[i + 1] && reels[i + 1].load(); });
-  setTimeout(() => reels[0] && reels[0].load(), 600);
+  const light = store.v === 'm' || conn.saveData || /2g|3g/.test(conn.effectiveType || '');
+  let go = false;
+  // um quadro novo decodificado pede um novo desenho da cena
+  const kick = () => reels.forEach((r) => { r.dirty = true; });
+  const boot = (async () => {
+    try {
+      store.man = await (await fetch(`media/vid/manifest-${store.v}.json`)).json();
+    } catch (e) { store.man = {}; }
+    const sample = Object.values(store.man).find((m) => m.codec);
+    store.mode = sample && (await videoSupport(sample)) ? 'video' : 'img';
+    document.documentElement.dataset.reelMode = store.mode;
+    go = true;
+    // no computador o passeio B já vem logo depois do A; no celular ou com economia de dados, só quando chegar perto
+    if (!light) reels.forEach((r, i) => { r.onLoaded = () => reels[i + 1] && reels[i + 1].load(); });
+    reels.forEach((r) => r.segs.forEach((sg) => { const s = sg.seq && seqFor(sg.seq); if (s) s.onFrame = kick; }));
+    setTimeout(() => reels[0] && reels[0].load(), 400);
+  })();
   return {
     reels,
     measure,
+    boot,
+    ready: () => reels.every((r) => !r.near(window.scrollY) || r.ready()),
     update(scrollY) {
+      if (!go) return;
       for (const r of reels) {
         const u = r.progress(scrollY);
         if (u > -3.5) r.load();
         if (r.near(scrollY)) r.update(scrollY);
+        else if (r.u !== -9) { r.releaseAll(); r.u = -9; }
       }
     },
   };

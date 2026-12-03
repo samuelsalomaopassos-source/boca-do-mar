@@ -221,75 +221,65 @@
           <h3 class="cap__title">A vista de cima</h3>
           <p class="cap__text">Daqui dá para ver as 19 quadras, da beira-mar até a área de lazer.</p>
         </div>
-        <div class="cap cap--center" data-seg="map" data-a="0.36" data-b="9">
-          <h3 class="cap__title">Agora, escolha o seu</h3>
+        <div class="esc" id="escolha" aria-hidden="true">
+          <div class="esc__map" id="mapa-pan">
+            <img class="esc__img" id="mapa-img" src="media/map/mapa-2048.webp" data-hi="media/map/mapa-4096.webp" width="2048" height="1661" alt="Mapa do Condomínio Boca do Mar visto de cima, com as quadras de A a S, as ruas, a área de lazer e a praia" decoding="async">
+            <svg class="esc__svg" id="mapa-svg" viewBox="0 0 5458 4426" preserveAspectRatio="none" role="group" aria-label="Lotes"></svg>
+          </div>
+          <div class="esc__head">
+            <h2 class="esc__title" id="lotes-title">Agora, escolha o seu</h2>
+            <p class="esc__hint">Clique numa quadra para ver os lotes.</p>
+            <button type="button" class="esc__back" data-action="todas" hidden>Ver todas as quadras</button>
+          </div>
+          <p class="esc__tip" id="mapa-tip" aria-hidden="true"></p>
+          <aside class="esc__panel" aria-label="Escolha do lote">
+            <div class="esc__block">
+              <p class="esc__count" aria-live="polite"></p>
+              <div class="esc__chips" role="group" aria-label="Filtrar lotes">
+                <button type="button" class="chip is-on" data-filter="todos" aria-pressed="true">Todos</button>
+                <button type="button" class="chip" data-filter="mar" aria-pressed="false">Beira-mar</button>
+                <button type="button" class="chip" data-filter="p" aria-pressed="false">Até 250 m²</button>
+                <button type="button" class="chip" data-filter="m" aria-pressed="false">250 a 400 m²</button>
+                <button type="button" class="chip" data-filter="g" aria-pressed="false">Acima de 400 m²</button>
+              </div>
+            </div>
+            <div class="esc__block">
+              <p class="esc__label">Quadras</p>
+              <div class="esc__quadras"></div>
+            </div>
+            <div class="lote" id="lote" aria-live="polite">
+              <div class="lote__empty" id="lote-empty">
+                <dl class="lote__legend">
+                  <div><dt><span class="sw sw--livre"></span>Disponível</dt><dd>571</dd></div>
+                  <div><dt><span class="sw sw--res"></span>Reservado</dt><dd>0</dd></div>
+                  <div><dt><span class="sw sw--vend"></span>Vendido</dt><dd>0</dd></div>
+                </dl>
+                <form class="busca" id="busca" autocomplete="off">
+                  <label for="busca-q">Quadra</label>
+                  <select id="busca-q" name="q"></select>
+                  <label for="busca-n">Lote</label>
+                  <input id="busca-n" name="n" type="number" inputmode="numeric" min="1" max="44" placeholder="12">
+                  <button class="btn btn--sol" type="submit">Ver lote</button>
+                </form>
+              </div>
+              <div class="lote__card" id="lote-card" hidden>
+                <p class="lote__q" id="lote-q"></p>
+                <p class="lote__area"><span id="lote-area"></span><small> m²</small></p>
+                <dl class="lote__dl">
+                  <div><dt>Medidas</dt><dd id="lote-med"></dd></div>
+                  <div><dt>Situação</dt><dd id="lote-st">Disponível</dd></div>
+                  <div><dt>Na quadra</dt><dd id="lote-onde"></dd></div>
+                </dl>
+                <button type="button" class="btn btn--sol btn--wide" data-action="quero">Quero este lote</button>
+                <button type="button" class="lote__close" data-action="fechar">Ver outro lote</button>
+              </div>
+            </div>
+            <p class="esc__note">Medidas aproximadas, calculadas a partir do projeto urbanístico. <a href="https://boca-do-mar.condominiobocadomar.workers.dev/" target="_blank" rel="noopener noreferrer">Jogue na maquete 3D</a></p>
+          </aside>
         </div>
         <div class="reel__loading" aria-hidden="true"><span></span></div>
       </div>
-    </section>
-
-    <!-- 7. O mapa -->
-    <section class="mapa" id="lotes" aria-labelledby="lotes-title">
-      <div class="mapa__head" data-reveal>
-        <h2 class="h-head" id="lotes-title">Escolha o seu lote</h2>
-        <p class="lead">Toque em um lote para ver a área e as medidas. Preço e condições, a equipe de vendas passa pelo WhatsApp.</p>
-      </div>
-
-      <div class="mapa__tools" role="group" aria-label="Filtrar lotes">
-        <button type="button" class="chip is-on" data-filter="todos" aria-pressed="true">Todos</button>
-        <button type="button" class="chip" data-filter="mar" aria-pressed="false">Beira-mar</button>
-        <button type="button" class="chip" data-filter="p" aria-pressed="false">Até 250 m²</button>
-        <button type="button" class="chip" data-filter="m" aria-pressed="false">250 a 400 m²</button>
-        <button type="button" class="chip" data-filter="g" aria-pressed="false">Acima de 400 m²</button>
-        <form class="busca" id="busca" autocomplete="off">
-          <label for="busca-q">Quadra</label>
-          <select id="busca-q" name="q"></select>
-          <label for="busca-n">Lote</label>
-          <input id="busca-n" name="n" type="number" inputmode="numeric" min="1" max="44" placeholder="12">
-          <button class="btn btn--noite" type="submit">Ver lote</button>
-        </form>
-      </div>
-
-      <div class="mapa__wrap">
-        <div class="mapa__view" id="mapa-view" tabindex="0" aria-label="Mapa do condomínio com os 571 lotes">
-          <div class="mapa__pan" id="mapa-pan">
-            <img class="mapa__img" id="mapa-img" src="media/map/mapa-2048.webp" data-hi="media/map/mapa-4096.webp" width="5458" height="4426" alt="Mapa do Condomínio Boca do Mar visto de cima, com as quadras de A a S, as ruas, a área de lazer e a praia" decoding="async">
-            <svg class="mapa__svg" id="mapa-svg" viewBox="0 0 5458 4426" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Lotes"></svg>
-          </div>
-          <div class="mapa__zoom">
-            <button type="button" class="ibtn" data-zoom="in" aria-label="Aproximar o mapa">+</button>
-            <button type="button" class="ibtn" data-zoom="out" aria-label="Afastar o mapa">−</button>
-            <button type="button" class="ibtn ibtn--txt" data-zoom="reset">Mapa inteiro</button>
-          </div>
-          <p class="mapa__tip" id="mapa-tip" aria-hidden="true"></p>
-        </div>
-
-        <aside class="lote" id="lote" aria-live="polite" aria-labelledby="lote-title">
-          <div class="lote__empty" id="lote-empty">
-            <p class="lote__title" id="lote-title">Nenhum lote escolhido</p>
-            <p>Escolha um lote no mapa ou busque pela quadra e pelo número.</p>
-            <dl class="lote__legend">
-              <div><dt><span class="sw sw--livre"></span>Disponível</dt><dd>571</dd></div>
-              <div><dt><span class="sw sw--res"></span>Reservado</dt><dd>0</dd></div>
-              <div><dt><span class="sw sw--vend"></span>Vendido</dt><dd>0</dd></div>
-            </dl>
-            <a class="lote__game" href="https://boca-do-mar.condominiobocadomar.workers.dev/" target="_blank" rel="noopener noreferrer">Jogue na maquete 3D</a>
-          </div>
-          <div class="lote__card" id="lote-card" hidden>
-            <p class="lote__q" id="lote-q"></p>
-            <p class="lote__area"><span id="lote-area"></span><small> m²</small></p>
-            <dl class="lote__dl">
-              <div><dt>Medidas</dt><dd id="lote-med"></dd></div>
-              <div><dt>Situação</dt><dd id="lote-st">Disponível</dd></div>
-              <div><dt>Na quadra</dt><dd id="lote-onde"></dd></div>
-            </dl>
-            <button type="button" class="btn btn--sol btn--wide" data-action="quero">Quero este lote</button>
-            <button type="button" class="lote__close" data-action="fechar">Ver outro lote</button>
-            <a class="lote__game" href="https://boca-do-mar.condominiobocadomar.workers.dev/" target="_blank" rel="noopener noreferrer">Jogue na maquete 3D</a>
-          </div>
-        </aside>
-      </div>
-      <p class="mapa__note">Medidas aproximadas, calculadas a partir do projeto urbanístico. A área de cada lote é a do projeto.</p>
+      <span class="reel__anchor" id="lotes" data-anchor-end="0.42" aria-hidden="true"></span>
     </section>
 
     <!-- 8. A obra -->
