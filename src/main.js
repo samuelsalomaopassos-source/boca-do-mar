@@ -14,7 +14,7 @@ if (reduce) root.classList.add('reduce');
 
 initSvgs();
 
-const lenis = reduce ? null : new Lenis({ lerp: 0.09, smoothWheel: true, wheelMultiplier: 0.9 });
+const lenis = reduce ? null : new Lenis({ lerp: 0.08, smoothWheel: true, wheelMultiplier: 0.9 });
 const barEl = document.getElementById('topo');
 const barH = () => barEl.getBoundingClientRect().height;
 
@@ -23,12 +23,12 @@ const lead = initLead();
 initRosacea({ canvas: document.getElementById('rosacea-canvas'), getLevel: player.getLevel, reduce });
 const reels = initReels({ reduce });
 // gancho para gravar o passeio quadro a quadro (?film): só existe quando pedido
-if (new URLSearchParams(location.search).has('film')) window.__bdm = { reels, lenis };
+if (new URLSearchParams(location.search).has('film')) { window.__bdm = { reels, lenis }; window.__bdmStats = { draws: 0, miss: 0, empty: 0 }; }
 initReveal({ reduce });
 initMap({ lead, lenis }).then((map) => {
   if (!map) return;
   const rb = reels.reels.find((r) => r.key === 'b');
-  if (rb) { rb.onMapFx = (t, ps, mode) => map.frame(t, ps, mode); rb.onMapPre = (l) => map.prewarm(l); rb.lastDrawn = -1; }
+  if (rb) { rb.onMapFx = (t, ps, mode, img) => map.frame(t, ps, mode, img); rb.onMapPre = (l) => map.prewarm(l); rb.lastDrawn = -1; }
   else map.frame(1, 1);
 }).catch(() => {});
 

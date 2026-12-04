@@ -1,6 +1,7 @@
 // Cenas em vídeo de verdade: H.264 decodificado quadro a quadro com WebCodecs.
 // Cada cena vem num .bin (amostras AVCC em ordem de decodificação) + índice no manifesto.
-// Decodifica um GOP por vez (12 quadros) e guarda só os GOPs perto da posição atual.
+// Decodifica GOPs de 12 quadros (dois ao mesmo tempo na cena atual) e guarda só os GOPs perto da posição,
+// com mais GOPs à frente quando a rolagem está rápida.
 
 const US = 1e6;
 
@@ -26,6 +27,41 @@ function b64(s) {
   return out;
 }
 
+// ---------- decodificação em workers (a thread principal só desenha) ----------
+// dois workers compartilhados por todas as cenas: a pista 0 de cada cena vai para um, a pista 1 para o outro
+const pool = { state: 'off', ws: [], seqs: new Map(), waits: new Map(), id: 0 };
+function startPool() {
+  if (pool.state !== 'off') return;
+  if (typeof Worker !== 'function') { pool.state = 'failed'; return; }
+  pool.state = 'pending';
+  let hello = 0;
+  const fail = () => { if (pool.state !== 'ready') { pool.state = 'failed'; pool.ws.forEach((w) => w.terminate()); pool.ws = []; } };
+  const timer = setTimeout(fail, 2500);
+  try {
+    for (let k = 0; k < 2; k++) {
+      const w = new Worker(new URL('./vdec.worker.js', import.meta.url), { type: 'module' });
+      w.onmessage = (ev) => {
+        const m = ev.data;
+        if (m.t === 'hello') {
+          if (!m.ok) { clearTimeout(timer); fail(); return; }
+          if (++hello === 2) { clearTimeout(timer); pool.state = 'ready'; }
+        } else if (m.t === 'frame') {
+          const s = pool.seqs.get(m.seq);
+          if (s) s.put(m.i, m.bm); else m.bm.close();
+        } else if (m.t === 'done') {
+          const r = pool.waits.get(m.id);
+          if (r) { pool.waits.delete(m.id); r(m); }
+        } else if (m.t === 'error') {
+          const s = pool.seqs.get(m.seq);
+          if (s && !s.failed) { s.failed = true; s.onError && s.onError(new Error(m.msg)); }
+        }
+      };
+      w.onerror = () => { clearTimeout(timer); fail(); };
+      pool.ws.push(w);
+    }
+  } catch (e) { clearTimeout(timer); fail(); }
+}
+
 export async function videoSupport(sample) {
   if (!('VideoDecoder' in window) || !('EncodedVideoChunk' in window)) return false;
   try {
@@ -44,8 +80,12 @@ export class VSeq {
     this.buf = null;
     this.cache = new Map(); // quadro -> ImageBitmap
     this.done = new Set(); // GOPs decodificados (todos os quadros no cache)
-    this.want = 0; this.dir = 1;
-    this.busy = false; this.dec = null; this.failed = false; this.onError = null; this.onFrame = null;
+    this.flying = new Set(); // GOPs sendo decodificados agora
+    this.want = 0; this.dir = 1; this.fps = 0; this.lanes = 1;
+    this.decs = []; this.failed = false; this.onError = null; this.onFrame = null;
+    this.cfg = { codec: meta.codec, w: meta.w, h: meta.h, dur: this.dur, desc: this.desc };
+    pool.seqs.set(name, this);
+    startPool();
     // GOPs: faixas de amostras (ordem de decodificação) e de quadros (ordem de exibição)
     const s = meta.s;
     this.gops = [];
@@ -82,18 +122,22 @@ export class VSeq {
     this.request(0, 1);
     return this;
   }
-  ensureDecoder() {
-    if (this.dec && this.dec.state !== 'closed') return this.dec;
-    this.pending = [];
-    this.dec = new VideoDecoder({
+  // guarda um quadro decodificado (do worker ou da thread principal)
+  put(i, img) {
+    const old = this.cache.get(i);
+    if (old && old !== img) free(old);
+    // chegou depois de o GOP ter sido solto: não guarda
+    if (!this.keepFrame(i)) { free(img); this.cache.delete(i); return; }
+    this.cache.set(i, img);
+    this.onFrame && this.onFrame(this, i);
+  }
+  // um decodificador por "pista": a cena atual decodifica dois GOPs ao mesmo tempo
+  makeDecoder() {
+    const lane = { pending: [], busy: false };
+    lane.dec = new VideoDecoder({
       output: (frame) => {
         const i = Math.round(frame.timestamp / this.dur);
-        const put = (img) => {
-          const old = this.cache.get(i);
-          if (old && old !== img) free(old);
-          this.cache.set(i, img);
-          this.onFrame && this.onFrame(this, i);
-        };
+        const put = (img) => this.put(i, img);
         // copia para ImageBitmap e devolve o quadro ao decodificador; se o navegador não deixar, copia para um canvas
         const p = (this.noBitmap ? Promise.reject() : createImageBitmap(frame))
           .then((bm) => { frame.close(); put(bm); })
@@ -102,12 +146,22 @@ export class VSeq {
             try { put(toCanvas(frame)); } catch (e) { /* sem quadro */ }
             frame.close();
           });
-        this.pending.push(p);
+        lane.pending.push(p);
       },
       error: (e) => { this.failed = true; this.onError && this.onError(e); },
     });
-    this.dec.configure({ codec: this.meta.codec, codedWidth: this.meta.w, codedHeight: this.meta.h, description: this.desc, optimizeForLatency: true });
-    return this.dec;
+    lane.dec.configure({ codec: this.meta.codec, codedWidth: this.meta.w, codedHeight: this.meta.h, description: this.desc, optimizeForLatency: true });
+    return lane;
+  }
+  freeLane() {
+    for (const l of this.decs) if (!l.busy && (l.remote || l.dec.state !== 'closed')) return l;
+    if (this.decs.length >= this.lanes) return null;
+    if (pool.state === 'pending') return null; // espera os workers responderem
+    let l;
+    if (pool.state === 'ready') l = { remote: true, idx: this.decs.length, w: pool.ws[this.decs.length % pool.ws.length], busy: false };
+    else l = this.makeDecoder();
+    this.decs.push(l);
+    return l;
   }
   get(i) { return this.cache.get(i) || null; }
   nearest(i) {
@@ -119,32 +173,55 @@ export class VSeq {
     return null;
   }
   gopOf(i) { return this.gopOfFrame[Math.max(0, Math.min(this.n - 1, i | 0))]; }
-  request(i, dir = 1) {
+  // fps: quadros por segundo que a rolagem está pedindo; lanes: 2 na cena atual, 1 nas vizinhas
+  request(i, dir = 1, fps = 0, lanes = 1) {
     this.want = Math.max(0, Math.min(this.n - 1, i | 0));
     if (dir) this.dir = dir > 0 ? 1 : -1;
+    this.fps = fps; this.lanes = lanes;
     if (this.buf && !this.failed) this.pump();
   }
-  next() {
-    const cg = this.gopOf(this.want);
-    for (const g of [cg, cg + this.dir, cg - this.dir]) {
-      if (g >= 0 && g < this.gops.length && !this.done.has(g)) return g;
-    }
-    return -1;
+  // a janela: o GOP atual, os próximos no sentido da rolagem (mais quando ela está rápida) e um para trás
+  windowGops() {
+    const cg = this.gopOf(this.want), d = this.dir;
+    const per = this.gops.length ? this.n / this.gops.length : 12;
+    const ahead = Math.min(4, Math.max(2, Math.ceil((this.fps * 0.14) / per) + 1));
+    const list = [cg];
+    for (let k = 1; k <= ahead; k++) list.push(cg + d * k);
+    list.push(cg - d);
+    return list.filter((g) => g >= 0 && g < this.gops.length);
   }
-  async pump() {
-    if (this.busy) return;
-    this.busy = true;
+  keepFrame(f) {
+    const g = this.gopOfFrame[f];
+    return this.flying.has(g) || this.windowGops().includes(g);
+  }
+  pump() {
+    if (this.failed || !this.buf) return;
+    for (const g of this.windowGops()) {
+      if (this.done.has(g) || this.flying.has(g)) continue;
+      const lane = this.freeLane();
+      if (!lane) break;
+      this.run(lane, g);
+    }
+  }
+  async run(lane, g) {
+    lane.busy = true;
+    this.flying.add(g);
     try {
-      for (let g = this.next(); g >= 0 && !this.failed; g = this.next()) {
-        await this.decodeGop(g);
-        this.evict();
-      }
+      await this.decodeGop(lane, g);
+      if (this.cache.has(this.gops[g].f0)) this.done.add(g);
     } catch (e) {
       this.failed = true; this.onError && this.onError(e);
-    } finally { this.busy = false; }
+    } finally {
+      this.flying.delete(g);
+      lane.busy = false;
+      this.evict();
+      this.pump();
+    }
   }
-  async decodeGop(g) {
-    const dec = this.ensureDecoder();
+  async decodeGop(lane, g) {
+    if (lane.remote) return this.decodeRemote(lane, g);
+    const dec = lane.dec;
+    if (dec.state === 'closed') return;
     const G = this.gops[g];
     const s = this.meta.s;
     for (let k = G.a; k < G.b; k++) {
@@ -152,25 +229,42 @@ export class VSeq {
       dec.decode(new EncodedVideoChunk({ type: key ? 'key' : 'delta', timestamp: f * this.dur, duration: this.dur, data: new Uint8Array(this.buf, off, size) }));
     }
     await dec.flush();
-    const p = this.pending; this.pending = [];
+    const p = lane.pending; lane.pending = [];
     await Promise.all(p);
-    this.done.add(g);
+  }
+  // manda só os bytes do GOP (cópia pequena) e espera o worker devolver os quadros
+  async decodeRemote(lane, g) {
+    const G = this.gops[g];
+    const s = this.meta.s;
+    const a = s[G.a][0], z = s[G.b - 1][0] + s[G.b - 1][1];
+    const data = this.buf.slice(a, z);
+    const chunks = [];
+    for (let k = G.a; k < G.b; k++) { const [off, size, key, f] = s[k]; chunks.push([key, f, off - a, size]); }
+    const id = ++pool.id;
+    const done = new Promise((res) => pool.waits.set(id, res));
+    lane.w.postMessage({ t: 'gop', id, seq: this.name, key: `${this.name}:${lane.idx}`, g, cfg: this.cfg, chunks, data }, [data]);
+    const r = await done;
+    if (r.err) throw new Error(r.err);
   }
   evict() {
-    const cg = this.gopOf(this.want);
+    const keep = new Set(this.windowGops());
     for (const g of [...this.done]) {
-      if (Math.abs(g - cg) <= 1) continue;
+      if (keep.has(g) || this.flying.has(g)) continue;
       const G = this.gops[g];
       for (let f = G.f0; f <= G.f1; f++) { const bm = this.cache.get(f); if (bm) { free(bm); this.cache.delete(f); } }
       this.done.delete(g);
     }
   }
-  // longe da tela: solta a memória e o decodificador (o .bin continua baixado)
+  // longe da tela: solta a memória e os decodificadores (o .bin continua baixado)
   release() {
-    if (this.busy) return;
+    if (this.flying.size) return;
     for (const bm of this.cache.values()) free(bm);
     this.cache.clear(); this.done.clear();
-    if (this.dec && this.dec.state !== 'closed') { try { this.dec.close(); } catch (e) { /* já fechado */ } }
-    this.dec = null;
+    for (const l of this.decs) {
+      if (l.remote) continue;
+      if (l.dec.state !== 'closed') { try { l.dec.close(); } catch (e) { /* já fechado */ } }
+    }
+    if (this.decs.some((l) => l.remote)) pool.ws.forEach((w) => w.postMessage({ t: 'close', seq: this.name }));
+    this.decs = [];
   }
 }

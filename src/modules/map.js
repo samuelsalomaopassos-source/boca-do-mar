@@ -12,6 +12,9 @@ const HA = [[0.424411826, 0.1625756014, -324.1683561], [-0.2251041658, 0.2073729
 const S_END = [[0.3623413998, 0.319000125, -561.3641731], [-0.319000125, 0.3623413998, 455.5305148], [0, 0, 1]];
 const PIVOT = [1910, 1870]; // rotatória do meio
 const ZMAX = 5;
+// fundo estendido (media/map/mapa-ext.webp): meio mapa de cada lado, espelhado e desfocado,
+// para o enquadramento caber todos os lotes e a tela continuar coberta
+const EX = { x0: -0.5 * MAP_W, y0: -0.5 * MAP_H, x1: 1.5 * MAP_W, y1: 1.5 * MAP_H };
 const fmt = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmt1 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const fmt0 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
@@ -127,7 +130,9 @@ export async function initMap({ lead }) {
       p.setAttribute('d', 'M' + l.p.map((c) => c.join(' ')).join('L') + 'Z');
       p.setAttribute('pathLength', '1');
       p.setAttribute('class', 'lot' + (l.comercial ? ' is-com' : ''));
-      p.style.setProperty('--d', (0.62 * (maxX - l.c[0]) / (maxX - minX)).toFixed(3));
+      l.d = 0.62 * (maxX - l.c[0]) / (maxX - minX);
+      l.k = -1;
+      p.style.setProperty('--d', l.d.toFixed(3));
       p.dataset.id = l.id;
       g.appendChild(p);
       l.el = p;
@@ -136,10 +141,11 @@ export async function initMap({ lead }) {
     const t = document.createElementNS(NS, 'text');
     t.setAttribute('x', cx.toFixed(0)); t.setAttribute('y', cy.toFixed(0));
     t.setAttribute('class', 'quadra__lbl');
-    t.style.setProperty('--d', (0.62 * (maxX - cx) / (maxX - minX) + 0.3).toFixed(3));
+    Q.d = 0.62 * (maxX - cx) / (maxX - minX) + 0.3; Q.k = -1;
+    t.style.setProperty('--d', Q.d.toFixed(3));
     t.textContent = Q.q;
     g.appendChild(t);
-    Q.g = g;
+    Q.g = g; Q.lbl = t;
     frag.appendChild(g);
   });
   svg.appendChild(frag);
@@ -153,6 +159,106 @@ export async function initMap({ lead }) {
     b.addEventListener('click', () => focusQuadra(q));
     qWrap.appendChild(b);
   });
+
+  // ---------- o véu: o render visto de cima (último quadro da cena) por cima da planta ----------
+  // a planta chega numa onda que vem do mar: o render se apaga da praia para dentro e os lotes se desenham logo atrás
+  const veil = document.createElement('canvas');
+  veil.className = 'esc__veil';
+  veil.setAttribute('aria-hidden', 'true');
+  stage.after(veil);
+  const vctx = veil.getContext('2d');
+  let veilOn = false, veilT = -1, veilImg = null;
+  const WAVE = { soft: 420, amp: 70, len: 1500, layers: 8 };
+  // frente da onda em x do mapa (o mar fica no x maior): corre sobre o mar, desacelera ao chegar nos lotes
+  // e atravessa a terra num passo constante, até sair da tela pelo oeste
+  const WX0 = MAP_W + WAVE.soft, WX1 = -WAVE.soft - 60;
+  const WLUT = (() => {
+    const N = 320, v = (x) => 1 + 1.3 * smooth(LB.x1 + 100, LB.x1 + 800, x) + 0.6 * smooth(LB.x0 - 100, LB.x0 - 800, x);
+    const ts = [0], xs = [WX0];
+    let acc = 0;
+    for (let i = 1; i <= N; i++) {
+      const x = WX0 + ((WX1 - WX0) * i) / N;
+      acc += Math.abs(WX1 - WX0) / N / v(x);
+      ts.push(acc); xs.push(x);
+    }
+    return { ts: ts.map((t) => t / acc), xs };
+  })();
+  function waveX(q) {
+    if (q <= 0) return WX0;
+    if (q >= 1) return WX1;
+    const { ts, xs } = WLUT;
+    let i = 1;
+    while (ts[i] < q) i++;
+    return lerp(xs[i - 1], xs[i], (q - ts[i - 1]) / (ts[i] - ts[i - 1] || 1));
+  }
+  const waveQ = (t) => { const q = clamp((t - 0.01) / 0.36); return -(Math.cos(Math.PI * q) - 1) / 2; };
+  function hideVeil() { if (veilOn) { veil.style.display = 'none'; veilOn = false; } veilT = -1; veilImg = null; }
+  function drawVeil(img, t) {
+    const q = waveQ(t);
+    if (!img || q >= 1) { hideVeil(); return; }
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+    if (veil.width !== cw || veil.height !== ch) { veil.width = cw; veil.height = ch; }
+    if (!veilOn) { veil.style.display = 'block'; veilOn = true; }
+    const ctx = vctx;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    const iw = img.width || img.displayWidth, ih = img.height || img.displayHeight;
+    const sc = Math.max(cw / iw, ch / ih);
+    ctx.drawImage(img, (cw - iw * sc) / 2, (ch - ih * sc) / 2, iw * sc, ih * sc);
+    if (q <= 0) return;
+    // mapa -> tela (px do canvas)
+    const Ms = mul([[dpr, 0, 0], [0, dpr, 0], [0, 0, 1]], mul(coverOf(1), S_END));
+    const X = waveX(q), ph = t * 9;
+    const y0 = -0.4 * MAP_H, y1 = 1.4 * MAP_H, steps = 36, far = MAP_W * 3;
+    ctx.globalCompositeOperation = 'destination-out';
+    for (let k = 0; k < WAVE.layers; k++) {
+      const off = (k / WAVE.layers) * WAVE.soft;
+      ctx.globalAlpha = 1 / (WAVE.layers - k);
+      ctx.beginPath();
+      for (let j = 0; j <= steps; j++) {
+        const y = y0 + ((y1 - y0) * j) / steps;
+        const x = X + off + WAVE.amp * Math.sin((2 * Math.PI * y) / WAVE.len + ph) + 0.4 * WAVE.amp * Math.sin((2 * Math.PI * y) / (WAVE.len * 0.43) - ph * 1.7);
+        const p = ap(Ms, [x, y]);
+        if (j === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+      }
+      const a = ap(Ms, [far, y1]), b = ap(Ms, [far, y0]);
+      ctx.lineTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+  }
+
+  // os lotes se desenham com a onda: estilo só nos lotes que mudaram (sem recalcular os 573 a cada quadro)
+  let waveP = -1;
+  const lotList = lots, qList = Object.values(quadras);
+  function waveLots(p) {
+    if (p === waveP) return;
+    waveP = p;
+    const built = p >= 1;
+    for (const l of lotList) {
+      const k = built ? 2 : Math.round(clamp((p - l.d) * 3.2) * 400) / 400;
+      if (k === l.k) continue;
+      l.k = k;
+      if (built || k <= 0) { l.el.style.strokeDashoffset = ''; l.el.style.fillOpacity = ''; }
+      else { l.el.style.strokeDashoffset = (1 - k).toFixed(4); if (!l.comercial) l.el.style.fillOpacity = (k * 0.1).toFixed(4); }
+    }
+    for (const Q of qList) {
+      const k = built ? 2 : Math.round(clamp((p - Q.d) * 3) * 200) / 200;
+      if (k === Q.k) continue;
+      Q.k = k;
+      Q.lbl.style.opacity = built ? '' : k.toFixed(3);
+    }
+    svg.classList.toggle('is-built', built);
+  }
+  let swLast = 0;
+  function strokeFor(scale) {
+    // espessura do traço constante na tela; só muda quando a escala muda bastante (evita recalcular os lotes)
+    const sw = 1.4 / scale;
+    if (!swLast || Math.abs(sw / swLast - 1) > 0.08) { swLast = sw; svg.style.setProperty('--sw', sw.toFixed(2)); }
+  }
 
   // ---------- estado ----------
   const state = { view: 'fx', q: null, lot: null, v: null };
@@ -171,13 +277,13 @@ export async function initMap({ lead }) {
     const rr = root.getBoundingClientRect();
     const hb = head.getBoundingClientRect().bottom - rr.top;
     if (mobile) {
-      const sheet = panel.getBoundingClientRect().height;
+      const sheet = panel.offsetHeight;
       cov = { x0: 0, y0: 0, x1: W, y1: H - sheet + 8 };
       free = { x0: 8, y0: hb + 8, x1: W - 8, y1: H - sheet - 4 };
     } else {
-      const pr = panel.getBoundingClientRect();
+      // posição de repouso do painel (offsetLeft ignora o translate da entrada)
       cov = { x0: 0, y0: 0, x1: W, y1: H };
-      free = { x0: 16, y0: hb + 4, x1: Math.max(W * 0.5, pr.left - rr.left - 16), y1: H - 16 };
+      free = { x0: 16, y0: hb + 4, x1: Math.max(W * 0.5, panel.offsetLeft - 16), y1: H - 16 };
     }
     base = baseView();
     hint.textContent = state.view === 'quadra' ? (touch ? 'Toque num lote para ver a ficha.' : 'Clique num lote para ver a ficha.')
@@ -188,21 +294,31 @@ export async function initMap({ lead }) {
     lastT = -1;
     if (apply && state.view !== 'fx') { state.v = clampView(state.v || base); applyView(false); }
   }
-  const sMin = () => Math.max((cov.x1 - cov.x0) / MAP_W, (cov.y1 - cov.y0) / MAP_H);
+  // escalas: o fundo estendido sempre cobre a tela; aproximar vai até 5x o mapa cobrindo a tela
+  const sMap = () => Math.max((cov.x1 - cov.x0) / MAP_W, (cov.y1 - cov.y0) / MAP_H);
+  const sExt = () => Math.max((cov.x1 - cov.x0) / (EX.x1 - EX.x0), (cov.y1 - cov.y0) / (EX.y1 - EX.y0));
+  const sLo = () => Math.max(sExt(), (base ? base.s : sMap()) * 0.85);
+  const sHi = () => sMap() * ZMAX;
   function clampView(v) {
-    const s = clamp(v.s, sMin(), sMin() * ZMAX);
-    const tx = clamp(v.tx, cov.x1 - MAP_W * s, cov.x0);
-    const ty = clamp(v.ty, cov.y1 - MAP_H * s, cov.y0);
+    const s = clamp(v.s, sLo(), sHi());
+    // a tela fica dentro do fundo estendido e o centro da área livre não sai de perto dos lotes
+    const fcx = (free.x0 + free.x1) / 2, fcy = (free.y0 + free.y1) / 2;
+    const mx = (LB.x1 - LB.x0) * 0.12, my = (LB.y1 - LB.y0) * 0.12;
+    const tx0 = Math.max(cov.x1 - EX.x1 * s, fcx - (LB.x1 + mx) * s), tx1 = Math.min(cov.x0 - EX.x0 * s, fcx - (LB.x0 - mx) * s);
+    const ty0 = Math.max(cov.y1 - EX.y1 * s, fcy - (LB.y1 + my) * s), ty1 = Math.min(cov.y0 - EX.y0 * s, fcy - (LB.y0 - my) * s);
+    const tx = tx0 <= tx1 ? clamp(v.tx, tx0, tx1) : (tx0 + tx1) / 2;
+    const ty = ty0 <= ty1 ? clamp(v.ty, ty0, ty1) : (ty0 + ty1) / 2;
     return { s, tx, ty };
   }
-  // enquadramento inicial: o mapa cobre a tela e os lotes ficam no meio da área livre
+  // enquadramento inicial: todos os lotes no meio da área livre; em volta, o fundo estendido cobre a tela
   function baseView() {
-    const s = sMin();
     const fw = free.x1 - free.x0, fh = free.y1 - free.y0;
-    const sl = Math.min(fw / ((LB.x1 - LB.x0) * 1.06), fh / ((LB.y1 - LB.y0) * 1.04));
-    const sb = Math.max(s, Math.min(sl, s * 1.6));
+    const sl = Math.min(fw / ((LB.x1 - LB.x0) * 1.06), fh / ((LB.y1 - LB.y0) * 1.05));
+    const sb = clamp(sl, sExt(), sHi());
     const cx = (LB.x0 + LB.x1) / 2, cy = (LB.y0 + LB.y1) / 2;
-    return clampView({ s: sb, tx: (free.x0 + free.x1) / 2 - cx * sb, ty: (free.y0 + free.y1) / 2 - cy * sb });
+    const v = { s: sb, tx: (free.x0 + free.x1) / 2 - cx * sb, ty: (free.y0 + free.y1) / 2 - cy * sb };
+    const ex = { tx: clamp(v.tx, cov.x1 - EX.x1 * sb, cov.x0 - EX.x0 * sb), ty: clamp(v.ty, cov.y1 - EX.y1 * sb, cov.y0 - EX.y0 * sb) };
+    return { s: sb, tx: ex.tx, ty: ex.ty };
   }
   // durante o giro, garante que o mapa cubra a tela: aproxima em torno do centro se um canto ficar de fora
   function cover(M) {
@@ -211,7 +327,7 @@ export async function initMap({ lead }) {
     for (let it = 0; it < 60; it++) {
       const Z = [[k, 0, (1 - k) * W / 2], [0, k, (1 - k) * H / 2], [0, 0, 1]];
       const Mz = mul(Z, M), Mi = inv(Mz);
-      const ok = pts.every((p) => { const m = ap(Mi, p); return m[0] >= -1 && m[0] <= MAP_W + 1 && m[1] >= -1 && m[1] <= MAP_H + 1; });
+      const ok = pts.every((p) => { const m = ap(Mi, p); return m[0] >= EX.x0 && m[0] <= EX.x1 && m[1] >= EX.y0 && m[1] <= EX.y1; });
       if (ok) return Mz;
       k *= 1.02;
     }
@@ -232,7 +348,7 @@ export async function initMap({ lead }) {
     state.v = clampView(v);
     pan.style.transition = animate ? 'transform .85s cubic-bezier(.2,.7,.1,1)' : 'none';
     pan.style.transform = css2d(asM(state.v));
-    const z = state.v.s / sMin();
+    const z = state.v.s / base.s;
     root.classList.toggle('is-zoomed', z > 1.9);
     stage.classList.toggle('is-pannable', z > 1.03);
     if (z > 1.03) stage.setAttribute('data-lenis-prevent', ''); else stage.removeAttribute('data-lenis-prevent');
@@ -258,7 +374,7 @@ export async function initMap({ lead }) {
     const mw = (Q.x1 - Q.x0) * 0.22, mh = (Q.y1 - Q.y0) * 0.22;
     const x0 = Q.x0 - mw, x1 = Q.x1 + mw, y0 = Q.y0 - mh, y1 = Q.y1 + mh;
     const fitS = Math.min((free.x1 - free.x0) / (x1 - x0), (free.y1 - free.y0) / (y1 - y0));
-    const s = Math.min(Math.max(fitS, (touch ? 26 : 15) / Q.narrow), sMin() * ZMAX);
+    const s = Math.min(Math.max(fitS, (touch ? 26 : 15) / Q.narrow), sHi());
     const c = at || [(x0 + x1) / 2, (y0 + y1) / 2];
     return { s, tx: (free.x0 + free.x1) / 2 - c[0] * s, ty: (free.y0 + free.y1) / 2 - c[1] * s };
   }
@@ -266,18 +382,20 @@ export async function initMap({ lead }) {
   // ---------- a montagem, presa à rolagem ----------
   // t: 0 a 1 ao longo do trecho final do passeio B (negativo = fora do trecho)
   // mode: 'top' (a cena "mapa" termina olhando reto para baixo) ou 'persp' (entrada sobre o voo, sem a cena)
-  function frame(t, ps = 1, mode = 'persp') {
+  function frame(t, ps = 1, mode = 'persp', img = null) {
     if (!W) layout();
     if (t < 0) {
-      if (lastT !== -2) { root.style.visibility = 'hidden'; root.classList.remove('is-live'); document.documentElement.classList.remove('esc-live'); lastT = -2; }
+      if (lastT !== -2) { root.style.visibility = 'hidden'; root.classList.remove('is-live'); document.documentElement.classList.remove('esc-live'); lastT = -2; hideVeil(); }
       return;
     }
+    // o véu só é redesenhado quando a posição ou o quadro mudam
+    if (mode === 'top') { if (t !== veilT || img !== veilImg) { drawVeil(img, t); veilT = t; veilImg = img; } } else hideVeil();
     if (Math.abs(t - lastT) < 0.0004 && mode === lastMode) return;
     lastT = t; lastMode = mode;
     root.style.visibility = 'visible';
     root.classList.toggle('is-top', mode === 'top');
     root.classList.toggle('is-persp', mode === 'persp');
-    const live = t >= 0.72;
+    const live = t >= 0.78;
     root.classList.toggle('is-live', live);
     root.setAttribute('aria-hidden', live ? 'false' : 'true');
     document.documentElement.classList.toggle('esc-live', live && mobile);
@@ -286,9 +404,11 @@ export async function initMap({ lead }) {
       let M;
       if (mode === 'top') {
         // o mapa assume exatamente o último quadro da cena e gira até o norte
-        pan.style.opacity = smooth(0, 0.04, t).toFixed(3);
+        // debaixo do véu a planta já está no lugar, no mesmo enquadramento do último quadro
+        // (sem o quadro ainda decodificado, o mapa entra por cima do canvas, como antes)
+        pan.style.opacity = img || t > 0.37 ? '1' : smooth(0, 0.04, t).toFixed(3);
         const A = mul(coverOf(1), S_END);
-        M = cover(blend(A, asM(base), easeInOut(clamp((t - 0.06) / 0.34))));
+        M = cover(blend(A, asM(base), easeInOut(clamp((t - 0.33) / 0.36))));
       } else {
         pan.style.opacity = smooth(0, 0.1, t).toFixed(3);
         const A = mul(coverOf(ps), HA);
@@ -299,7 +419,7 @@ export async function initMap({ lead }) {
       const proj = isProj(M);
       pan.style.transform = proj ? css3d(M) : css2d(M);
       root.classList.toggle('is-flat', !proj);
-      svg.style.setProperty('--sw', (1.4 / Math.hypot(M[0][0], M[1][0])).toFixed(2));
+      strokeFor(Math.hypot(M[0][0], M[1][0]));
       root.classList.remove('is-zoomed');
     } else if (state.view === 'fx') {
       state.view = 'overview';
@@ -308,11 +428,13 @@ export async function initMap({ lead }) {
       setView(base, false);
     }
     // os lotes se desenham como uma onda que vem do mar
-    const p = clamp((t - 0.42) / 0.22);
-    svg.style.setProperty('--p', p.toFixed(4));
-    svg.classList.toggle('is-built', p >= 1);
+    // com a onda: cada lote começa a se desenhar quando a frente passa por ele
+    const p = mode === 'top'
+      ? clamp((0.62 * (maxX - waveX(waveQ(t)))) / (maxX - minX) + clamp((t - 0.34) / 0.08) * 0.4)
+      : clamp((t - 0.42) / 0.22);
+    waveLots(p);
     // o título nasce no centro e vai para o canto; o painel entra
-    const ta = smooth(0.28, 0.4, t), tm = easeInOut(clamp((t - 0.5) / 0.14));
+    const ta = smooth(0.36, 0.48, t), tm = easeInOut(clamp((t - 0.56) / 0.14));
     if (titleBox) {
       const s0 = mobile ? 1.35 : 2.1;
       const dx = (W - titleBox.w * s0) / 2 - titleBox.x, dy = (H - titleBox.h * s0) / 2 - titleBox.y;
@@ -320,8 +442,8 @@ export async function initMap({ lead }) {
       title.style.opacity = ta.toFixed(3);
     }
     root.style.setProperty('--hd', tm.toFixed(3));
-    root.style.setProperty('--panel', easeInOut(clamp((t - 0.58) / 0.14)).toFixed(4));
-    root.style.setProperty('--ui', smooth(0.64, 0.72, t).toFixed(3));
+    root.style.setProperty('--panel', easeInOut(clamp((t - 0.64) / 0.14)).toFixed(4));
+    root.style.setProperty('--ui', smooth(0.7, 0.78, t).toFixed(3));
   }
 
   // a camada do mapa é grande: deixa o navegador desenhá-la antes da hora, invisível, enquanto a câmera desce
@@ -336,7 +458,7 @@ export async function initMap({ lead }) {
     pan.style.opacity = '0.002';
     pan.style.transform = css2d(mul(coverOf(1), S_END));
     title.style.opacity = '0';
-    svg.style.setProperty('--p', '0');
+    waveLots(0);
     ['--panel', '--ui', '--hd'].forEach((k) => root.style.setProperty(k, '0'));
   }
 
@@ -371,7 +493,7 @@ export async function initMap({ lead }) {
   // ---------- mover e aproximar ----------
   function zoomAt(f, px, py, animate = false) {
     const v = state.v || base;
-    const s = clamp(v.s * f, sMin(), sMin() * ZMAX);
+    const s = clamp(v.s * f, sLo(), sHi());
     const k = s / v.s;
     setView({ s, tx: px - (px - v.tx) * k, ty: py - (py - v.ty) * k }, animate);
   }
@@ -390,7 +512,7 @@ export async function initMap({ lead }) {
       const [a, b] = [...pointers.values()];
       drag = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, v: { ...v } };
     }
-    const canPan = e.pointerType === 'mouse' || pointers.size === 2 || v.s > sMin() * 1.03;
+    const canPan = e.pointerType === 'mouse' || pointers.size === 2 || v.s > base.s * 1.03;
     if (canPan) { try { stage.setPointerCapture(e.pointerId); } catch (er) { /* nada */ } }
   });
   stage.addEventListener('pointermove', (e) => {
@@ -400,7 +522,7 @@ export async function initMap({ lead }) {
       if (pointers.size === 1 && drag && drag.d === undefined) {
         const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
         moved = Math.max(moved, Math.hypot(dx, dy));
-        const canPan = e.pointerType === 'mouse' || drag.v.s > sMin() * 1.03;
+        const canPan = e.pointerType === 'mouse' || drag.v.s > base.s * 1.03;
         if (canPan && moved > 3) {
           stage.classList.add('is-dragging');
           setView({ s: drag.v.s, tx: drag.v.tx + dx, ty: drag.v.ty + dy }, false);
@@ -411,7 +533,7 @@ export async function initMap({ lead }) {
         const d = Math.hypot(a.x - b.x, a.y - b.y);
         moved = 99;
         const mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
-        const s = clamp(drag.v.s * (d / drag.d), sMin(), sMin() * ZMAX);
+        const s = clamp(drag.v.s * (d / drag.d), sLo(), sHi());
         const cx = (drag.mx - r.left - drag.v.tx) / drag.v.s, cy = (drag.my - r.top - drag.v.ty) / drag.v.s;
         setView({ s, tx: mx - cx * s, ty: my - cy * s }, false);
       }

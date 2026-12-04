@@ -20,7 +20,8 @@ const CONFIG = {
     { id: 'voo', seq: 'voo', len: 1.7, gradeOut: true },
     // a câmera desce até olhar reto para baixo e termina no mapa oficial (o mapa do site assume dali)
     { id: 'mapa', seq: 'mapa', len: 1.6, grade: false },
-    { id: 'map', fx: 'map', from: 'mapa', len: 2.6 },
+    // a planta chega numa onda vinda do mar, os lotes se desenham, a câmera gira até o norte e sobe
+    { id: 'map', fx: 'map', from: 'mapa', len: 3.0 },
   ],
 };
 
@@ -132,7 +133,7 @@ class Reel {
     });
     this.bar = section.querySelector('.reel__loading span');
     this.started = false;
-    this.u = 0; this.su = 0; this.lastDrawn = -1; this.dir = 1; this.cur = 0;
+    this.u = 0; this.su = 0; this.lastDrawn = -1; this.dir = 1; this.cur = 0; this.vel = 0; this.t = 0;
     section.style.height = `${(this.total + 1) * 100}svh`;
     this.measure();
   }
@@ -179,10 +180,16 @@ class Reel {
     const u = clamp(this.progress(scrollY), 0, this.total);
     if (Math.abs(u - this.u) > 1e-5) this.dir = u > this.u ? 1 : -1;
     this.u = u;
-    // suaviza o avanço do quadro para não pular
-    this.su += (u - this.su) * 0.22;
+    // suaviza o avanço do quadro para não pular (pelo tempo, igual em telas de 60 e de 120 Hz)
+    const now = performance.now();
+    const dt = this.t ? Math.min(0.1, Math.max(0.001, (now - this.t) / 1000)) : 1 / 60;
+    this.t = now;
+    const prev = this.su;
+    this.su += (u - this.su) * (1 - Math.exp(-dt / 0.06));
     if (Math.abs(u - this.su) < 0.0005) this.su = u;
     const su = this.su;
+    // velocidade da rolagem em telas por segundo: decide quantos GOPs decodificar à frente
+    this.vel += (Math.abs(su - prev) / dt - this.vel) * Math.min(1, dt * 8);
     this.schedule(su);
     if (Math.abs(su - this.lastDrawn) > 0.0004 || this.dirty) { this.dirty = false; this.draw(su); this.lastDrawn = su; }
     for (const c of this.caps) {
@@ -204,16 +211,18 @@ class Reel {
     this.cur = seg.i;
     const local = seg.len ? clamp((u - seg.start) / seg.len) : 0;
     const want = new Set();
-    const ask = (sg, at, dir) => {
+    const ask = (sg, at, dir, main = false) => {
       if (!sg) return;
       if (sg.fx === 'arch') { ask(this.segs.find((x) => x.id === sg.from), 1, -1); ask(this.segs.find((x) => x.id === sg.to), 0, 1); return; }
       if (sg.fx === 'map') { ask(this.segs.find((x) => x.id === sg.from), 1, -1); return; }
       const s = seqFor(sg.seq);
       if (!s) return;
       want.add(s);
-      s.request(Math.round(at * (s.n - 1)), dir);
+      // a cena atual decodifica em duas pistas e olha mais longe quando a rolagem acelera
+      const fps = main ? (this.vel * (s.n - 1)) / sg.len : 0;
+      s.request(Math.round(at * (s.n - 1)), dir, fps, main ? 2 : 1);
     };
-    ask(seg, local, this.dir);
+    ask(seg, local, this.dir, true);
     if (local > 0.6) ask(this.segs[seg.i + 1], 0, 1);
     if (local < 0.4) ask(this.segs[seg.i - 1], 1, -1);
     for (const sg of this.segs) {
@@ -269,6 +278,9 @@ class Reel {
     const a = s.nearest(i0);
     const r = this.drawImg(a, 1, opts.scale, opts.fx, opts.fy);
     const b = s.get(i1);
+    // contadores da gravação de teste (?film): quadro exato que faltou na hora de desenhar
+    const st = window.__bdmStats;
+    if (st) { st.draws++; if (a !== s.get(i0)) st.miss++; if (!a) st.empty++; }
     if (t > 0.02 && b && a === s.get(i0)) this.drawImg(b, t, opts.scale, opts.fx, opts.fy);
     return r;
   }
@@ -326,7 +338,10 @@ class Reel {
       this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     }
     this.mapOn = true;
-    this.onMapFx && this.onMapFx(t, ps, top ? 'top' : 'persp');
+    // o último quadro da cena vai para o véu do mapa (a planta aparece numa onda por baixo dele)
+    const src = seqFor(seg.from);
+    const last = src ? src.get(src.n - 1) || src.nearest(src.n - 1) : null;
+    this.onMapFx && this.onMapFx(t, ps, top ? 'top' : 'persp', last);
   }
   drawArch(seg, t) {
     const ctx = this.ctx;

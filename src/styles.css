@@ -466,20 +466,34 @@ a.contato__row:hover { color: var(--sol); }
   mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent);
   mask-composite: intersect;
 }
+.esc__veil { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; display: none; pointer-events: none; }
 .esc::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 240px; z-index: 1; pointer-events: none; background: linear-gradient(rgba(6, 26, 31, .78), rgba(6, 26, 31, 0)); opacity: var(--hd, 0); }
 .esc__head, .esc__zoom, .esc__panel, .esc__tip { z-index: 2; }
 .esc__zoom { position: absolute; left: var(--m); bottom: var(--m); display: flex; flex-direction: column; gap: 8px; opacity: var(--ui, 0); pointer-events: none; }
 .esc.is-live .esc__zoom { pointer-events: auto; }
+.esc__svg.is-built .quadra__lbl { opacity: 1; }
 .esc.is-zoomed .quadra__lbl { opacity: 0; }
-.esc__img { width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.esc__img {
+  width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; pointer-events: none;
+  /* borda suave: o mapa nítido se funde no fundo estendido */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 1.4%, #000 98.6%, transparent), linear-gradient(to bottom, transparent, #000 1.7%, #000 98.3%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 1.4%, #000 98.6%, transparent), linear-gradient(to bottom, transparent, #000 1.7%, #000 98.3%, transparent);
+  mask-composite: intersect;
+}
+/* o fundo estendido: meio mapa de cada lado (posição em px da caixa de 2048) */
+.esc__ext { position: absolute; z-index: -1; left: -1024px; top: -830.5px; width: 4096px; height: 3322px; max-width: none; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.esc.is-persp:not(.is-flat) .esc__ext { display: none; }
 .esc__svg { position: absolute; inset: 0; width: 100%; height: 100%; --p: 0; --sw: 4; }
 .esc .lot {
-  --k: clamp(0, calc((var(--p) - var(--d)) * 3.2), 1);
-  fill: var(--areia); fill-opacity: calc(var(--k) * .1);
+  /* a onda (map.js) escreve stroke-dashoffset e fill-opacity direto em cada lote enquanto ele se desenha */
+  fill: var(--areia); fill-opacity: 0;
   stroke: var(--areia); stroke-opacity: .9; stroke-width: var(--sw); stroke-linejoin: round;
-  stroke-dasharray: 1 1; stroke-dashoffset: calc(1 - var(--k));
-  cursor: pointer; transition: fill .18s, fill-opacity .18s;
+  stroke-dasharray: 1 1; stroke-dashoffset: 1;
+  cursor: pointer;
 }
+/* transições só depois da montagem: durante a onda, elas recalculariam 573 lotes a cada quadro */
+.esc.is-live .lot { transition: fill .18s, fill-opacity .18s; }
 .esc__svg.is-built .lot { stroke-dasharray: none; vector-effect: non-scaling-stroke; stroke-width: 1px; stroke-opacity: .6; fill-opacity: .05; }
 .esc .lot.is-com { fill: var(--noite); fill-opacity: .4; cursor: default; }
 .esc .quadra.is-hover .lot { fill-opacity: .32; stroke-opacity: 1; }
@@ -491,8 +505,9 @@ a.contato__row:hover { color: var(--sol); }
 .quadra__lbl {
   font-family: var(--display); font-size: 132px; fill: var(--areia); text-anchor: middle; dominant-baseline: central;
   paint-order: stroke; stroke: rgba(10, 46, 54, .55); stroke-width: 14px; pointer-events: none;
-  opacity: clamp(0, calc((var(--p) - var(--d)) * 3), 1); transition: opacity .3s;
+  opacity: 0;
 }
+.esc.is-live .quadra__lbl { transition: opacity .3s; }
 .esc.is-quadra .quadra__lbl { opacity: 0; }
 
 .esc__head { position: absolute; left: var(--m); top: calc(var(--bar-h) + 4px); max-width: min(46vw, 620px); }
