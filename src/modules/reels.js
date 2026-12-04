@@ -3,15 +3,19 @@
 // As cenas tocam como vídeo de verdade (H.264 + WebCodecs, 24 quadros por segundo);
 // navegadores sem WebCodecs recebem as fotos WebP (12 por segundo).
 import { VSeq, videoSupport } from './vseq.js';
+import { VP, measureViewport } from './viewport.js';
 
 const CONFIG = {
   a: [
     { id: 'mar', seq: 'mar', len: 1.6 },
-    { id: 't1', seq: 't1', len: 2.2 },
+    { id: 't1', seq: 't1', len: 2.6 },
     { id: 'portal', seq: 'portal', len: 1.0 },
     { id: 'arco', seq: 'arco', len: 2.2 },
     { id: 'rotatoria', seq: 'rotatoria', len: 1.8 },
-    { id: 't2', seq: 't2', len: 2.2 },
+    // da rotatória o passeio sobe, mostra o lazer de cima (a cena real do cliente) e desce até a piscina
+    { id: 't2a', seq: 't2a', len: 1.6 },
+    { id: 'aereo', seq: 'aereo', len: 1.2 },
+    { id: 't2b', seq: 't2b', len: 1.3 },
     { id: 'piscina', seq: 'piscina', len: 1.6 },
   ],
   b: [
@@ -21,7 +25,7 @@ const CONFIG = {
     // a câmera desce até olhar reto para baixo e termina no mapa oficial (o mapa do site assume dali)
     { id: 'mapa', seq: 'mapa', len: 1.6, grade: false },
     // a planta chega numa onda vinda do mar, os lotes se desenham, a câmera gira até o norte e sobe
-    { id: 'map', fx: 'map', from: 'mapa', len: 3.0 },
+    { id: 'map', fx: 'map', from: 'mapa', len: 3.2 },
   ],
 };
 
@@ -126,23 +130,32 @@ class Reel {
     this.canvas = section.querySelector('.reel__canvas');
     this.ctx = this.canvas.getContext('2d', { alpha: false });
     const byId = Object.fromEntries(this.segs.map((sg) => [sg.id, sg]));
+    // as legendas são as falas do corretor: cada parada entra por partes (número, título, texto, dados)
     this.caps = [...section.querySelectorAll('.cap')].map((el) => {
       const sg = byId[el.dataset.seg];
-      if (sg) return { el, a: sg.start + sg.len * +el.dataset.a, b: sg.start + sg.len * +el.dataset.b, o: -1 };
-      return { el, a: +el.dataset.in, b: +el.dataset.out, o: -1 };
+      const a = sg ? sg.start + sg.len * +el.dataset.a : +el.dataset.in;
+      const b = sg ? sg.start + sg.len * +el.dataset.b : +el.dataset.out;
+      const parts = el.classList.contains('cap--small') ? [] : [...el.children].map((ch) => ({ el: ch, o: -1 }));
+      return { el, a, b, o: -1, parts };
     });
+    this.scrim = section.querySelector('.reel__scrim');
+    this.scrimO = -1;
     this.bar = section.querySelector('.reel__loading span');
     this.started = false;
     this.u = 0; this.su = 0; this.lastDrawn = -1; this.dir = 1; this.cur = 0; this.vel = 0; this.t = 0;
-    section.style.height = `${(this.total + 1) * 100}svh`;
+    // a cena fica presa por total telas pequenas de rolagem; a altura dela é a tela grande
+    section.style.height = `${(this.total + 1) * 100}vh`;
+    section.style.height = `calc(${this.total} * 100svh + 100lvh)`;
     this.measure();
   }
   measure() {
     const r = this.section.getBoundingClientRect();
     this.top = r.top + window.scrollY;
-    this.vh = window.innerHeight;
+    // unidade da rolagem = tela pequena (estável no Safari); o canvas cobre a tela grande
+    measureViewport();
+    this.vh = VP.s;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const w = Math.round(window.innerWidth * dpr), h = Math.round(this.vh * dpr);
+    const w = Math.round(window.innerWidth * dpr), h = Math.round(VP.l * dpr);
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; this.lastDrawn = -1; }
     const an = this.section.querySelector('[data-anchor-end]');
     if (an) an.style.top = `${((this.total - +an.dataset.anchorEnd) * this.vh).toFixed(0)}px`;
@@ -192,18 +205,35 @@ class Reel {
     this.vel += (Math.abs(su - prev) / dt - this.vel) * Math.min(1, dt * 8);
     this.schedule(su);
     if (Math.abs(su - this.lastDrawn) > 0.0004 || this.dirty) { this.dirty = false; this.draw(su); this.lastDrawn = su; }
+    let scrim = 0;
     for (const c of this.caps) {
-      const fadeIn = smooth(c.a, c.a + 0.22, u);
+      const n = c.parts.length;
+      // com partes: a entrada é mais longa e cada parte sobe um pouco depois da anterior
+      const win = n ? 0.36 : 0.22;
+      const r = clamp((u - c.a) / win);
+      const fadeIn = n ? (r > 0 ? 1 : 0) : smooth(c.a, c.a + win, u);
       const fadeOut = 1 - smooth(c.b - 0.22, c.b, u);
       const o = Math.min(fadeIn, fadeOut);
-      if (Math.abs(o - c.o) > 0.002) {
-        c.o = o;
-        const y = (1 - fadeIn) * 26 - (1 - fadeOut) * 18;
+      if (!n) scrim = Math.max(scrim, o * 0.6);
+      else scrim = Math.max(scrim, Math.min(smooth(0, 0.5, r), fadeOut));
+      if (Math.abs(o - c.o) > 0.002 || (n && r !== c.r)) {
+        c.o = o; c.r = r;
+        const y = n ? -(1 - fadeOut) * 18 : (1 - fadeIn) * 26 - (1 - fadeOut) * 18;
         c.el.style.opacity = o.toFixed(3);
         c.el.style.transform = `translateY(${y.toFixed(1)}px)`;
         c.el.style.visibility = o < 0.01 ? 'hidden' : 'visible';
+        for (let i = 0; i < n; i++) {
+          const p = c.parts[i];
+          const k = smooth(0, 1, clamp((r - i * 0.16) / 0.5));
+          if (Math.abs(k - p.o) < 0.002) continue;
+          p.o = k;
+          p.el.style.opacity = k.toFixed(3);
+          p.el.style.transform = k >= 1 ? '' : `translateY(${((1 - k) * 22).toFixed(1)}px)`;
+        }
       }
     }
+    // a sombra por baixo das falas acompanha a legenda que está na tela (fica legível sobre qualquer quadro)
+    if (this.scrim && Math.abs(scrim - this.scrimO) > 0.004) { this.scrimO = scrim; this.scrim.style.opacity = scrim.toFixed(3); }
   }
   // pede ao decodificador os quadros de agora e das pontas das cenas vizinhas; solta as distantes
   schedule(u) {

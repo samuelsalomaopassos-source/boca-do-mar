@@ -4,6 +4,8 @@
 // Depois: arrastar move, pinça ou Ctrl + rolagem aproxima, clique na quadra aproxima sozinho e clique no
 // lote abre a ficha. A rolagem normal continua descendo a página.
 
+import { VP, measureViewport } from './viewport.js';
+
 const MAP_W = 5458, MAP_H = 4426;
 const BOX_W = 2048, K = BOX_W / MAP_W;
 // mapa -> quadro do voo (1920 x 1080), por 3 rotatórias e a piscina do lazer (entrada sem a cena "mapa")
@@ -168,7 +170,7 @@ export async function initMap({ lead }) {
   stage.after(veil);
   const vctx = veil.getContext('2d');
   let veilOn = false, veilT = -1, veilImg = null;
-  const WAVE = { soft: 420, amp: 70, len: 1500, layers: 8 };
+  const WAVE = { soft: 420, amp: 70, len: 1500, lag: 520 };
   // frente da onda em x do mapa (o mar fica no x maior): corre sobre o mar, desacelera ao chegar nos lotes
   // e atravessa a terra num passo constante, até sair da tela pelo oeste
   const WX0 = MAP_W + WAVE.soft, WX1 = -WAVE.soft - 60;
@@ -193,44 +195,296 @@ export async function initMap({ lead }) {
   }
   const waveQ = (t) => { const q = clamp((t - 0.01) / 0.36); return -(Math.cos(Math.PI * q) - 1) / 2; };
   function hideVeil() { if (veilOn) { veil.style.display = 'none'; veilOn = false; } veilT = -1; veilImg = null; }
-  function drawVeil(img, t) {
-    const q = waveQ(t);
-    if (!img || q >= 1) { hideVeil(); return; }
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
-    if (veil.width !== cw || veil.height !== ch) { veil.width = cw; veil.height = ch; }
-    if (!veilOn) { veil.style.display = 'block'; veilOn = true; }
-    const ctx = vctx;
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = 1;
-    const iw = img.width || img.displayWidth, ih = img.height || img.displayHeight;
-    const sc = Math.max(cw / iw, ch / ih);
-    ctx.drawImage(img, (cw - iw * sc) / 2, (ch - ih * sc) / 2, iw * sc, ih * sc);
-    if (q <= 0) return;
-    // mapa -> tela (px do canvas)
-    const Ms = mul([[dpr, 0, 0], [0, dpr, 0], [0, 0, 1]], mul(coverOf(1), S_END));
-    const X = waveX(q), ph = t * 9;
-    const y0 = -0.4 * MAP_H, y1 = 1.4 * MAP_H, steps = 36, far = MAP_W * 3;
-    ctx.globalCompositeOperation = 'destination-out';
-    for (let k = 0; k < WAVE.layers; k++) {
-      const off = (k / WAVE.layers) * WAVE.soft;
-      ctx.globalAlpha = 1 / (WAVE.layers - k);
-      ctx.beginPath();
-      for (let j = 0; j <= steps; j++) {
-        const y = y0 + ((y1 - y0) * j) / steps;
-        const x = X + off + WAVE.amp * Math.sin((2 * Math.PI * y) / WAVE.len + ph) + 0.4 * WAVE.amp * Math.sin((2 * Math.PI * y) / (WAVE.len * 0.43) - ph * 1.7);
-        const p = ap(Ms, [x, y]);
-        if (j === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+
+  // borda da onda: uma faixa suave e ondulada, feita uma vez só e alta o bastante para a frente inteira
+  // (com um período a mais, para a ondulação correr ao longo da frente). Apagar com ela é uma imagem só,
+  // sem caminhos a cada quadro: leve até no iPhone.
+  const Y0 = -0.7 * MAP_H, Y1 = 1.7 * MAP_H, FAR = 4 * MAP_W;
+  const STRIP = { w: 96, per: 256, hU: Y1 - Y0 + WAVE.len };
+  STRIP.h = Math.ceil((STRIP.hU / WAVE.len) * STRIP.per);
+  let stripE = null, stripW = null;
+  function makeStrips() {
+    if (stripE) return;
+    const mk = (inv) => {
+      const c = document.createElement('canvas');
+      c.width = STRIP.w; c.height = STRIP.h;
+      const g = c.getContext('2d');
+      const im = g.createImageData(STRIP.w, STRIP.h), d = im.data;
+      for (let y = 0; y < STRIP.h; y++) {
+        const v = (y + 0.5) / STRIP.per;
+        const ub = 0.5 + (WAVE.amp * Math.sin(2 * Math.PI * v) + 0.4 * WAVE.amp * Math.sin(4 * Math.PI * v + 1.3)) / WAVE.soft;
+        for (let x = 0; x < STRIP.w; x++) {
+          let a = clamp(((x + 0.5) / STRIP.w - (ub - 0.25)) / 0.5);
+          a = a * a * (3 - 2 * a);
+          d[(y * STRIP.w + x) * 4 + 3] = Math.round((inv ? 1 - a : a) * 255);
+        }
       }
-      const a = ap(Ms, [far, y1]), b = ap(Ms, [far, y0]);
-      ctx.lineTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
-      ctx.closePath();
-      ctx.fill();
+      g.putImageData(im, 0, 0);
+      return c;
+    };
+    stripE = mk(false); stripW = mk(true);
+  }
+  // apaga a faixa da borda ondulada logo a leste (east: de x a x+soft) ou a oeste (west: de x-soft a x) da frente;
+  // g já está em coordenadas do mapa. Quem chama desenha cada camada só até onde ela aparece, então basta a faixa.
+  function eraseBand(g, side, x, phase) {
+    makeStrips();
+    const off = ((phase % WAVE.len) + WAVE.len) % WAVE.len;
+    const x0 = side === 'east' ? x : x - WAVE.soft;
+    g.globalCompositeOperation = 'destination-out';
+    g.drawImage(side === 'east' ? stripE : stripW, x0, Y0 - off, WAVE.soft, STRIP.hU);
+    g.globalCompositeOperation = 'source-over';
+  }
+  // desenha a camada c (do tamanho do mapa) só na faixa x0..x1 do mapa: menos pixels, sem máscara
+  function band(g, c, x0, x1) {
+    x0 = clamp(x0, 0, MAP_W); x1 = clamp(x1, 0, MAP_W);
+    if (x1 - x0 < 1) return;
+    const k = c.width / MAP_W;
+    g.drawImage(c, x0 * k, 0, (x1 - x0) * k, c.height, x0, 0, x1 - x0, MAP_H);
+  }
+  // os canvases da montagem vão até 1,5x: as imagens de origem não têm mais detalhe que isso na tela
+  // (e cada pixel a menos é tempo a menos no iPhone, que pinta canvas na CPU)
+  const dprOf = () => Math.min(window.devicePixelRatio || 1, 1.5);
+  function sizeCanvas(c, dpr) {
+    const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+    if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+  }
+  const setT = (g, M, dpr) => { const T = mul([[dpr, 0, 0], [0, dpr, 0], [0, 0, 1]], M); g.setTransform(T[0][0], T[1][0], T[0][1], T[1][1], T[0][2], T[1][2]); };
+  // o véu: o último quadro da cena (o render visto de cima), apagado da praia para dentro
+  function drawVeil(frameImg, t) {
+    const q = waveQ(t);
+    if (!frameImg || q >= 1) { hideVeil(); return; }
+    const dpr = dprOf();
+    sizeCanvas(veil, dpr);
+    if (!veilOn) { veil.style.display = 'block'; veilOn = true; }
+    const g = vctx, cw = veil.width, ch = veil.height;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    g.globalAlpha = 1;
+    const iw = frameImg.width || frameImg.displayWidth, ih = frameImg.height || frameImg.displayHeight;
+    const sc = Math.max(cw / iw, ch / ih);
+    const A = mul(coverOf(1), S_END), X = waveX(q);
+    if (q > 0) {
+      // só o que ainda está coberto: o quadro recortado a oeste da frente (o resto da tela fica livre)
+      g.clearRect(0, 0, cw, ch);
+      g.save();
+      setT(g, A, dpr);
+      g.beginPath();
+      g.rect(-FAR, Y0, X + WAVE.soft + 2 + FAR, Y1 - Y0);
+      g.clip();
+      g.setTransform(1, 0, 0, 1, 0, 0);
     }
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = 1;
+    g.drawImage(frameImg, (cw - iw * sc) / 2, (ch - ih * sc) / 2, iw * sc, ih * sc);
+    if (q > 0) {
+      g.restore();
+      setT(g, A, dpr);
+      eraseBand(g, 'east', X, t * 2600);
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
   }
 
+  // ---------- a montagem desenhada num canvas ----------
+  // Girar e afastar a camada do mapa no DOM (imagem + fundo estendido + 573 lotes em SVG) obrigava o celular
+  // a redesenhar uma camada enorme a cada quadro. Durante a montagem tudo vai para este canvas, só com imagens
+  // prontas (a planta limpa, a planta com os lotes "desenhados" e a planta com os lotes "montados", feitas uma
+  // vez); a camada do DOM fica parada no enquadramento final, já montada, e assume no fim, num cruzamento.
+  const fxc = document.createElement('canvas');
+  fxc.className = 'esc__fx';
+  fxc.setAttribute('aria-hidden', 'true');
+  veil.before(fxc);
+  const fctx = fxc.getContext('2d');
+  const extImg = document.getElementById('mapa-ext');
+  const AREIA = '#FCF0DA', NOITE = '#0A2E36';
+  let fxOn = false, fxOp = '';
+  const allLots = new Path2D(), comLots = new Path2D(), resLots = new Path2D();
+  lots.forEach((l) => {
+    const P = new Path2D();
+    l.p.forEach(([x, y], i) => { if (i) P.lineTo(x, y); else P.moveTo(x, y); });
+    P.closePath();
+    allLots.addPath(P);
+    (l.comercial ? comLots : resLots).addPath(P);
+  });
+  let fxHi = null;
+  function mapSource() {
+    // no computador, a imagem de 4096 (a cena começa bem perto); no celular, a de 2048
+    if (!mobile && !fxHi && img.dataset.hi) {
+      fxHi = new Image();
+      fxHi.decoding = 'async';
+      fxHi.onload = () => refreshLayers();
+      fxHi.src = img.dataset.hi;
+    }
+    if (fxHi && fxHi.complete && fxHi.naturalWidth) return fxHi;
+    return img.complete && img.naturalWidth ? img : null;
+  }
+  // a planta com a borda suave (a mesma máscara do <img>), no tamanho das camadas
+  function featherMap(src, w, h) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(src, 0, 0, w, h);
+    g.globalCompositeOperation = 'destination-in';
+    const edge = (x1, y1, f) => {
+      const gr = g.createLinearGradient(0, 0, x1, y1);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(f, '#000'); gr.addColorStop(1 - f, '#000'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    };
+    edge(w, 0, 0.014); edge(0, h, 0.017);
+    return c;
+  }
+  // as camadas, em coordenadas do mapa e do mesmo tamanho: a planta limpa, a planta com os lotes "desenhados"
+  // (traço de 1,4 px no começo da montagem) e com os lotes "montados" (igual ao SVG da escolha: 1 px a 60%
+  // no enquadramento final); mais o fundo estendido reduzido (ele já é desfocado)
+  let layers = null, layersKey = '', buildTimer = 0;
+  const qz = (v) => Math.round(Math.log(v) / Math.log(1.12));
+  function layersWant() {
+    if (!W) layout();
+    const src = mapSource();
+    if (!src) return null;
+    const ME = mul(coverOf(1), S_END), sE = Math.hypot(ME[0][0], ME[1][0]);
+    return { src, sE, key: `${src.currentSrc || src.src}|${qz(1.4 / sE)}|${qz(1 / base.s)}|${mobile}` };
+  }
+  function buildLayers(want) {
+    const { src, sE, key } = want;
+    const WL = mobile ? 2048 : 3072, kL = WL / MAP_W, HL = Math.round(MAP_H * kL);
+    const plain = featherMap(src, WL, HL);
+    const font = getComputedStyle(title).fontFamily || 'serif';
+    const mk = (fill, alpha, lw) => {
+      const c = document.createElement('canvas');
+      c.width = WL; c.height = HL;
+      const g = c.getContext('2d');
+      g.drawImage(plain, 0, 0);
+      g.setTransform(kL, 0, 0, kL, 0, 0);
+      g.lineJoin = 'round';
+      g.fillStyle = AREIA; g.globalAlpha = fill; g.fill(resLots);
+      g.fillStyle = NOITE; g.globalAlpha = 0.4; g.fill(comLots);
+      g.strokeStyle = AREIA; g.globalAlpha = alpha; g.lineWidth = lw; g.stroke(allLots);
+      g.globalAlpha = 1;
+      g.font = `132px ${font}`;
+      g.textAlign = 'center';
+      g.lineWidth = 14; g.lineJoin = 'round'; g.strokeStyle = 'rgba(10,46,54,.55)'; g.fillStyle = AREIA;
+      // a letra no mesmo lugar do SVG: a base calculada pela caixa do <text> (o "central" do SVG e o "middle"
+      // do canvas não caem exatamente no mesmo ponto)
+      const asc = g.measureText('A').fontBoundingBoxAscent;
+      for (const Q of qList) {
+        let x = +Q.lbl.getAttribute('x'), y = +Q.lbl.getAttribute('y');
+        let bb = null;
+        try { bb = Q.lbl.getBBox(); } catch (e) { /* sem caixa: usa o meio */ }
+        if (bb && bb.height && asc) { x = bb.x + bb.width / 2; y = bb.y + asc; g.textBaseline = 'alphabetic'; }
+        else g.textBaseline = 'middle';
+        g.strokeText(Q.q, x, y); g.fillText(Q.q, x, y);
+      }
+      return c;
+    };
+    let ext = null;
+    if (extImg && extImg.complete && extImg.naturalWidth) {
+      ext = document.createElement('canvas');
+      ext.width = 1024; ext.height = Math.round((1024 * (EX.y1 - EX.y0)) / (EX.x1 - EX.x0));
+      const ge = ext.getContext('2d');
+      ge.imageSmoothingQuality = 'high';
+      ge.drawImage(extImg, 0, 0, ext.width, ext.height);
+    }
+    layers = { plain, drawn: mk(0.1, 0.9, 1.4 / sE), built: mk(0.05, 0.6, 1 / base.s), ext };
+    layersKey = key + (ext ? '|e' : '');
+    return layers;
+  }
+  // devolve as camadas prontas (só faz na hora se ainda não existir nenhuma)
+  function mapLayers() {
+    if (layers) return layers;
+    const want = layersWant();
+    return want ? buildLayers(want) : null;
+  }
+  // refaz quando algo mudou (a imagem de 4096 chegou, o tamanho da tela mudou muito), sempre fora da montagem
+  function refreshLayers() {
+    if (buildTimer) return;
+    const run = () => {
+      buildTimer = 0;
+      if (fxOn) { refreshLayers(); return; }
+      const want = layersWant();
+      const extOk = extImg && extImg.complete && extImg.naturalWidth;
+      if (want && (!layers || layersKey !== want.key + (extOk ? '|e' : ''))) buildLayers(want);
+    };
+    buildTimer = window.requestIdleCallback ? requestIdleCallback(run, { timeout: 2000 }) : setTimeout(run, 400);
+  }
+  // a tela está toda dentro da parte nítida da planta? (aí o fundo estendido nem precisa ser desenhado)
+  function insidePlan(M) {
+    const I = inv(M), mx = 0.02 * MAP_W, my = 0.025 * MAP_H;
+    return [[0, 0], [W, 0], [0, H], [W, H]].every((c) => {
+      const p = ap(I, c);
+      return p[0] > mx && p[0] < MAP_W - mx && p[1] > my && p[1] < MAP_H - my;
+    });
+  }
+  function hideFx() { if (fxOn) { fxc.style.display = 'none'; fxOn = false; } }
+  // o fundo estendido: só as quatro faixas em volta da planta (e só a leste de xMin), por trás do que já está lá
+  function drawExt(g, L, xMin) {
+    const fw = 0.02 * MAP_W, fh = 0.025 * MAP_H;
+    const parts = [
+      [EX.x0, EX.y0, fw, EX.y1], [MAP_W - fw, EX.y0, EX.x1, EX.y1],
+      [fw, EX.y0, MAP_W - fw, fh], [fw, MAP_H - fh, MAP_W - fw, EX.y1],
+    ];
+    g.globalCompositeOperation = 'destination-over';
+    const kx = L.ext ? L.ext.width / (EX.x1 - EX.x0) : 0, ky = L.ext ? L.ext.height / (EX.y1 - EX.y0) : 0;
+    if (!L.ext) g.fillStyle = NOITE;
+    for (const [x0r, y0, x1, y1] of parts) {
+      const x0 = Math.max(x0r, xMin);
+      if (x1 - x0 < 1) continue;
+      if (L.ext) g.drawImage(L.ext, (x0 - EX.x0) * kx, (y0 - EX.y0) * ky, (x1 - x0) * kx, (y1 - y0) * ky, x0, y0, x1 - x0, y1 - y0);
+      else g.fillRect(x0, y0, x1 - x0, y1 - y0);
+    }
+  }
+  function drawFx(M, t, alpha, veilUp) {
+    const L = mapLayers();
+    if (!L) { hideFx(); return; }
+    const q = waveQ(t);
+    // antes da onda, o véu cobre tudo: nada a desenhar por baixo
+    if (veilUp && q <= 0) { hideFx(); return; }
+    const dpr = dprOf();
+    sizeCanvas(fxc, dpr);
+    if (!fxOn) { fxc.style.display = 'block'; fxOn = true; }
+    const op = alpha >= 1 ? '' : alpha.toFixed(3);
+    if (op !== fxOp) { fxc.style.opacity = op; fxOp = op; }
+    const g = fctx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    g.globalAlpha = 1;
+    g.clearRect(0, 0, fxc.width, fxc.height);
+    setT(g, M, dpr);
+    let xMin = EX.x0;
+    if (q < 1) {
+      // durante a onda só se desenha o que o véu já descobriu (a leste da frente). Os lotes aparecem logo atrás:
+      // a planta com os lotes a leste de f2 (a borda oeste apagada com a mesma onda) e a planta limpa entre
+      // a frente e f2, por baixo (destination-over só pinta onde ficou vazio)
+      const X = waveX(q), f2 = X + WAVE.lag;
+      xMin = veilUp ? X - 20 : EX.x0;
+      const xd = Math.max(f2 - WAVE.soft, xMin);
+      if (xd < MAP_W) {
+        band(g, L.drawn, xd, MAP_W);
+        if (f2 > xMin) eraseBand(g, 'west', f2, t * 2600);
+        g.globalCompositeOperation = 'destination-over';
+      }
+      band(g, L.plain, xMin, Math.min(f2, MAP_W));
+    } else {
+      // enquanto a câmera gira e sobe, o traço vai da camada "desenhada" para a "montada" (igual à escolha)
+      const a = smooth(0.46, 0.68, t);
+      g.drawImage(a < 1 ? L.drawn : L.built, 0, 0, MAP_W, MAP_H);
+      if (a > 0 && a < 1) { g.globalAlpha = a; g.drawImage(L.built, 0, 0, MAP_W, MAP_H); g.globalAlpha = 1; }
+    }
+    // o fundo estendido, só quando a tela passa da borda da planta
+    if (!insidePlan(M)) drawExt(g, L, xMin);
+    g.globalCompositeOperation = 'source-over';
+    g.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  let parked = false;
+  // a camada do DOM espera no enquadramento final, já montada e quase invisível (o navegador a desenha uma vez só)
+  function park() {
+    if (parked) return;
+    parked = true;
+    pan.style.transition = 'none';
+    pan.style.transform = css2d(asM(base));
+    pan.style.opacity = '0.002';
+    root.classList.add('is-flat');
+    strokeFor(base.s);
+    waveLots(1);
+  }
   // os lotes se desenham com a onda: estilo só nos lotes que mudaram (sem recalcular os 573 a cada quadro)
   let waveP = -1;
   const lotList = lots, qList = Object.values(quadras);
@@ -260,6 +514,10 @@ export async function initMap({ lead }) {
     if (!swLast || Math.abs(sw / swLast - 1) > 0.08) { swLast = sw; svg.style.setProperty('--sw', sw.toFixed(2)); }
   }
 
+  // prepara as camadas de lotes da montagem cedo, com a página parada (depois das fontes)
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1200));
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => idle(() => { try { makeStrips(); refreshLayers(); } catch (e) { /* tenta de novo na hora */ } }));
+
   // ---------- estado ----------
   const state = { view: 'fx', q: null, lot: null, v: null };
   let lastT = -1, lastMode = '';
@@ -277,9 +535,11 @@ export async function initMap({ lead }) {
     const rr = root.getBoundingClientRect();
     const hb = head.getBoundingClientRect().bottom - rr.top;
     if (mobile) {
-      const sheet = panel.offsetHeight;
-      cov = { x0: 0, y0: 0, x1: W, y1: H - sheet + 8 };
-      free = { x0: 8, y0: hb + 8, x1: W - 8, y1: H - sheet - 4 };
+      // no Safari a barra de baixo cobre a diferença entre a tela grande e a pequena: a folha fica acima dela
+      measureViewport();
+      const sheet = panel.offsetHeight, vis = H - Math.min(VP.tb, H * 0.25);
+      cov = { x0: 0, y0: 0, x1: W, y1: vis - sheet + 8 };
+      free = { x0: 8, y0: hb + 8, x1: W - 8, y1: vis - sheet - 4 };
     } else {
       // posição de repouso do painel (offsetLeft ignora o translate da entrada)
       cov = { x0: 0, y0: 0, x1: W, y1: H };
@@ -385,17 +645,18 @@ export async function initMap({ lead }) {
   function frame(t, ps = 1, mode = 'persp', img = null) {
     if (!W) layout();
     if (t < 0) {
-      if (lastT !== -2) { root.style.visibility = 'hidden'; root.classList.remove('is-live'); document.documentElement.classList.remove('esc-live'); lastT = -2; hideVeil(); }
+      if (lastT !== -2) { root.style.visibility = 'hidden'; root.classList.remove('is-live'); document.documentElement.classList.remove('esc-live'); lastT = -2; hideVeil(); hideFx(); parked = false; }
       return;
     }
     // o véu só é redesenhado quando a posição ou o quadro mudam
     if (mode === 'top') { if (t !== veilT || img !== veilImg) { drawVeil(img, t); veilT = t; veilImg = img; } } else hideVeil();
     if (Math.abs(t - lastT) < 0.0004 && mode === lastMode) return;
     lastT = t; lastMode = mode;
+    if (mode !== 'top') hideFx();
     root.style.visibility = 'visible';
     root.classList.toggle('is-top', mode === 'top');
     root.classList.toggle('is-persp', mode === 'persp');
-    const live = t >= 0.78;
+    const live = t >= 0.82;
     root.classList.toggle('is-live', live);
     root.setAttribute('aria-hidden', live ? 'false' : 'true');
     document.documentElement.classList.toggle('esc-live', live && mobile);
@@ -403,38 +664,50 @@ export async function initMap({ lead }) {
       if (state.view !== 'fx') { resetInteraction(); state.view = 'fx'; }
       let M;
       if (mode === 'top') {
-        // o mapa assume exatamente o último quadro da cena e gira até o norte
-        // debaixo do véu a planta já está no lugar, no mesmo enquadramento do último quadro
-        // (sem o quadro ainda decodificado, o mapa entra por cima do canvas, como antes)
-        pan.style.opacity = img || t > 0.37 ? '1' : smooth(0, 0.04, t).toFixed(3);
+        // a planta assume exatamente o último quadro da cena (debaixo do véu), gira até o norte e sobe;
+        // tudo desenhado no canvas da montagem (sem o quadro decodificado, ela entra por cima do canvas do passeio)
         const A = mul(coverOf(1), S_END);
-        M = cover(blend(A, asM(base), easeInOut(clamp((t - 0.33) / 0.36))));
+        // a câmera só se mexe depois que a onda passou (o véu está preso ao último quadro da cena)
+        M = cover(blend(A, asM(base), easeInOut(clamp((t - 0.38) / 0.34))));
+        park();
+        // no fim a câmera já parou no enquadramento da escolha: a camada do DOM (o mesmo quadro, com o traço
+        // nítido) acende por baixo e o canvas some por cima, num cruzamento
+        const po = t >= 0.72 ? '1' : '0.002';
+        if (pan.style.opacity !== po) pan.style.opacity = po;
+        const fade = 1 - smooth(0.74, 0.8, t);
+        if (fade > 0) drawFx(M, t, (img || t > 0.37 ? 1 : smooth(0, 0.04, t)) * fade, veilOn);
+        else hideFx();
+        root.classList.remove('is-zoomed');
       } else {
         pan.style.opacity = smooth(0, 0.1, t).toFixed(3);
         const A = mul(coverOf(ps), HA);
         M = blend(A, asM(base), easeInOut(clamp((t - 0.14) / 0.28)));
         if (t > 0.42) M = cover(M);
       }
-      pan.style.transition = 'none';
-      const proj = isProj(M);
-      pan.style.transform = proj ? css3d(M) : css2d(M);
-      root.classList.toggle('is-flat', !proj);
-      strokeFor(Math.hypot(M[0][0], M[1][0]));
-      root.classList.remove('is-zoomed');
+      if (mode !== 'top') {
+        parked = false;
+        pan.style.transition = 'none';
+        const proj = isProj(M);
+        pan.style.transform = proj ? css3d(M) : css2d(M);
+        root.classList.toggle('is-flat', !proj);
+        strokeFor(Math.hypot(M[0][0], M[1][0]));
+        root.classList.remove('is-zoomed');
+      }
     } else if (state.view === 'fx') {
       state.view = 'overview';
+      parked = false;
+      hideFx();
       pan.style.opacity = '1';
       root.classList.add('is-flat');
       setView(base, false);
     }
     // os lotes se desenham como uma onda que vem do mar
     // com a onda: cada lote começa a se desenhar quando a frente passa por ele
-    const p = mode === 'top'
-      ? clamp((0.62 * (maxX - waveX(waveQ(t)))) / (maxX - minX) + clamp((t - 0.34) / 0.08) * 0.4)
-      : clamp((t - 0.42) / 0.22);
-    waveLots(p);
+    // no modo 'top' a onda é desenhada no canvas; o SVG já está montado
+    if (mode !== 'top') waveLots(clamp((t - 0.42) / 0.22));
+    else if (live) waveLots(1);
     // o título nasce no centro e vai para o canto; o painel entra
-    const ta = smooth(0.36, 0.48, t), tm = easeInOut(clamp((t - 0.56) / 0.14));
+    const ta = smooth(0.4, 0.52, t), tm = easeInOut(clamp((t - 0.6) / 0.14));
     if (titleBox) {
       const s0 = mobile ? 1.35 : 2.1;
       const dx = (W - titleBox.w * s0) / 2 - titleBox.x, dy = (H - titleBox.h * s0) / 2 - titleBox.y;
@@ -442,8 +715,8 @@ export async function initMap({ lead }) {
       title.style.opacity = ta.toFixed(3);
     }
     root.style.setProperty('--hd', tm.toFixed(3));
-    root.style.setProperty('--panel', easeInOut(clamp((t - 0.64) / 0.14)).toFixed(4));
-    root.style.setProperty('--ui', smooth(0.7, 0.78, t).toFixed(3));
+    root.style.setProperty('--panel', easeInOut(clamp((t - 0.68) / 0.14)).toFixed(4));
+    root.style.setProperty('--ui', smooth(0.74, 0.82, t).toFixed(3));
   }
 
   // a camada do mapa é grande: deixa o navegador desenhá-la antes da hora, invisível, enquanto a câmera desce
@@ -454,11 +727,11 @@ export async function initMap({ lead }) {
     root.style.visibility = 'visible';
     root.classList.add('is-top', 'is-flat');
     root.classList.remove('is-persp', 'is-live');
-    pan.style.transition = 'none';
-    pan.style.opacity = '0.002';
-    pan.style.transform = css2d(mul(coverOf(1), S_END));
+    parked = false;
+    park();
+    mapSource();
+    refreshLayers();
     title.style.opacity = '0';
-    waveLots(0);
     ['--panel', '--ui', '--hd'].forEach((k) => root.style.setProperty(k, '0'));
   }
 

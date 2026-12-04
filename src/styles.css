@@ -168,22 +168,35 @@ figure { margin: 0; }
 
 /* ---------- reels (cenas de scroll) ---------- */
 .reel { position: relative; background: var(--noite); color: var(--areia); }
-.reel__sticky { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+/* a cena ocupa a tela grande (barras do Safari escondidas); textos e painel ficam dentro da tela pequena */
+.reel__sticky { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; }
 .reel__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .reel__poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 1; transition: opacity .6s; }
 .reel.is-live .reel__poster { opacity: 0; }
 .cap {
-  position: absolute; left: var(--m); bottom: calc(var(--player-h) + 7svh);
+  position: absolute; left: var(--m); bottom: calc(var(--player-h) + 7svh); bottom: calc(var(--player-h) + 7svh + 100lvh - 100svh);
   max-width: min(640px, 86vw);
   opacity: 0; transform: translateY(24px); will-change: transform, opacity;
 }
 .cap--right { left: auto; right: var(--m); text-align: right; }
 .cap--right .cap__text { margin-left: auto; }
 .cap--center { left: var(--m); right: var(--m); bottom: auto; top: 50%; translate: 0 -50%; text-align: center; max-width: none; }
+.cap { text-shadow: 0 1px 2px rgba(6, 26, 31, .22), 0 2px 26px rgba(6, 26, 31, .42); }
+/* as partes de cada parada entram uma depois da outra (reels.js): cada uma na sua camada, sem redesenhar o texto */
+.cap:not(.cap--small) > * { will-change: transform, opacity; }
+.cap__n { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; font-size: .9375rem; font-weight: 500; letter-spacing: .01em; }
+.cap__n span { font-family: var(--display); font-size: clamp(1.375rem, 1.1rem + .8vw, 1.875rem); line-height: 1; color: var(--sol); letter-spacing: 0; }
+.cap--right .cap__n { justify-content: flex-end; }
 .cap__title { font-family: var(--display); font-size: var(--step-head); line-height: .95; letter-spacing: -0.02em; text-wrap: balance; }
 .cap--center .cap__title { font-size: clamp(3rem, 1rem + 5.6vw, 6.5rem); }
-.cap__text { font-size: var(--step-lead); line-height: 1.35; margin-top: 18px; max-width: 30ch; }
-.cap--small .cap__text { font-family: var(--display); font-size: clamp(1.75rem, 1rem + 2vw, 3rem); line-height: 1; margin: 0; }
+.cap__text { font-size: var(--step-lead); line-height: 1.35; margin-top: 16px; max-width: 30ch; }
+.cap--small .cap__text { font-family: var(--display); font-size: clamp(1.75rem, 1rem + 2vw, 3rem); line-height: 1; margin: 0; max-width: 20ch; }
+.cap__facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; text-shadow: none; }
+.cap--right .cap__facts { justify-content: flex-end; }
+.cap__facts li { font-size: .875rem; font-weight: 500; line-height: 1; padding: 9px 14px; border-radius: 999px; background: rgba(10, 46, 54, .58); box-shadow: inset 0 0 0 1px rgba(252, 240, 218, .22); white-space: nowrap; }
+/* sombra por baixo das falas: aparece só com a legenda (opacidade escrita pelo reels.js) */
+.reel__scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 64%; pointer-events: none; opacity: 0; will-change: opacity;
+  background: linear-gradient(to top, rgba(6, 26, 31, .66) 0%, rgba(6, 26, 31, .4) 38%, rgba(6, 26, 31, 0) 100%); }
 .reel__loading { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; pointer-events: none; }
 .reel__loading span { display: block; height: 100%; width: 100%; background: var(--sol); transform-origin: left; transform: scaleX(0); transition: transform .3s, opacity .6s; }
 .reel.is-loaded .reel__loading span { opacity: 0; }
@@ -416,8 +429,13 @@ a.contato__row:hover { color: var(--sol); }
   .frase__line { padding-left: calc(var(--i) * 5vw); }
   .frase__photos { grid-column: 1; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 0; }
   .frase__note { grid-column: 1; margin-top: 0; }
-  .cap { bottom: calc(var(--player-h) + 5svh); }
-  .cap__text { font-size: 1.125rem; }
+  .cap { bottom: calc(var(--player-h) + 5svh); bottom: calc(var(--player-h) + 5svh + 100lvh - 100svh); }
+  .cap__text { font-size: 1.125rem; margin-top: 12px; }
+  .cap--small .cap__text { font-size: 1.875rem; max-width: 16ch; }
+  .cap__n { margin-bottom: 10px; font-size: .875rem; }
+  .cap__facts { margin-top: 16px; gap: 6px; }
+  .cap__facts li { font-size: .8125rem; padding: 8px 12px; }
+  .reel__scrim { height: 72%; }
   .lazer__head, .ruas__head { flex-direction: column; align-items: flex-start; }
   .tile__vals { flex-wrap: wrap; justify-content: flex-start; column-gap: 12px; }
   .tile__name { font-size: 1.375rem; }
@@ -447,7 +465,7 @@ a.contato__row:hover { color: var(--sol); }
 .reduce .reel__sticky { position: relative; }
 .reduce .reel__canvas { display: none; }
 .reduce .reel__poster { opacity: 1 !important; }
-.reduce .reel .cap:first-of-type { opacity: 1; transform: none; visibility: visible; background: var(--noite); padding: 20px; }
+.reduce .reel .reel__scrim + .cap { opacity: 1; transform: none; visibility: visible; background: var(--noite); padding: 20px; }
 
 /* ---------- 7. a escolha do lote (fim do passeio B) ---------- */
 .reel__anchor { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; }
@@ -467,7 +485,8 @@ a.contato__row:hover { color: var(--sol); }
   mask-composite: intersect;
 }
 .esc__veil { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; display: none; pointer-events: none; }
-.esc::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 240px; z-index: 1; pointer-events: none; background: linear-gradient(rgba(6, 26, 31, .78), rgba(6, 26, 31, 0)); opacity: var(--hd, 0); }
+.esc__fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; display: none; pointer-events: none; }
+.esc::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 240px; z-index: 2; pointer-events: none; background: linear-gradient(rgba(6, 26, 31, .78), rgba(6, 26, 31, 0)); opacity: var(--hd, 0); }
 .esc__head, .esc__zoom, .esc__panel, .esc__tip { z-index: 2; }
 .esc__zoom { position: absolute; left: var(--m); bottom: var(--m); display: flex; flex-direction: column; gap: 8px; opacity: var(--ui, 0); pointer-events: none; }
 .esc.is-live .esc__zoom { pointer-events: auto; }
@@ -568,7 +587,7 @@ a.contato__row:hover { color: var(--sol); }
 .esc.is-mobile .esc__zoom { left: auto; right: 12px; bottom: auto; top: 42%; }
 .esc.is-mobile::before { height: 190px; }
 .esc.is-mobile .esc__panel {
-  left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 52svh; gap: 14px;
+  left: 0; right: 0; top: auto; bottom: 0; bottom: calc(100lvh - 100svh); width: auto; max-height: 52svh; gap: 14px;
   padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
   transform: translateY(calc((1 - var(--panel)) * 110%));
 }
