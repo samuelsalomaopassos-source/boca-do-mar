@@ -180,7 +180,7 @@ figure { margin: 0; }
 .hero__mute:hover { color: var(--sol); }
 /* barra do site transparente sobre o céu da capa */
 .capa-on .bar { background: transparent; }
-.capa-on .bar::before { content: ""; position: absolute; inset: 0 0 -40px 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, rgba(6, 26, 31, .42), rgba(6, 26, 31, 0)); }
+.capa-on .bar::before, .tour-on .bar::before { content: ""; position: absolute; inset: 0 0 -40px 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, rgba(6, 26, 31, .42), rgba(6, 26, 31, 0)); }
 
 /* ---------- 2. frase ---------- */
 .frase {
@@ -198,43 +198,87 @@ figure { margin: 0; }
 .frase__photos img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 .frase__note { grid-column: 1 / 6; align-self: end; font-size: 1rem; line-height: 1.5; max-width: 40ch; margin-top: 40px; }
 
-/* ---------- reels (cenas de scroll) ---------- */
-.reel { position: relative; background: var(--noite); color: var(--areia); }
-/* a cena ocupa a tela grande (barras do Safari escondidas); textos e painel ficam dentro da tela pequena */
-.reel__sticky { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; }
-.reel__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* faixas atrás da cena presa (só em tela de toque; ver reels.js): aparecem atrás da barra do Safari e da barra de status */
-.reel__amb { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.reel__band { position: absolute; left: 0; top: 0; width: 100%; height: 340px; will-change: transform; }
-.reel__poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 1; transition: opacity .6s; }
-.reel.is-live .reel__poster { opacity: 0; }
-.cap {
-  position: absolute; left: var(--m); bottom: calc(var(--player-h) + 7svh); bottom: calc(var(--player-h) + 7svh + 100lvh - 100svh);
-  max-width: min(640px, 86vw);
-  opacity: 0; transform: translateY(24px); will-change: transform, opacity;
-}
-.cap--right { left: auto; right: var(--m); text-align: right; }
-.cap--right .cap__text { margin-left: auto; }
-.cap--center { left: var(--m); right: var(--m); bottom: auto; top: 50%; translate: 0 -50%; text-align: center; max-width: none; }
-.cap { text-shadow: 0 1px 2px rgba(6, 26, 31, .22), 0 2px 26px rgba(6, 26, 31, .42); }
-/* as partes de cada parada entram uma depois da outra (reels.js): cada uma na sua camada, sem redesenhar o texto */
-.cap:not(.cap--small) > * { will-change: transform, opacity; }
-.cap__n { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; font-size: .9375rem; font-weight: 500; letter-spacing: .01em; }
-.cap__n span { font-family: var(--display); font-size: clamp(1.375rem, 1.1rem + .8vw, 1.875rem); line-height: 1; color: var(--sol); letter-spacing: 0; }
-.cap--right .cap__n { justify-content: flex-end; }
-.cap__title { font-family: var(--display); font-size: var(--step-head); line-height: .95; letter-spacing: -0.02em; text-wrap: balance; }
-.cap--center .cap__title { font-size: clamp(3rem, 1rem + 5.6vw, 6.5rem); }
-.cap__text { font-size: var(--step-lead); line-height: 1.35; margin-top: 16px; max-width: 30ch; }
-.cap--small .cap__text { font-family: var(--display); font-size: clamp(1.75rem, 1rem + 2vw, 3rem); line-height: 1; margin: 0; max-width: 20ch; }
-.cap__facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; text-shadow: none; }
-.cap--right .cap__facts { justify-content: flex-end; }
-.cap__facts li { font-size: .875rem; font-weight: 500; line-height: 1; padding: 9px 14px; border-radius: 999px; background: rgba(10, 46, 54, .58); box-shadow: inset 0 0 0 1px rgba(252, 240, 218, .22); white-space: nowrap; }
-/* sombra por baixo das falas: aparece só com a legenda (opacidade escrita pelo reels.js) */
-.reel__scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 64%; pointer-events: none; opacity: 0; will-change: opacity;
-  background: linear-gradient(to top, rgba(6, 26, 31, .66) 0%, rgba(6, 26, 31, .4) 38%, rgba(6, 26, 31, 0) 100%); }
-.reel__loading { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; pointer-events: none; }
-.reel__loading span { display: block; height: 100%; width: 100%; background: var(--sol); transform-origin: left; transform: scaleX(0); transition: transform .3s, opacity .6s; }
-.reel.is-loaded .reel__loading span { opacity: 0; }
+/* ---------- o passeio em planos (tour.js) ---------- */
+/* cada passeio ocupa uma tela grande (com as barras do Safari escondidas); textos e linhas ficam dentro da tela pequena */
+.reel { position: relative; height: 100vh; height: 100lvh; background: var(--noite); color: var(--areia); overflow: hidden; }
+.reel__stage { position: absolute; inset: 0; overflow: hidden; }
+.reel__media, .reel__media > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.reel__vid, .reel__still { display: block; object-fit: cover; opacity: 0; pointer-events: none; }
+.reel__vid { z-index: 1; }
+.reel__still { z-index: 2; }
+/* um pouco de sombra embaixo: a linha do passeio e as etiquetas sempre legíveis */
+.reel__shade { z-index: 4; pointer-events: none; background: linear-gradient(0deg, rgba(6, 26, 31, .42) 0%, rgba(6, 26, 31, .14) 18%, rgba(6, 26, 31, 0) 34%); }
+.reel__stage.is-back .reel__still { transition-timing-function: cubic-bezier(.4, 0, .2, 1) !important; }
+.reel__anchor { position: absolute; left: 0; top: 0; width: 1px; height: 1px; pointer-events: none; }
+.reel__hint { position: absolute; left: 50%; bottom: calc(var(--player-h) + 64px + 100lvh - 100svh); z-index: 6; transform: translateX(-50%); margin: 0;
+  font-size: .8125rem; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 248, 236, .86);
+  text-shadow: 0 1px 8px rgba(6, 26, 31, .6); opacity: 0; transition: opacity .5s; pointer-events: none; }
+.tour-b .reel--b[data-step="0"] .reel__hint { opacity: 1; }
+
+/* a composição de cada parada: título dentro da cena, a camada da frente por cima dele, etiquetas presas às coisas */
+.stop { position: absolute; inset: 0; z-index: 5; pointer-events: none; visibility: hidden; transition: visibility 0s .35s; }
+.stop.is-on { visibility: visible; transition: visibility 0s 0s; }
+.stop__title { position: absolute; margin: 0; white-space: nowrap; font-family: var(--display); font-weight: 400; color: #FFF8EC;
+  line-height: .92; letter-spacing: -0.015em; z-index: 1;
+  filter: drop-shadow(0 2px 14px rgba(120, 52, 18, .3)) drop-shadow(0 1px 2px rgba(60, 26, 10, .22));
+  opacity: 0; transform: translate(-50%, 22%); transition: opacity .35s ease, transform .35s ease; will-change: transform, opacity; }
+.stop__title[data-align="l"] { transform: translate(0, 22%); }
+.stop__title[data-align="r"] { transform: translate(-100%, 22%); }
+.stop.is-on .stop__title { opacity: 1; transform: translate(-50%, 0); transition: opacity .7s ease .12s, transform 1.1s cubic-bezier(.16, .8, .2, 1) .12s; }
+.stop.is-on .stop__title[data-align="l"] { transform: translate(0, 0); }
+.stop.is-on .stop__title[data-align="r"] { transform: translate(-100%, 0); }
+/* deitado no chão da cena: a caixa vai para os 4 pontos (matrix3d escrita pelo tour.js) */
+.stop__title.is-ground { display: flex; align-items: center; justify-content: center; transform-origin: 0 0; text-align: center;
+  line-height: 1; color: rgba(255, 249, 238, .94); filter: none; text-shadow: 0 .04em .12em rgba(30, 30, 20, .35); }
+.stop.is-on .stop__title.is-ground { transition: opacity 1s ease .15s; }
+/* escrito na areia da praia */
+.stop__title.is-sand { color: rgba(98, 66, 34, .6); mix-blend-mode: multiply; text-shadow: none; letter-spacing: .01em; }
+/* sobre a mata ou o gramado visto do alto: um pouco de sombra para ler bem */
+.stop__title.is-air { text-shadow: 0 2px 4px rgba(6, 26, 31, .35), 0 4px 30px rgba(6, 26, 31, .55); filter: none; }
+/* em volta da rotatória */
+.stop__title .stop__arc { display: block; width: 100%; height: 100%; overflow: visible; }
+.stop__arc text { font-family: var(--display); fill: rgba(255, 249, 238, .95); }
+.stop__front { position: absolute; z-index: 2; display: block; max-width: none; pointer-events: none; }
+.stop__front:not([src]) { display: none; }
+.stop__kick { position: absolute; z-index: 3; margin: 0; white-space: nowrap; transform: translateX(-50%);
+  font: 500 13px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: #FFF8EC;
+  text-shadow: 0 1px 10px rgba(60, 22, 8, .62), 0 0 2px rgba(40, 16, 6, .5); opacity: 0; transition: opacity .3s; }
+.stop__kick[data-align="l"] { transform: none; }
+.stop__kick[data-align="r"] { transform: translateX(-100%); }
+.stop.is-on .stop__kick { opacity: 1; transition: opacity .6s ease .05s; }
+.stop__kick.is-off, .stop.is-on .stop__kick.is-off { visibility: hidden; }
+.stop__kick b { font-weight: 600; }
+.stop__kick i { display: inline-block; width: 18px; height: 1.5px; background: var(--sol); vertical-align: middle; margin: 0 .7em; transform: translateY(-1px); }
+.stop__lines { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; overflow: visible; }
+.stop__line { stroke: rgba(255, 248, 236, .82); stroke-width: 1; fill: none; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .2s; }
+.stop.is-on .stop__line { stroke-dashoffset: 0; transition: stroke-dashoffset .7s cubic-bezier(.3, .7, .2, 1) calc(.45s + var(--i) * .14s); }
+.stop__dot { fill: var(--sol); stroke: #FFF8EC; stroke-width: 1.5; opacity: 0; transition: opacity .2s; }
+.stop.is-on .stop__dot { opacity: 1; transition: opacity .3s ease calc(.35s + var(--i) * .14s); }
+.stop__labs { margin: 0; padding: 0; list-style: none; }
+.stop__lab { position: absolute; z-index: 3; white-space: nowrap; font: 500 14px/1.25 var(--sans); color: #FFF8EC; letter-spacing: .01em;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .5); padding: 8px 0 0 8px; opacity: 0; transform: translateY(6px); transition: opacity .2s, transform .2s; }
+.stop__lab[data-side="above"] { padding: 0 0 8px 8px; transform: translateY(calc(-100% + 6px)); }
+.stop__lab[data-align="r"] { padding-left: 0; padding-right: 8px; text-align: right; translate: -100% 0; }
+.stop__lab small { display: block; font-weight: 400; font-size: 12.5px; opacity: .8; letter-spacing: 0; }
+.stop.is-on .stop__lab { opacity: 1; transform: translateY(0); transition: opacity .5s ease calc(.75s + var(--i) * .14s), transform .7s cubic-bezier(.16, .8, .2, 1) calc(.75s + var(--i) * .14s); }
+.stop.is-on .stop__lab[data-side="above"] { transform: translateY(-100%); }
+/* sobre céu claro, areia ou deque: letras escuras */
+.stop__line.is-halo { stroke: rgba(6, 26, 31, .26); stroke-width: 3; }
+.stop.ink-labs .stop__lab { color: var(--noite); text-shadow: 0 0 14px rgba(255, 250, 240, .75), 0 0 3px rgba(255, 250, 240, .6); }
+.stop.ink-labs .stop__lab small { opacity: 1; }
+.stop.ink-labs .stop__line { stroke: rgba(10, 46, 54, .78); }
+.stop.ink-labs .stop__line.is-halo { stroke: rgba(255, 250, 240, .55); }
+.stop.ink-labs .stop__dot { stroke: var(--noite); }
+.stop.ink-kick .stop__kick { color: var(--noite); text-shadow: 0 0 12px rgba(255, 250, 240, .65); }
+.stop.ink-kick .stop__kick i { background: var(--madeira); }
+/* falas curtas durante o trecho */
+.cue { position: absolute; left: var(--m); bottom: calc(var(--player-h) + 9svh + 100lvh - 100svh); z-index: 6; margin: 0; max-width: 18ch;
+  font-family: var(--display); font-size: clamp(1.75rem, 1rem + 2vw, 3rem); line-height: 1; color: #FFF8EC;
+  text-shadow: 0 1px 2px rgba(6, 26, 31, .22), 0 2px 26px rgba(6, 26, 31, .5); opacity: 0; transform: translateY(14px);
+  transition: opacity .5s ease, transform .5s ease; pointer-events: none; }
+.cue.is-on { opacity: 1; transform: none; transition: opacity .8s ease, transform 1s cubic-bezier(.16, .8, .2, 1); }
+/* durante o passeio a barra fica transparente por cima da cena */
+.tour-on .bar { background: transparent; }
 
 /* ---------- 4. lazer ---------- */
 .lazer { padding: clamp(88px, 10vw, 150px) var(--m) calc(var(--gap-section) * .6); }
@@ -544,15 +588,14 @@ a.contato__row:hover { color: var(--sol); }
 .tour__fill { background: var(--sol); }
 .tour__tick { position: absolute; bottom: 0; width: 3px; height: 9px; margin-left: -1.5px; border-radius: 2px 2px 0 0; background: rgba(252, 240, 218, .6); transition: background-color .3s; }
 .tour__tick.is-past { background: var(--sol); }
-.tour__skip { position: absolute; right: var(--m); top: 14px; display: inline-flex; align-items: center; gap: 8px; padding: 11px 16px;
+.tour__skip { position: absolute; right: var(--m); top: calc(var(--bar-h) + 10px); display: inline-flex; align-items: center; gap: 8px; padding: 11px 16px;
   border: 1px solid rgba(252, 240, 218, .28); border-radius: 999px; background: rgba(10, 46, 54, .52); color: var(--areia);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font: 500 .875rem/1 var(--text); cursor: pointer;
   opacity: 0; pointer-events: none; transition: opacity .35s ease, background-color .2s, transform .25s var(--ease-out); }
 .tour__skip span { font-size: 1rem; line-height: 1; }
 .tour__skip:hover { background: rgba(10, 46, 54, .74); transform: translateY(1px); }
 /* aparece quando a barra do site se esconde (com ela à mostra, o "Escolher meu lote" dela faz o mesmo) */
-.bar.is-hidden + .tour.is-on .tour__skip:not(.is-off) { opacity: 1; pointer-events: auto; }
-.reel__loading { display: none; }
+.tour.is-on .tour__skip:not(.is-off) { opacity: 1; pointer-events: auto; }
 
 /* ---------- reveal ---------- */
 .js [data-reveal] { opacity: 0; transform: translateY(26px); transition: opacity .9s var(--ease-out), transform .9s var(--ease-out); transition-delay: calc(var(--d, 0) * 1ms); }
@@ -707,13 +750,12 @@ a.contato__row:hover { color: var(--sol); }
   .frase__line { padding-left: calc(var(--i) * 5vw); }
   .frase__photos { grid-column: 1; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 0; }
   .frase__note { grid-column: 1; margin-top: 0; }
-  .cap { bottom: calc(var(--player-h) + 5svh); bottom: calc(var(--player-h) + 5svh + 100lvh - 100svh); }
-  .cap__text { font-size: 1.125rem; margin-top: 12px; }
-  .cap--small .cap__text { font-size: 1.875rem; max-width: 16ch; }
-  .cap__n { margin-bottom: 10px; font-size: .875rem; }
-  .cap__facts { margin-top: 16px; gap: 6px; }
-  .cap__facts li { font-size: .8125rem; padding: 8px 12px; }
-  .reel__scrim { height: 72%; }
+  .cue { font-size: 1.875rem; max-width: 14ch; }
+  .stop__lab { font-size: 13px; }
+  .stop__lab small { font-size: 12px; }
+  .stop__kick { font-size: 12px; }
+  /* no celular o "Escolher meu lote" da barra já leva aos lotes: o atalho sai para não cobrir a cena */
+  .tour__skip { display: none; }
   .lazer__head, .ruas__head { flex-direction: column; align-items: flex-start; }
   .tile__vals { flex-wrap: wrap; justify-content: flex-start; column-gap: 12px; }
   .tile__name { font-size: 1.375rem; }
@@ -739,16 +781,8 @@ a.contato__row:hover { color: var(--sol); }
   .js [data-reveal], .js [data-reveal="stairs"] .frase__line { opacity: 1; transform: none; }
 }
 
-.reduce .reel { height: auto !important; }
-.reduce .reel__sticky { position: relative; }
-.reduce .reel__canvas { display: none; }
-.reduce .reel__poster { opacity: 1 !important; }
-.reduce .reel .reel__scrim + .cap { opacity: 1; transform: none; visibility: visible; background: var(--noite); padding: 20px; }
 
 /* ---------- 7. a escolha do lote (fim do passeio B) ---------- */
-.reel__anchor { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; }
-/* sem a cena de rolagem, o mapa ocupa a seção inteira: a âncora dos lotes é o topo dela */
-.reduce .reel__anchor { top: 0; }
 .esc { position: absolute; inset: 0; z-index: 3; visibility: hidden; pointer-events: none; color: var(--areia); --panel: 0; }
 .esc.is-live { pointer-events: auto; }
 .esc__stage { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; outline: none; }
@@ -886,5 +920,3 @@ a.contato__row:hover { color: var(--sol); }
 .esc-live .som { opacity: 0 !important; pointer-events: none !important; }
 .is-som .esc:not(.is-mobile) .esc__panel { bottom: 84px; }
 
-/* sem animação: a escolha já aparece montada, como uma seção normal */
-.reduce .esc { position: relative; height: 100svh; visibility: visible; }

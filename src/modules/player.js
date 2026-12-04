@@ -149,48 +149,29 @@ export function initPlayer({ lenis, reduce, barH }) {
     return level;
   }
 
-  // modo passeio: rola sozinho até o mapa
-  let touring = false;
-  const target = () => {
-    const el = document.getElementById('lotes');
-    return el.getBoundingClientRect().top + window.scrollY - barH();
-  };
+  // modo passeio: o botão "Fazer o passeio" liga o passeio automático do tour.js (que avisa quando para)
+  let touring = false, tourApi = null;
+  function setTouring(on) {
+    touring = on;
+    if (btnTour) btnTour.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (tourLabel) tourLabel.textContent = on ? 'Pausar o passeio' : 'Fazer o passeio';
+  }
   function startTour() {
-    let from = window.scrollY;
-    const passeio = document.getElementById('passeio');
-    const start = passeio.getBoundingClientRect().top + window.scrollY;
-    if (from >= target() - 10 || from < start - 10) { from = start; window.scrollTo(0, start); if (lenis) lenis.scrollTo(start, { immediate: true }); }
-    const dist = target() - from;
-    const secs = Math.max(6, (dist / window.innerHeight) * 4.2);
-    touring = true;
-    if (btnTour) btnTour.setAttribute('aria-pressed', 'true');
-    if (tourLabel) tourLabel.textContent = 'Pausar o passeio';
+    if (!tourApi) return;
     // respeita quem escolheu ficar sem música
     if (choice !== 'off' && !playing) soundOn();
-    if (lenis) {
-      lenis.scrollTo(target(), { duration: secs, easing: (t) => t, lock: false, force: true, onComplete: () => stopTour() });
-    } else {
-      window.scrollTo({ top: target(), behavior: 'smooth' });
-      setTimeout(stopTour, 1500);
-    }
+    tourApi.startAuto();
   }
-  function stopTour() {
-    if (!touring) return;
-    touring = false;
-    if (btnTour) btnTour.setAttribute('aria-pressed', 'false');
-    if (tourLabel) tourLabel.textContent = 'Fazer o passeio';
-    if (lenis) lenis.scrollTo(window.scrollY, { immediate: true, force: true });
-  }
+  function stopTour() { if (tourApi) tourApi.stopAuto(); }
   if (btnTour) btnTour.addEventListener('click', () => (touring ? stopTour() : startTour()));
-  ['wheel', 'touchstart', 'keydown'].forEach((ev) => window.addEventListener(ev, (e) => {
-    if (!touring) return;
-    if (ev === 'keydown' && !['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(e.key)) return;
-    stopTour();
-  }, { passive: true }));
+  function bindTour(t) {
+    tourApi = t;
+    t.onChange(() => { if (t.isAuto() !== touring) setTouring(t.isAuto()); });
+  }
 
   render();
   return {
-    soundOn, noMusic, getLevel, stopTour,
+    soundOn, noMusic, getLevel, stopTour, bindTour,
     isTouring: () => touring,
   };
 }

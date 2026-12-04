@@ -4,8 +4,8 @@
 // lugar à linha da capa e o resto aparece em volta da rosácea e do nome, que ficam onde estão.
 // Em Alcobaça o sol nasce no mar; aqui a rosácea também.
 //
-// O carregamento é de verdade: fontes, a página, as duas fotos logo depois da capa e a primeira cena do passeio
-// (o mar), que assim já começa sem esperar. Mínimo de 3,8 s (a rosácea leva cerca de 2,7 s para se montar),
+// O carregamento é de verdade: fontes, a página, as camadas da capa e o primeiro trecho do passeio (da capa até a
+// praia), que assim já começa sem esperar. Mínimo de 3,8 s (a rosácea leva cerca de 2,7 s para se montar),
 // máximo de 7,6 s. Na 2ª visita da sessão ela é curta. O <head> liga as classes (sem âncora na URL e sem
 // "reduzir movimento") e desliga sozinho em 9 s, mesmo se este código não carregar.
 
@@ -89,7 +89,8 @@ export function initLoader({ rosacea, lenis, reels }) {
     // a tela vira a capa: o mar recua, a frase dá lugar à linha da capa, o resto aparece em volta
     root.classList.add('is-opening');
     root.classList.remove('is-loading');
-    if (lenis) lenis.start();
+    // com o passeio estacionado na capa, a página continua parada (os gestos viram passos)
+    if (lenis && !(reels && reels.isActive && reels.isActive())) lenis.start();
     try { sessionStorage.setItem('bdmCapa', '1'); } catch (e) { /* aba privada: sem lembrança */ }
     setTimeout(() => { root.classList.remove('is-opening'); done(); }, 1900);
   }

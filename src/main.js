@@ -1,7 +1,7 @@
 import Lenis from 'lenis';
 import { initSvgs } from './modules/svgs.js';
 import { initRosacea } from './modules/rosacea3d.js';
-import { initReels } from './modules/reels.js';
+import { initTour } from './modules/tour.js';
 import { initPlayer } from './modules/player.js';
 import { initMap } from './modules/map.js';
 import { initLead } from './modules/lead.js';
@@ -10,6 +10,7 @@ import { initLoader } from './modules/loader.js';
 import { initCapa } from './modules/capa.js';
 import { initTourUI } from './modules/tourui.js';
 import { initDossie } from './modules/dossie.js';
+import { LAYOUT } from './modules/layout.js';
 
 const root = document.documentElement;
 root.classList.add('js');
@@ -26,62 +27,52 @@ const player = initPlayer({ lenis, reduce, barH });
 const lead = initLead();
 const rosacea = initRosacea({ canvas: document.getElementById('rosacea-canvas'), getLevel: player.getLevel, reduce, formed: root.classList.contains('intro-visto') });
 const capa = initCapa({ reduce, rosacea });
-// o dossiê muda a altura da página (faixa presa no computador): mede antes dos passeios
+// o dossiê muda a altura da página (faixa presa no computador)
 const dossie = initDossie({ reduce });
-const reels = initReels({ reduce });
-initLoader({ rosacea, lenis, reels });
-const tourUI = initTourUI({ reels, capaLen: capa.len, lenis, barH, player });
-// fim da capa: onde o passeio começa a andar
-const tourStart = () => {
-  const ra = reels.reels[0];
-  return ra ? ra.top + capa.len * ra.vh + 4 : (document.getElementById('frase') || document.body).offsetTop;
-};
-const goTour = (duration = 2.2) => {
-  const y = tourStart();
-  if (lenis) lenis.scrollTo(y, { duration }); else window.scrollTo({ top: y, behavior: 'smooth' });
-};
-// gancho para gravar o passeio quadro a quadro (?film): só existe quando pedido
-if (new URLSearchParams(location.search).has('film')) { window.__bdm = { reels, lenis }; window.__bdmStats = { draws: 0, miss: 0, empty: 0 }; }
+window.__TOUR_LAYOUT = LAYOUT;
+// o passeio em planos: cada rolada leva à próxima parada e o trecho toca sozinho
+const tour = initTour({ reduce, lenis, capa, barH });
+player.bindTour(tour);
+initLoader({ rosacea, lenis, reels: tour });
+const tourUI = initTourUI({ tour });
+// gancho para os testes (?film): só existe quando pedido
+if (new URLSearchParams(location.search).has('film')) window.__bdm = { tour, lenis };
 initReveal({ reduce });
 initMap({ lead, lenis }).then((map) => {
   if (!map) return;
-  const rb = reels.reels.find((r) => r.key === 'b');
-  if (rb) { rb.onMapFx = (t, ps, mode, img) => map.frame(t, ps, mode, img); rb.onMapPre = (l) => map.prewarm(l); rb.lastDrawn = -1; }
-  else map.frame(1, 1);
+  tour.setMap(map);
+  // chegou direto nos lotes (link com #lotes): o mapa já montado
+  if (location.hash === '#lotes') tour.ready.then(() => tour.goMap());
 }).catch(() => {});
 
-// links internos com rolagem suave
-const reelIds = new Set(['passeio', 'vista', 'lotes']);
+// links internos
 document.querySelectorAll('a[href^="#"]').forEach((a) => {
   a.addEventListener('click', (e) => {
     const id = a.getAttribute('href').slice(1);
     const el = id && document.getElementById(id);
     if (!el) return;
     e.preventDefault();
-    player.stopTour();
-    if (id === 'passeio') { goTour(1.6); history.replaceState(null, '', '#passeio'); return; }
-    // a capa some (display: none) depois que o passeio começa: o início é sempre o topo da página
-    if (id === 'inicio') { if (lenis) lenis.scrollTo(0, { duration: 1.6 }); else window.scrollTo({ top: 0 }); history.replaceState(null, '', location.pathname + location.search); return; }
-    const off = reelIds.has(id) || id === 'inicio' ? 0 : -barH();
-    // a seção para logo abaixo da barra: a barra fica à vista durante o salto (senão sobra uma faixa da seção anterior)
-    if (off) holdBar = performance.now() + 2200;
-    if (lenis) lenis.scrollTo(el, { offset: off, duration: 1.6 });
-    else window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + off });
-    if (id !== 'inicio') history.replaceState(null, '', `#${id}`);
+    tour.stopAuto();
+    if (id === 'inicio') { tour.goStart(false); history.replaceState(null, '', location.pathname + location.search); return; }
+    if (id === 'passeio') { tour.goStart(true); history.replaceState(null, '', '#passeio'); return; }
+    if (id === 'lotes') { tour.goMap(); history.replaceState(null, '', '#lotes'); return; }
+    // as outras seções param logo abaixo da barra; a barra fica à vista durante o salto
+    holdBar = performance.now() + 2200;
+    tour.leaveFor(el.getBoundingClientRect().top + window.scrollY - barH());
+    history.replaceState(null, '', `#${id}`);
   });
 });
 
-// entrada com e sem som
+// entrada com e sem som: o passeio começa (a capa se desfaz e a câmera anda até a praia)
 document.querySelector('[data-action="enter-sound"]').addEventListener('click', () => {
   player.soundOn();
-  goTour(2.4);
+  tour.goStart(true);
 });
-
 document.querySelector('[data-action="enter-silent"]').addEventListener('click', (e) => {
   e.preventDefault();
   e.stopImmediatePropagation();
   player.noMusic();
-  goTour(2.4);
+  tour.goStart(true);
 });
 
 // contato geral
@@ -96,11 +87,11 @@ if (vid) {
   }, { threshold: 0.25 }).observe(vid);
 }
 
-// barra: some ao descer, volta ao subir
+// barra: some ao descer, volta ao subir (dentro do passeio ela fica, transparente)
 let lastY = window.scrollY, accum = 0, holdBar = 0;
 function onScroll(y) {
   const d = y - lastY; lastY = y;
-  if (holdBar && performance.now() < holdBar) { barEl.classList.remove('is-hidden'); accum = 0; return; }
+  if (tour.isActive() || (holdBar && performance.now() < holdBar)) { barEl.classList.remove('is-hidden'); accum = 0; return; }
   if (y < 80) { barEl.classList.remove('is-hidden'); accum = 0; return; }
   accum = Math.sign(d) === Math.sign(accum) ? accum + d : d;
   if (accum > 60) barEl.classList.add('is-hidden');
@@ -110,18 +101,17 @@ function onScroll(y) {
 function loop(t) {
   if (lenis) lenis.raf(t);
   const y = window.scrollY;
-  reels.update(y);
-  const ra = reels.reels[0];
-  capa.update(ra ? ra.su / capa.len : 0);
-  tourUI.update(y);
+  tour.tick(t);
+  tour.watchScroll(y);
+  tourUI.update();
   dossie.update(y);
   onScroll(y);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
 
-// remede depois que as fontes e imagens assentarem (o dossiê primeiro: ele muda a altura da página)
-const remeasure = () => { dossie.measure(); reels.measure(); if (lenis) lenis.resize(); };
+// remede depois que as fontes e imagens assentarem (o dossiê muda a altura da página)
+const remeasure = () => { dossie.measure(); if (lenis) lenis.resize(); };
 document.fonts && document.fonts.ready.then(remeasure);
 window.addEventListener('load', remeasure);
-window.addEventListener('resize', () => { dossie.measure(); reels.measure(); }, { passive: true });
+window.addEventListener('resize', () => { dossie.measure(); }, { passive: true });

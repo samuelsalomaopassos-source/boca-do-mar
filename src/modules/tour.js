@@ -1,0 +1,762 @@
+// O passeio em planos (pedido do Samuel em 04/12: "a mesma experiência que no vídeo").
+// Cada rolada, toque ou tecla leva à próxima parada, e o trecho toca sozinho no ritmo do filme: vídeo de verdade,
+// 60 quadros por segundo, decodificado pelo aparelho (AV1, HEVC ou H.264, o que ele toca melhor). Nas paradas fica
+// o quadro em 4K (os renders originais onde existem) com o texto composto dentro da imagem: o título atrás do que
+// está na frente e as informações presas às coisas da cena.
+// Enquanto um passeio está "estacionado" na tela, a página não rola: os gestos viram passos. No fim do passeio A
+// a página segue para a frase; o passeio B termina no mapa, que solta a rolagem.
+
+const BASE = 'media/tour/';
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+// passos de cada passeio: a parada e o trecho que leva até ela
+const REELS = {
+  a: { el: '#passeio', steps: [
+    { id: 'capa' },
+    { id: 'p1', travel: 'a1', cue: null },
+    { id: 'p2', travel: 'a2', cue: 'a2' },
+    { id: 'p3', travel: 'a3', cue: 'a3' },
+    { id: 'p4', travel: 'a4', cue: 'a4' },
+    { id: 'p5', travel: 'a5', cue: 'a5' },
+  ] },
+  b: { el: '#vista', steps: [
+    { id: 'b0' },
+    { id: 'p6', travel: 'b1' },
+    { id: 'p7', travel: 'b2', cue: 'b2' },
+    { id: 'map', travel: 'b3' },
+  ] },
+};
+const CAPA_OUT = 2.2;   // segundos: o nome desce atrás dos coqueiros e o sol se põe (antes o trecho de rolagem da capa)
+const CAPA_BACK = 1.6;
+const MAP_T = 5.6;      // a montagem do mapa (onda, lotes se desenhando, a câmera girando até o norte)
+const HOLD_AUTO = 3.6;  // no passeio automático, tempo em cada parada
+
+// homografia que leva o retângulo (0,0)-(w,h) aos 4 pontos q (sup. esq., sup. dir., inf. dir., inf. esq.)
+function quadMatrix(w, h, q) {
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q;
+  const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3;
+  const dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+  const den = dx1 * dy2 - dx2 * dy1;
+  const g = (dx3 * dy2 - dx2 * dy3) / den, hh = (dx1 * dy3 - dx3 * dy1) / den;
+  const a = x1 - x0 + g * x1, b = x3 - x0 + hh * x3, c = x0;
+  const d = y1 - y0 + g * y1, e = y3 - y0 + hh * y3, f = y0;
+  // do quadrado unitário para o retângulo w x h
+  const A = a / w, B = b / h, D = d / w, E = e / h, G = g / w, H = hh / h;
+  const n = (v) => +v.toFixed(8);
+  return `matrix3d(${n(A)},${n(D)},0,${n(G)},${n(B)},${n(E)},0,${n(H)},0,0,1,0,${n(c)},${n(f)},0,1)`;
+}
+
+// AVIF (as imagens das paradas ficam menores); senão WebP
+const avifOK = new Promise((res) => {
+  const im = new Image();
+  im.onload = () => res(im.width > 0); im.onerror = () => res(false);
+  im.src = 'data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADybWV0YQAAAAAAAAAoaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAGxpYmF2aWYAAAAADnBpdG0AAAAAAAEAAAAeaWxvYwAAAABEAAABAAEAAAABAAABGgAAAB0AAAAoaWluZgAAAAAAAQAAABppbmZlAgAAAAABAABhdjAxQ29sb3IAAAAAamlwcnAAAABLaXBjbwAAABRpc3BlAAAAAAAAAAIAAAACAAAAEHBpeGkAAAAAAwgICAAAAAxhdjFDgQ0MAAAAABNjb2xybmNseAACAAIAAYAAAAAXaXBtYQAAAAAAAAABAAEEAQKDBAAAACVtZGF0EgAKCBgANogQEAwgMg8f8D///8WfhwB8+ErK42A=';
+});
+
+// ---------- vídeo: qual formato o aparelho toca melhor ----------
+async function pickCodec(list) {
+  // list: [{ id, type }] em ordem de preferência (menor arquivo primeiro)
+  const mc = navigator.mediaCapabilities;
+  const v = document.createElement('video');
+  const res = [];
+  for (const c of list) {
+    const can = v.canPlayType(c.type);
+    if (!can) continue;
+    let info = { supported: true, smooth: true, powerEfficient: c.id === 'h264' };
+    if (mc && mc.decodingInfo) {
+      try {
+        info = await mc.decodingInfo({ type: 'file', video: { contentType: c.type, width: c.w, height: c.h, bitrate: c.br, framerate: 60 } });
+      } catch (e) { /* sem resposta: confia no canPlayType */ }
+    }
+    if (info.supported) res.push({ ...c, smooth: info.smooth, eff: info.powerEfficient });
+  }
+  return res.find((c) => c.smooth && c.eff) || res.find((c) => c.id === 'h264') || res.find((c) => c.smooth) || res[0] || null;
+}
+
+// baixa um arquivo inteiro com progresso e devolve um endereço local (o vídeo toca sem buscar de novo; o iPhone
+// também não adia o carregamento)
+const blobs = new Map();
+function fetchBlob(url, onProgress) {
+  if (blobs.has(url)) return blobs.get(url);
+  const p = fetch(url).then(async (r) => {
+    if (!r.ok || !r.body) throw new Error('falhou ' + url);
+    const len = +r.headers.get('content-length') || 0;
+    const rd = r.body.getReader();
+    const parts = [];
+    let got = 0;
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      parts.push(value); got += value.length;
+      if (onProgress && len) onProgress(got / len);
+    }
+    if (onProgress) onProgress(1);
+    return URL.createObjectURL(new Blob(parts, { type: 'video/mp4' }));
+  });
+  blobs.set(url, p);
+  p.catch(() => blobs.delete(url));
+  return p;
+}
+
+export function initTour({ reduce, lenis, capa, barH }) {
+  const root = document.documentElement;
+  const manP = fetch(BASE + 'manifest.json').then((r) => r.json());
+  let avif = false;
+  avifOK.then((ok) => { avif = ok; });
+  let MAN = null, codec = null;
+  const variant = () => (window.innerWidth / window.innerHeight < 0.9 ? 'm' : 'd');
+  let V = variant();
+  let map = null;   // o mapa (map.js) entra quando estiver pronto
+  const listeners = new Set();
+  const emit = () => listeners.forEach((f) => f());
+
+  // ---------- os dois passeios ----------
+  const R = {};
+  for (const key of Object.keys(REELS)) {
+    const sec = document.querySelector(REELS[key].el);
+    if (!sec) continue;
+    const stage = sec.querySelector('.reel__stage');
+    const media = stage.querySelector('.reel__media');
+    const vids = [...media.querySelectorAll('video')];
+    const stills = [...media.querySelectorAll('.reel__still')];
+    const stops = {};
+    stage.querySelectorAll('.stop').forEach((s) => { stops[s.dataset.stop] = s; });
+    const cues = {};
+    stage.querySelectorAll('.cue').forEach((c) => { cues[c.dataset.cue] = c; });
+    sec.dataset.step = '0';
+    R[key] = { key, sec, stage, media, vids, stills, stops, cues, steps: REELS[key].steps, step: 0, busy: false, gen: 0,
+      active: false, top: 0, travelT: 0, travelDur: 0, playing: null, stillFront: 0, done: false };
+  }
+  const A = R.a, B = R.b;
+  let active = null;          // o passeio estacionado agora
+  let auto = false, autoTimer = 0;
+  let introLock = root.classList.contains('is-loading');
+
+  // ---------- geometria: o quadro (16:9 no computador, recorte 9:16 no celular) cobrindo a tela ----------
+  function frameRect(r) {
+    const W = r.stage.clientWidth, H = r.stage.clientHeight;
+    const fw = V === 'm' ? 1080 : 2560, fh = V === 'm' ? 1920 : 1440;
+    const s = Math.max(W / fw, H / fh);
+    return { x: (W - fw * s) / 2, y: (H - fh * s) / 2, w: fw * s, h: fh * s, W, H };
+  }
+  const LAYOUT = window.__TOUR_LAYOUT || {};
+  function layoutStops(r) {
+    const fr = frameRect(r);
+    for (const id of Object.keys(r.stops)) {
+      const el = r.stops[id];
+      const L = (LAYOUT[id] || {})[V];
+      el.style.setProperty('--fw', fr.w.toFixed(1) + 'px');
+      el.style.setProperty('--fh', fr.h.toFixed(1) + 'px');
+      el.style.setProperty('--fx', fr.x.toFixed(1) + 'px');
+      el.style.setProperty('--fy', fr.y.toFixed(1) + 'px');
+      if (!L) continue;
+      const P = (p) => [fr.x + p[0] * fr.w, fr.y + p[1] * fr.h];
+      // parte da composição sobre fundo claro (céu de fim de tarde, areia, deque): letras escuras
+      const ink = L.ink || [];
+      el.classList.toggle('ink-labs', ink.includes('labs'));
+      el.classList.toggle('ink-kick', ink.includes('kick'));
+      // o que está à vista: a barra em cima; embaixo, a linha do passeio (e a barra do navegador no celular)
+      const top0 = (barH ? barH() : 64) + 14;
+      const bot0 = Math.min(fr.H, window.innerHeight) - 30;
+      const t = el.querySelector('.stop__title');
+      if (t && L.title) {
+        // estilo da parada (escrito na areia, sobre a mata etc.)
+        if (t.dataset.cls) t.classList.remove(...t.dataset.cls.split(' '));
+        t.dataset.cls = L.title.cls || '';
+        if (L.title.cls) t.classList.add(...L.title.cls.split(' '));
+        if (L.title.arc) {
+          // em volta da rotatória: o texto corre pela metade de baixo de um círculo visto de cima
+          const txt = (t.dataset.text || t.textContent).toUpperCase();
+          t.innerHTML = `<svg class="stop__arc" viewBox="0 0 1000 1000" aria-hidden="true"><defs><path id="arc-${id}" d="M 90 500 A 410 410 0 0 0 910 500"/></defs>`
+            + `<text font-size="${L.title.arc.fs || 64}" letter-spacing="${L.title.arc.ls || 14}"><textPath href="#arc-${id}" startOffset="50%" text-anchor="middle">${txt}</textPath></text></svg>`
+            + `<span class="sr-only">${t.dataset.text || ''}</span>`;
+        } else if (L.title.text) t.innerHTML = L.title.text; else if (t.dataset.text) t.textContent = t.dataset.text;
+        if (L.title.quad) {
+          // deitado no chão: uma caixa de w x h px levada aos 4 pontos da cena (a matriz sai mais abaixo)
+          const bw = L.title.w || 1000, bh = L.title.h || (L.title.arc ? 1000 : 200);
+          t.classList.add('is-ground');
+          t.style.left = '0px'; t.style.top = '0px';
+          t.style.width = bw + 'px'; t.style.height = bh + 'px';
+          t.style.fontSize = (L.title.fs || bh * 0.62) + 'px';
+          t.dataset.align = 'c';
+        } else {
+          t.classList.remove('is-ground');
+          t.style.width = ''; t.style.height = ''; t.style.transform = '';
+          const [x, y] = P([L.title.x, L.title.y]);
+          t.style.left = x.toFixed(1) + 'px'; t.style.top = y.toFixed(1) + 'px';
+          t.style.fontSize = (L.title.s * fr.h).toFixed(1) + 'px';
+          t.dataset.align = L.title.a || 'c';
+        }
+      }
+      const k = el.querySelector('.stop__kick');
+      if (k && L.kick) { const [x, y] = P([L.kick.x, L.kick.y]); k.style.left = x.toFixed(1) + 'px'; k.style.top = y.toFixed(1) + 'px'; k.dataset.align = L.kick.a || L.title.a || 'c'; }
+      // telas mais largas ou mais baixas que o quadro cortam o alto da imagem e a barra cobre o começo:
+      // o olho e o título que anda com ele descem juntos. Título preso à cena (o anel da rotatória) não se mexe;
+      // se o título tiver de descer muito atrás de algo (o arco), o olho sai e a camada da frente também.
+      const f = el.querySelector('.stop__front');
+      let kickOff = false, frontOff = false;
+      {
+        const hasT = t && L.title;
+        const quad = hasT && L.title.quad ? L.title.quad.map(P) : null;
+        const hasK = k && L.kick;
+        const ky = hasK ? parseFloat(k.style.top) : Infinity;
+        const ty = !hasT ? Infinity : quad ? Math.min(...quad.map((q) => q[1])) : parseFloat(t.style.top);
+        const movable = hasT && (!quad || /is-air/.test(L.title.cls || ''));
+        const grouped = hasK && movable && Math.abs(ty - ky) < fr.h * 0.2;
+        const lim = fr.h * 0.035;
+        let dk = 0, dt = 0;
+        if (hasK && ky < top0) {
+          dk = top0 - ky;
+          if (grouped) {
+            if (L.front && dk > lim) { kickOff = true; dk = 0; dt = Math.max(0, top0 - ty); frontOff = dt > lim; }
+            else dt = dk;
+          }
+        }
+        if (movable && !grouped && ty < top0) dt = top0 - ty;
+        if (dk && !kickOff) k.style.top = (ky + dk).toFixed(1) + 'px';
+        if (quad) t.style.transform = quadMatrix(parseFloat(t.style.width), parseFloat(t.style.height), quad.map((q) => [q[0], q[1] + dt]));
+        else if (hasT && dt) t.style.top = (ty + dt).toFixed(1) + 'px';
+      }
+      if (k) k.classList.toggle('is-off', kickOff);
+      if (f) f.style.visibility = frontOff ? 'hidden' : '';
+      if (f && !L.front && f.hasAttribute('src')) { f.removeAttribute('src'); f.dataset.src = ''; }
+      if (f && L.front) {
+        const [x0, y0, x1, y1] = L.front;
+        f.style.left = (fr.x + x0 * fr.w).toFixed(1) + 'px'; f.style.top = (fr.y + y0 * fr.h).toFixed(1) + 'px';
+        f.style.width = ((x1 - x0) * fr.w).toFixed(1) + 'px'; f.style.height = ((y1 - y0) * fr.h).toFixed(1) + 'px';
+        const src = `${BASE}stops/${id}-front-${V}.webp`;
+        if (f.dataset.src !== src) { f.dataset.src = src; f.src = src; }
+      }
+      const svg = el.querySelector('.stop__lines');
+      const labs = [...el.querySelectorAll('.stop__lab')];
+      let lines = '';
+      labs.forEach((lab, i) => {
+        const g = (L.labs || [])[i];
+        if (!g) { lab.hidden = true; return; }
+        lab.hidden = false;
+        const a = P(g.at), b = P(g.to);
+        const side = g.side || (b[1] >= a[1] ? 'below' : 'above');
+        let align = g.align || 'l';
+        lab.dataset.side = side; lab.dataset.align = align;
+        // o texto fica inteiro na tela: troca o lado se passar da borda e encurta a linha se passar do alto/baixo
+        const lw = lab.offsetWidth, lh = lab.offsetHeight, m = 12;
+        if (align === 'l' && b[0] + lw > fr.W - m && b[0] - lw >= m) align = 'r';
+        else if (align === 'r' && b[0] - lw < m && b[0] + lw <= fr.W - m) align = 'l';
+        lab.dataset.align = align;
+        if (side === 'above' && b[1] - lh < top0) b[1] = top0 + lh;
+        if (side === 'below' && b[1] + lh > bot0) b[1] = bot0 - lh;
+        if (side === 'above' && b[1] + lh > bot0) b[1] = bot0;
+        if (side === 'below' && b[1] < top0) b[1] = top0;
+        const room = side === 'below' ? b[1] - a[1] : a[1] - b[1];
+        const onScreen = a[0] > 4 && a[0] < fr.W - 4 && a[1] > top0 - 20 && a[1] < bot0 + 20;
+        if (room < 18 || !onScreen) { lab.hidden = true; return; }
+        const xy = `x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"`;
+        // a linha leva um contorno suave por baixo, para aparecer tanto no claro quanto no escuro da cena
+        lines += `<line class="stop__line is-halo" style="--i:${i}" ${xy} pathLength="1"/><line class="stop__line" style="--i:${i}" ${xy} pathLength="1"/>`
+          + `<circle class="stop__dot" style="--i:${i}" cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="4.5"/>`;
+        lab.style.setProperty('--i', i);
+        lab.style.left = b[0].toFixed(1) + 'px'; lab.style.top = b[1].toFixed(1) + 'px';
+      });
+      if (svg) { svg.setAttribute('viewBox', `0 0 ${fr.W} ${fr.H}`); svg.innerHTML = lines; }
+    }
+  }
+
+  // ---------- imagens das paradas (4K) ----------
+  const stillURL = (id) => {
+    const s = MAN && MAN.stills[id];
+    if (!s) return null;
+    const ext = avif ? 'avif' : 'webp';
+    const w = V === 'm' ? (window.devicePixelRatio * window.innerWidth > 1300 ? 'm2' : 'm') : (window.devicePixelRatio * window.innerWidth > 2700 ? 'd2' : 'd');
+    return `${BASE}stops/${id}-${w}.${ext}`;
+  };
+  const decoded = new Map();
+  function loadStill(id) {
+    const url = stillURL(id);
+    if (!url) return Promise.resolve(null);
+    if (decoded.has(url)) return decoded.get(url);
+    const im = new Image();
+    im.decoding = 'async';
+    im.src = url;
+    const p = (im.decode ? im.decode() : new Promise((res) => { im.onload = res; })).then(() => url).catch(() => url);
+    decoded.set(url, p);
+    return p;
+  }
+  // mostra a imagem da parada por cima do vídeo (cruzando com a anterior)
+  function showStill(r, id, ms = 320) {
+    const url = stillURL(id);
+    if (!url) return Promise.resolve();
+    return loadStill(id).then(() => {
+      const [s0, s1] = r.stillFront === 0 ? [r.stills[1], r.stills[0]] : [r.stills[0], r.stills[1]];
+      // s0: a que vai aparecer; s1: a que está na tela
+      s0.style.transition = 'none';
+      s0.style.opacity = '0';
+      s0.src = url;
+      s0.style.zIndex = '3'; s1.style.zIndex = '2';
+      void s0.offsetWidth;
+      s0.style.transition = `opacity ${ms}ms ease`;
+      s0.style.opacity = '1';
+      r.stillFront = r.stillFront === 0 ? 1 : 0;
+      return new Promise((res) => setTimeout(() => { s1.style.opacity = '0'; res(); }, ms + 20));
+    });
+  }
+  function hideStills(r) { r.stills.forEach((s) => { s.style.transition = 'opacity 140ms ease'; s.style.opacity = '0'; }); }
+
+  // ---------- as composições ----------
+  function showStop(r, id, on) {
+    const el = r.stops[id];
+    if (!el) return;
+    el.classList.toggle('is-on', on);
+    el.setAttribute('aria-hidden', on ? 'false' : 'true');
+  }
+  function stopsOff(r) { Object.keys(r.stops).forEach((id) => showStop(r, id, false)); }
+
+  // ---------- vídeos ----------
+  const travelURL = (t) => `${BASE}${t}-${V}.${codec.id}.mp4`;
+  function prepare(r, t) {
+    // deixa o trecho t pronto num dos dois vídeos do passeio (o outro pode estar na tela)
+    if (!codec || !t) return Promise.resolve(null);
+    let v = r.vids.find((x) => x.dataset.t === t && x.dataset.v === V + codec.id);
+    if (v && v._ready) return v._ready;
+    v = r.vids.find((x) => x !== r.playing && x.dataset.t !== t) || r.vids.find((x) => x !== r.playing) || r.vids[0];
+    v.dataset.t = t; v.dataset.v = V + codec.id;
+    v._ready = fetchBlob(travelURL(t)).then((url) => new Promise((res) => {
+      if (v.dataset.t !== t) { res(null); return; }
+      const ok = () => { v.removeEventListener('loadeddata', ok); res(v); };
+      v.addEventListener('loadeddata', ok);
+      v.src = url;
+      setTimeout(() => res(v), 4000);
+    })).catch(() => null);
+    return v._ready;
+  }
+  function firstFrame(v) {
+    return new Promise((res) => {
+      if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => res());
+      else v.addEventListener('playing', () => setTimeout(res, 40), { once: true });
+      setTimeout(res, 600);
+    });
+  }
+
+  // ---------- passos ----------
+  function setStep(r, i) {
+    r.step = i;
+    r.sec.dataset.step = String(i);
+    emit();
+  }
+  async function forward(r) {
+    const i = r.step;
+    if (i >= r.steps.length - 1 || r.busy) return false;
+    const next = r.steps[i + 1];
+    const gen = r.gen;
+    r.busy = true;
+    stopsOff(r);
+    if (r === A && i === 0) await capaOut();
+    if (gen !== r.gen) return false;
+    if (reduce || !codec) {
+      if (next.id !== 'map') await showStill(r, next.id, 600);
+    } else {
+      await travel(r, next, gen);
+    }
+    // um salto no meio do caminho (âncora, botão) já pôs o passeio em outro lugar
+    if (gen !== r.gen) return false;
+    setStep(r, i + 1);
+    arrive(r);
+    r.busy = false;
+    return true;
+  }
+  async function back(r) {
+    const i = r.step;
+    if (i <= 0 || r.busy) return false;
+    const gen = r.gen;
+    r.busy = true;
+    const prev = r.steps[i - 1];
+    stopsOff(r);
+    if (r.steps[i].id === 'map' && map) { mapRun = null; map.frame(-1); r.stage.classList.remove('is-map'); r.done = false; }
+    stopCue(r);
+    if (r === A && i === 1) {
+      await capaBack();
+    } else {
+      r.stage.classList.add('is-back');
+      await showStill(r, prev.id, 650);
+      r.stage.classList.remove('is-back');
+    }
+    if (gen !== r.gen) return false;
+    setStep(r, i - 1);
+    arrive(r);
+    r.busy = false;
+    return true;
+  }
+  // chegou numa parada: imagem em 4K, composição, e o próximo trecho já baixando
+  function arrive(r) {
+    const s = r.steps[r.step];
+    if (s.id === 'map') { if (reduce) mapToEnd(r); else startMap(r); return; }
+    if (s.id !== 'capa') showStop(r, s.id, true);
+    const nx = r.steps[r.step + 1];
+    if (nx) { prepare(r, nx.travel); loadStill(nx.id === 'map' ? 'p7' : nx.id); }
+    if (auto) scheduleAuto();
+  }
+  async function travel(r, next, gen = r.gen) {
+    const v = await prepare(r, next.travel);
+    if (gen !== r.gen) return;
+    if (!v) { await showStill(r, next.id, 600); return; }
+    r.playing = v;
+    r.vids.forEach((x) => { x.style.opacity = x === v ? '1' : '0'; });
+    v.currentTime = 0;
+    v.playbackRate = 1;
+    r.travelDur = v.duration || (MAN.travels[next.travel] || {}).dur || 4;
+    r.travelT = 0;
+    let started = false;
+    const p = v.play();
+    if (p && p.catch) await p.catch(() => {});
+    if (v.paused) { await showStill(r, next.id, 600); r.playing = null; return; }
+    await firstFrame(v);
+    started = true;
+    hideStills(r);
+    startCue(r, next.cue);
+    // a imagem da chegada já decodificada antes do fim
+    loadStill(next.id === 'map' ? null : next.id);
+    if (next.id === 'map' && map && map.prewarm) setTimeout(() => map.prewarm(0.6), 400);
+    await new Promise((res) => {
+      const end = () => { v.removeEventListener('ended', end); res(); };
+      v.addEventListener('ended', end);
+      // segurança: se o "ended" não vier
+      const guard = () => { if (!v.paused && v.currentTime < v.duration - 0.05) setTimeout(guard, 500); else end(); };
+      setTimeout(guard, (r.travelDur / Math.max(0.5, v.playbackRate)) * 1000 + 800);
+    });
+    if (gen !== r.gen) return;
+    r.travelT = 1;
+    stopCue(r);
+    if (next.id !== 'map') await showStill(r, next.id, 260);
+    r.playing = started ? v : null;
+  }
+
+  // ---------- falas curtas durante o trecho ----------
+  let cueTimer = 0;
+  function startCue(r, id) {
+    stopCue(r);
+    const c = id && r.cues[id];
+    if (!c) return;
+    const d = r.travelDur;
+    cueTimer = setTimeout(() => {
+      c.classList.add('is-on');
+      cueTimer = setTimeout(() => c.classList.remove('is-on'), Math.max(1400, d * 1000 * 0.42));
+    }, d * 1000 * 0.06);
+  }
+  function stopCue(r) { clearTimeout(cueTimer); Object.values(r.cues).forEach((c) => c.classList.remove('is-on')); }
+
+  // ---------- capa ----------
+  let capaC = 0, capaTween = null;
+  function tweenCapa(to, secs) {
+    return new Promise((res) => {
+      const from = capaC, t0 = performance.now();
+      capaTween = { from, to, t0, secs, res };
+    });
+  }
+  function capaOut() { return reduce ? (capaC = 1, Promise.resolve()) : tweenCapa(1, CAPA_OUT); }
+  function capaBack() {
+    // a imagem da praia de longe volta por baixo da capa (o vídeo do 1º trecho, no começo)
+    const v = A.vids.find((x) => x.dataset.t === 'a1');
+    if (v) { v.pause(); v.currentTime = 0; A.vids.forEach((x) => { x.style.opacity = x === v ? '1' : '0'; }); }
+    return (reduce ? (capaC = 0, Promise.resolve()) : tweenCapa(0, CAPA_BACK)).then(() => hideStills(A));
+  }
+
+  // ---------- mapa (fim do passeio B) ----------
+  let mapRun = null;
+  async function startMap(r) {
+    if (!map) return;
+    r.stage.classList.add('is-map');
+    let img = null;
+    const v = r.playing;
+    if (v && v.readyState >= 2 && window.createImageBitmap) {
+      try { img = await createImageBitmap(v); } catch (e) { img = null; }
+    }
+    const t0 = performance.now();
+    mapRun = { t0, img, r };
+  }
+  function mapToEnd(r) {
+    if (!map) return;
+    r.stage.classList.add('is-map');
+    mapRun = null;
+    map.frame(1, 1, 'top', null);
+    r.done = true;
+    if (active === r) release(r, 0);
+  }
+
+  // ---------- estacionar e soltar a página ----------
+  function sectionTop(r) { return r.sec.getBoundingClientRect().top + window.scrollY; }
+  function park(r) {
+    r.top = sectionTop(r);
+    if (lenis) { lenis.scrollTo(r.top, { immediate: true, force: true }); lenis.stop(); } else window.scrollTo(0, r.top);
+    active = r;
+    r.active = true;
+    gestureUsed = true; lastWheel = performance.now(); touchUsed = true;
+    root.classList.add('tour-on');
+    root.classList.toggle('tour-a', r === A);
+    root.classList.toggle('tour-b', r === B);
+    emit();
+  }
+  function release(r, dir) {
+    if (active !== r) return;
+    active = null;
+    r.active = false;
+    if (r.busy && r.playing && !r.playing.paused) { try { r.playing.currentTime = r.playing.duration || 0; } catch (e) { /* segue */ } }
+    root.classList.remove('tour-on', 'tour-a', 'tour-b');
+    if (lenis) lenis.start();
+    if (dir) {
+      const y = dir > 0 ? r.top + r.sec.offsetHeight : Math.max(0, r.top - window.innerHeight);
+      // enquanto a página anda para fora do passeio, ele não volta a estacionar
+      jumping = true;
+      const done = () => { jumping = false; lastY = window.scrollY; };
+      const safety = setTimeout(done, 1500);
+      if (lenis) lenis.scrollTo(y, { duration: 1.2, onComplete: () => { clearTimeout(safety); done(); } });
+      else { window.scrollTo({ top: y, behavior: 'smooth' }); }
+    }
+    emit();
+  }
+
+  // ---------- gestos ----------
+  let wheelAcc = 0, lastWheel = 0, gestureUsed = false, touchY = null, touchUsed = false;
+  function intent(dir) {
+    const r = active;
+    if (!r || introLock) return;
+    stopAuto();
+    if (r.busy) {
+      // rolou de novo no mesmo sentido durante o trecho: anda mais rápido
+      if (dir > 0 && r.playing && !r.playing.paused) r.playing.playbackRate = Math.min(3, r.playing.playbackRate + 1);
+      return;
+    }
+    if (dir > 0) {
+      if (r.step < r.steps.length - 1) forward(r);
+      else if (r === A) release(r, 1);
+      else if (mapRun && mapRun.r === r) { mapRun = null; map.frame(1, 1, 'top', null); r.done = true; release(r, 0); }
+      else { r.done = true; release(r, 1); }
+    } else if (r.step > 0) back(r);
+    else if (r === B) release(r, -1);
+  }
+  window.addEventListener('wheel', (e) => {
+    if (!active) return;
+    if (e.ctrlKey) return;
+    // o mapa aproximado recebe a rolagem dele
+    if (e.target.closest && e.target.closest('[data-lenis-prevent]')) return;
+    e.preventDefault();
+    const now = performance.now();
+    if (now - lastWheel > 220) { wheelAcc = 0; gestureUsed = false; }
+    lastWheel = now;
+    if (gestureUsed) return;
+    wheelAcc += e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    if (Math.abs(wheelAcc) > 36) { gestureUsed = true; intent(Math.sign(wheelAcc)); wheelAcc = 0; }
+  }, { passive: false });
+  window.addEventListener('touchstart', (e) => {
+    if (!active || e.touches.length > 1) { touchY = null; return; }
+    // o mapa aproximado recebe o toque dele (sem zoom, o arrasto vertical continua sendo do passeio)
+    if (e.target.closest && e.target.closest('[data-lenis-prevent]')) { touchY = null; return; }
+    touchY = e.touches[0].clientY; touchUsed = false;
+  }, { passive: true });
+  window.addEventListener('touchmove', (e) => {
+    if (!active) return;
+    if (touchY === null) return;
+    e.preventDefault();
+    const dy = touchY - e.touches[0].clientY;
+    if (!touchUsed && Math.abs(dy) > 42) { touchUsed = true; intent(Math.sign(dy)); }
+  }, { passive: false });
+  window.addEventListener('touchend', () => { touchY = null; }, { passive: true });
+  window.addEventListener('keydown', (e) => {
+    if (!active || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (e.target.closest && e.target.closest('input, select, textarea, [contenteditable]')) return;
+    const k = e.key;
+    if (k === ' ' && e.target.closest && e.target.closest('button, a, summary')) return;
+    if (['ArrowDown', 'PageDown', ' '].includes(k)) { e.preventDefault(); intent(1); }
+    else if (['ArrowUp', 'PageUp'].includes(k)) { e.preventDefault(); intent(-1); }
+  });
+
+  // ---------- entrar num passeio rolando a página ----------
+  let lastY = window.scrollY;
+  function watchScroll(y) {
+    const prev = lastY;
+    const dy = y - prev; lastY = y;
+    if (active || introLock || jumping) return;
+    const vh = window.innerHeight;
+    // descendo e chegando no passeio B (ainda não concluído)
+    if (B && !B.done && dy > 0) {
+      const t = sectionTop(B);
+      if (y >= t - 2 && y < t + vh * 0.6) { park(B); arrive(B); return; }
+    }
+    // subindo e chegando no passeio B por baixo: estaciona na parada em que ele ficou (o mapa), e rolar para cima volta as paradas
+    if (B && dy < 0) {
+      const t = sectionTop(B);
+      if (prev > t + 2 && y <= t + 2 && y > t - vh * 0.6) { park(B); return; }
+    }
+    // subindo até o topo: o passeio A volta a estacionar
+    if (A && dy < 0 && y <= sectionTop(A) + 2) { park(A); }
+  }
+
+  // ---------- passeio automático (o botão "Fazer o passeio") ----------
+  function scheduleAuto() {
+    clearTimeout(autoTimer);
+    autoTimer = setTimeout(autoStep, HOLD_AUTO * 1000);
+  }
+  async function autoStep() {
+    if (!auto) return;
+    const r = active;
+    if (r && !r.busy) {
+      if (r.step < r.steps.length - 1) { forward(r); return; }
+      if (r === A) {
+        // fim do passeio A: desce pela página até o passeio B
+        release(A, 0);
+        const yb = sectionTop(B);
+        const dist = yb - window.scrollY;
+        const secs = Math.max(6, (dist / window.innerHeight) * 4.2);
+        jumping = true;
+        const go = () => { jumping = false; park(B); arrive(B); };
+        if (lenis) lenis.scrollTo(yb, { duration: secs, easing: (t) => t, force: true, onComplete: go }); else { window.scrollTo(0, yb); go(); }
+        return;
+      }
+    }
+    scheduleAuto();
+  }
+  function startAuto() {
+    auto = true;
+    root.classList.add('tour-auto');
+    if (!active || active !== A) { goStart(false); }
+    if (A.step === 0 && !A.busy) setTimeout(() => forward(A), 300); else scheduleAuto();
+    emit();
+  }
+  function stopAuto() {
+    if (!auto) return;
+    auto = false;
+    clearTimeout(autoTimer);
+    root.classList.remove('tour-auto');
+    if (lenis && jumping) { lenis.scrollTo(window.scrollY, { immediate: true, force: true }); jumping = false; }
+    emit();
+  }
+
+  // ---------- saltos (âncoras, botões) ----------
+  let jumping = false;
+  function resetReel(r, i) {
+    // volta o passeio para a parada i sem tocar nada (e cancela o passo que estava em andamento)
+    r.gen++;
+    if (mapRun && mapRun.r === r) mapRun = null;
+    if (r.steps[i].id !== 'map' && r.stage.classList.contains('is-map')) { if (map) map.frame(-1); r.stage.classList.remove('is-map'); r.done = false; }
+    stopsOff(r); stopCue(r);
+    r.vids.forEach((v) => { v.pause(); v.style.opacity = '0'; });
+    r.playing = null; r.busy = false;
+    setStep(r, i);
+    const id = r.steps[i].id;
+    if (id !== 'map' && id !== 'capa') showStill(r, id, 0); else hideStills(r);
+  }
+  function goStart(play) {
+    // a capa, no topo da página
+    if (active && active !== A) release(active, 0);
+    if (A.step !== 0) { resetReel(A, 0); capaC = 0; capaTween = null; hideStills(A); }
+    jumping = true;
+    const done = () => { jumping = false; park(A); if (play) forward(A); };
+    if (lenis) lenis.scrollTo(0, { duration: window.scrollY > window.innerHeight * 2 ? 1.6 : 0.8, force: true, onComplete: done }); else { window.scrollTo(0, 0); done(); }
+  }
+  function goMap() {
+    if (active) release(active, 0);
+    resetReel(B, B.steps.length - 1);
+    hideStills(B);
+    const y = sectionTop(B);
+    jumping = true;
+    const done = () => { jumping = false; B.top = sectionTop(B); mapToEnd(B); };
+    if (lenis) lenis.scrollTo(y, { duration: 1.6, force: true, onComplete: done }); else { window.scrollTo(0, y); done(); }
+  }
+  function leaveFor(y, dur = 1.6) {
+    // âncora comum (lazer, projeto, obra, contato): solta o passeio e rola
+    if (active) release(active, 0);
+    jumping = true;
+    const done = () => { jumping = false; };
+    if (lenis) lenis.scrollTo(y, { duration: dur, force: true, onComplete: done }); else { window.scrollTo({ top: y }); done(); }
+  }
+
+  // ---------- quadro a quadro: capa, mapa e a linha do passeio ----------
+  function tick(now) {
+    if (capaTween) {
+      const { from, to, t0, secs, res } = capaTween;
+      const u = clamp((now - t0) / (secs * 1000));
+      capaC = from + (to - from) * u;
+      if (u >= 1) { capaTween = null; res(); }
+    }
+    if (capa) capa.update(capaC);
+    if (mapRun && map) {
+      const t = clamp((now - mapRun.t0) / (MAP_T * 1000));
+      map.frame(t, 1, 'top', mapRun.img);
+      if (t >= 1) {
+        const r = mapRun.r;
+        mapRun = null;
+        r.done = true;
+        if (auto) stopAuto();
+        if (active === r) release(r, 0);
+      }
+    }
+    if (active && active.playing && active.busy) {
+      const v = active.playing;
+      active.travelT = v.duration ? clamp(v.currentTime / v.duration) : 0;
+    }
+  }
+
+  // ---------- progresso (para a linha do passeio) ----------
+  function progress() {
+    const r = active;
+    if (!r) return null;
+    const n = r.steps.length - 1;
+    const p = r.busy && r.playing ? (r.step + r.travelT) / n : r.step / n;
+    return { key: r.key, p: clamp(p), stops: r.steps.map((_, i) => i / n).slice(1), busy: r.busy, step: r.step, last: r.step === n };
+  }
+
+  // ---------- início ----------
+  function relayout() {
+    const nv = variant();
+    if (nv !== V) {
+      V = nv;
+      Object.values(R).forEach((r) => { r.vids.forEach((v) => { v.dataset.t = ''; v._ready = null; }); });
+      if (MAN) pickCodec(codecList()).then((c) => { codec = c; });
+    }
+    Object.values(R).forEach(layoutStops);
+    if (active) { active.top = sectionTop(active); if (lenis && !jumping) lenis.scrollTo(active.top, { immediate: true, force: true }); }
+  }
+  function codecList() {
+    const C = MAN.codecs[V];
+    return ['av1', 'hevc', 'h264'].filter((k) => C[k]).map((k) => ({ id: k, type: `video/mp4; codecs="${C[k].codec}"`, w: C[k].w, h: C[k].h, br: C[k].br }));
+  }
+  const ready = Promise.all([manP, avifOK]).then(async ([m]) => {
+    MAN = m;
+    codec = await pickCodec(codecList());
+    root.classList.toggle('tour-novideo', !codec);
+    relayout();
+    if (B && B.step === 0) showStill(B, 'b0', 0);
+  }).catch(() => { root.classList.add('tour-novideo'); });
+
+  window.addEventListener('resize', relayout, { passive: true });
+  // as medidas das etiquetas dependem da fonte: refaz quando ela chegar
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (MAN) Object.values(R).forEach(layoutStops); });
+  window.addEventListener('bdm:capa', () => { introLock = false; });
+
+  // começa estacionado na capa (sem âncora na URL)
+  if (!location.hash || location.hash === '#inicio') { A.top = 0; active = A; A.active = true; root.classList.add('tour-on', 'tour-a'); if (lenis) lenis.stop(); }
+
+  return {
+    R, ready, tick, progress, watchScroll, onChange: (f) => listeners.add(f),
+    setMap(m) { map = m; },
+    goStart, goMap, leaveFor, startAuto, stopAuto, isAuto: () => auto,
+    isActive: () => !!active,
+    // a tela de carregamento espera o primeiro trecho (byte a byte)
+    firstScene(cb) {
+      return ready.then(() => {
+        if (!codec) return null;
+        return fetchBlob(travelURL('a1'), cb).then(() => prepare(A, 'a1'));
+      });
+    },
+    // para os testes (?film): passos sem gesto e ir direto a uma parada
+    _forward: () => active && forward(active), _back: () => active && back(active),
+    _show(key, step) {
+      const r = R[key];
+      if (active && active !== r) release(active, 0);
+      if (key === 'a' && step > 0) { capaC = 1; capaTween = null; }
+      resetReel(r, step);
+      park(r);
+      const id = r.steps[step].id;
+      if (id !== 'capa' && id !== 'map') showStop(r, id, true);
+    },
+  };
+}

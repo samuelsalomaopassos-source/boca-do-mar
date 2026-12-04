@@ -7,7 +7,7 @@
   <meta name="description" content="Condomínio Boca do Mar: 571 lotes à beira-mar em Alcobaça, Bahia. Faça o passeio pelo condomínio e escolha o seu lote no mapa.">
   <meta name="theme-color" content="#0A2E36">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2Op45SffqL+boX/1J28JMzrq4a3HPQMbCmepMULHWzQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2Op45SffqL+boX/1J28JMzrq4a3HPQMbCmepMULHWzQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <!-- tela de carregamento (no mesmo modelo do Sorriso Baiano e do Shopping Guaratiba): a rosácea nasce no mar,
        a linha do horizonte é a barra de carregamento, e no fim o mar recua e a própria tela vira a capa.
@@ -58,16 +58,16 @@
 
   <main id="conteudo">
 
-    <!-- 3. O passeio (cena de scroll) -->
+    <!-- 3. O passeio: cada rolada leva à próxima parada e o trecho toca sozinho (tour.js) -->
     <section class="reel" id="passeio" data-reel="a" aria-labelledby="passeio-title">
-      <div class="reel__sticky">
-        <canvas class="reel__canvas" aria-hidden="true"></canvas>
-        <img class="reel__poster" src="media/seq/mar/d/001.webp" alt="" aria-hidden="true">
-        <!-- 1. A capa (dentro da cena presa do passeio: é o primeiro quadro dele, em camadas).
-             No modelo do Ardmere: o céu atrás, o nome gigante no meio, a terra com as palmeiras e o portal na frente
-             cobrindo as letras, e o nome refletido no mar. Enquanto carrega, a rosácea nasce no mar (tela de
-             carregamento); quando abre, ela sobe e vira o sol desta capa. Ao rolar, o nome e o sol descem atrás
-             das palmeiras e o passeio começa do mesmo quadro -->
+      <div class="reel__stage">
+        <div class="reel__media" aria-hidden="true">
+          <video class="reel__vid" muted playsinline preload="none" disablepictureinpicture disableremoteplayback></video>
+          <video class="reel__vid" muted playsinline preload="none" disablepictureinpicture disableremoteplayback></video>
+          <img class="reel__still" alt="" decoding="async">
+          <img class="reel__still" alt="" decoding="async">
+          <div class="reel__shade"></div>
+        </div>
         <div class="hero" id="inicio">
           <div class="capa__frame">
             <div class="capa__night" aria-hidden="true"></div>
@@ -114,50 +114,45 @@
           </div>
         </div>
         <h2 class="sr-only" id="passeio-title">O passeio pelo condomínio</h2>
-        <div class="reel__scrim" aria-hidden="true"></div>
-        <div class="cap" data-seg="p1" data-a="-0.25" data-b="0.92">
-          <p class="cap__n"><span>01</span>A praia</p>
-          <h3 class="cap__title">O mar na porta</h3>
-          <p class="cap__text">Do outro lado da Avenida Atlântica, a areia. É assim que o Boca do Mar começa.</p>
-          <ul class="cap__facts" role="list"><li>Frente-mar</li><li>Av. Atlântica</li><li>Alcobaça, BA</li></ul>
-        </div>
-        <div class="cap cap--small" data-seg="t1" data-a="0" data-b="0.22">
-          <p class="cap__text">Atravesse a avenida: a portaria fica logo ali.</p>
-        </div>
-        <div class="cap" data-seg="p2" data-a="-0.25" data-b="0.92">
-          <p class="cap__n"><span>02</span>A chegada</p>
-          <h3 class="cap__title">Um arco na chegada</h3>
-          <p class="cap__text">A portaria e a recepção ficam sob o arco de madeira, com o símbolo do Boca do Mar no alto.</p>
-          <ul class="cap__facts" role="list"><li>Portaria</li><li>Recepção</li><li>Arco de madeira</li></ul>
-        </div>
-        <div class="cap cap--small" data-seg="arco" data-a="0" data-b="0.24">
-          <p class="cap__text">Passe pelo arco e siga pela Avenida Ricardolorena.</p>
-        </div>
-        <div class="cap cap--right" data-seg="p3" data-a="-0.25" data-b="0.92">
-          <p class="cap__n"><span>03</span>A rosácea</p>
-          <h3 class="cap__title">A rosácea virou jardim</h3>
-          <p class="cap__text">Na rotatória da Avenida Ricardolorena, o canteiro repete o desenho da marca.</p>
-          <ul class="cap__facts" role="list"><li>Av. Ricardolorena</li><li>3 rotatórias</li></ul>
-        </div>
-        <div class="cap cap--small" data-seg="t2a" data-a="0" data-b="0.3">
-          <p class="cap__text">Suba um pouco: o lazer começa aqui do lado.</p>
-        </div>
-        <div class="cap" data-seg="p4" data-a="-0.25" data-b="0.92">
-          <p class="cap__n"><span>04</span>O lazer</p>
-          <h3 class="cap__title">19.475 m² de lazer</h3>
-          <p class="cap__text">Piscinas, quadras, quiosques e academia, todos juntos, ao lado da rotatória da rosácea.</p>
-          <ul class="cap__facts" role="list"><li>2 quadras de pickleball</li><li>Poliesportiva</li><li>3 chopanas</li><li>Academia</li></ul>
-        </div>
-        <div class="cap cap--small" data-seg="t2b" data-a="0" data-b="0.3">
-          <p class="cap__text">Agora, desça até a piscina.</p>
-        </div>
-        <div class="cap" data-seg="p5" data-a="-0.25" data-b="0.95">
-          <p class="cap__n"><span>05</span>A piscina</p>
-          <h3 class="cap__title">A piscina tem prainha</h3>
-          <p class="cap__text">Piscina adulto, piscina infantil e prainha, com espreguiçadeiras e coqueiros em volta.</p>
-          <ul class="cap__facts" role="list"><li>Adulto</li><li>Infantil</li><li>Prainha</li></ul>
-        </div>
-        <div class="reel__loading" aria-hidden="true"><span></span></div>
+        <article class="stop" data-stop="p1" aria-hidden="true">
+          <p class="stop__kick"><b>01</b><i aria-hidden="true"></i>A praia</p>
+          <h3 class="stop__title" data-text="O mar na porta">O mar na porta</h3>
+          <img class="stop__front" alt="" aria-hidden="true" decoding="async">
+          <svg class="stop__lines" aria-hidden="true"></svg>
+          <ul class="stop__labs" role="list"><li class="stop__lab">Avenida Atlântica<small>a areia de um lado, o condomínio do outro</small></li><li class="stop__lab">Portal<small>a entrada, de frente para o mar</small></li></ul>
+        </article>
+        <article class="stop" data-stop="p2" aria-hidden="true">
+          <p class="stop__kick"><b>02</b><i aria-hidden="true"></i>A chegada</p>
+          <h3 class="stop__title" data-text="Um arco na chegada">Um arco na chegada</h3>
+          <img class="stop__front" alt="" aria-hidden="true" decoding="async">
+          <svg class="stop__lines" aria-hidden="true"></svg>
+          <ul class="stop__labs" role="list"><li class="stop__lab">Arco de madeira<small>com o símbolo da marca no alto</small></li><li class="stop__lab">Portaria e recepção<small>sob as alas do arco</small></li></ul>
+        </article>
+        <article class="stop" data-stop="p3" aria-hidden="true">
+          <p class="stop__kick"><b>03</b><i aria-hidden="true"></i>A rosácea</p>
+          <h3 class="stop__title" data-text="A rosácea virou jardim">A rosácea virou jardim</h3>
+          <img class="stop__front" alt="" aria-hidden="true" decoding="async">
+          <svg class="stop__lines" aria-hidden="true"></svg>
+          <ul class="stop__labs" role="list"><li class="stop__lab">Rotatória da rosácea<small>o canteiro repete o desenho da marca</small></li><li class="stop__lab">Avenida Ricardolorena<small>3 rotatórias ao longo dela</small></li><li class="stop__lab">Lazer<small>piscinas e quiosques, logo ao lado</small></li></ul>
+        </article>
+        <article class="stop" data-stop="p4" aria-hidden="true">
+          <p class="stop__kick"><b>04</b><i aria-hidden="true"></i>O lazer</p>
+          <h3 class="stop__title" data-text="19.475 m² de lazer">19.475 m² de lazer</h3>
+          <img class="stop__front" alt="" aria-hidden="true" decoding="async">
+          <svg class="stop__lines" aria-hidden="true"></svg>
+          <ul class="stop__labs" role="list"><li class="stop__lab">Piscinas e prainha<small>adulto, infantil e prainha</small></li><li class="stop__lab">Rotatória da rosácea<small>o lazer fica ao lado dela</small></li><li class="stop__lab">Quadras<small>pickleball e poliesportiva</small></li></ul>
+        </article>
+        <article class="stop" data-stop="p5" aria-hidden="true">
+          <p class="stop__kick"><b>05</b><i aria-hidden="true"></i>A piscina</p>
+          <h3 class="stop__title" data-text="A piscina tem prainha">A piscina tem prainha</h3>
+          <img class="stop__front" alt="" aria-hidden="true" decoding="async">
+          <svg class="stop__lines" aria-hidden="true"></svg>
+          <ul class="stop__labs" role="list"><li class="stop__lab">Piscina e prainha<small>adulto, infantil e prainha</small></li><li class="stop__lab">Espreguiçadeiras<small>com guarda-sóis e coqueiros em volta</small></li></ul>
+        </article>
+        <p class="cue" data-cue="a2">Atravesse a avenida: a portaria fica logo ali.</p>
+        <p class="cue" data-cue="a3">Passe pelo arco e siga pela Avenida Ricardolorena.</p>
+        <p class="cue" data-cue="a4">Suba um pouco: o lazer começa aqui do lado.</p>
+        <p class="cue" data-cue="a5">Agora, desça até a piscina.</p>
       </div>
     </section>
 
@@ -343,27 +338,34 @@
       </div>
     </section>
 
-    <!-- 6. A vista de cima (cena de scroll) -->
+    <!-- 6. A vista de cima: o passeio B termina no mapa (tour.js + map.js) -->
     <section class="reel reel--b" id="vista" data-reel="b" aria-labelledby="vista-title">
-      <div class="reel__sticky">
-        <canvas class="reel__canvas" aria-hidden="true"></canvas>
-        <img class="reel__poster" src="media/seq/lazer/d/001.webp" alt="" aria-hidden="true">
+      <span class="reel__anchor" id="lotes" aria-hidden="true"></span>
+      <div class="reel__stage">
+        <div class="reel__media" aria-hidden="true">
+          <video class="reel__vid" muted playsinline preload="none" disablepictureinpicture disableremoteplayback></video>
+          <video class="reel__vid" muted playsinline preload="none" disablepictureinpicture disableremoteplayback></video>
+          <img class="reel__still" alt="" decoding="async">
+          <img class="reel__still" alt="" decoding="async">
+          <div class="reel__shade"></div>
+        </div>
         <h2 class="sr-only" id="vista-title">A vista de cima</h2>
-        <div class="reel__scrim" aria-hidden="true"></div>
-        <div class="cap" data-seg="p6" data-a="-0.25" data-b="0.92">
-          <p class="cap__n"><span>06</span>Do alto</p>
-          <h3 class="cap__title">Agora, de cima</h3>
-          <p class="cap__text">Subindo do lazer, aparece o desenho inteiro do condomínio, até a praia.</p>
-        </div>
-        <div class="cap cap--small" data-seg="t3" data-a="0" data-b="0.24">
-          <p class="cap__text">Mais alto, dá para ver tudo.</p>
-        </div>
-        <div class="cap" data-seg="p7" data-a="-0.25" data-b="0.92">
-          <p class="cap__n"><span>07</span>As quadras</p>
-          <h3 class="cap__title">A vista de cima</h3>
-          <p class="cap__text">Daqui dá para ver as 19 quadras, da beira-mar até a área de lazer.</p>
-          <ul class="cap__facts" role="list"><li>19 quadras</li><li>Beira-mar: lotes de 750 m²</li><li>A maioria: 240 ou 300 m²</li></ul>
-        </div>
+        <p class="reel__hint" aria-hidden="true">Role para subir</p>
+        <article class="stop" data-stop="p6" aria-hidden="true">
+          <p class="stop__kick"><b>06</b><i aria-hidden="true"></i>Do alto</p>
+          <h3 class="stop__title" data-text="Agora, de cima">Agora, de cima</h3>
+          <img class="stop__front" alt="" aria-hidden="true" decoding="async">
+          <svg class="stop__lines" aria-hidden="true"></svg>
+          <ul class="stop__labs" role="list"><li class="stop__lab">Rotatória da rosácea<small>o centro do lazer</small></li><li class="stop__lab">Quadras<small>pickleball e poliesportiva</small></li><li class="stop__lab">Piscinas<small>com prainha</small></li></ul>
+        </article>
+        <article class="stop" data-stop="p7" aria-hidden="true">
+          <p class="stop__kick"><b>07</b><i aria-hidden="true"></i>As quadras</p>
+          <h3 class="stop__title" data-text="A vista de cima">A vista de cima</h3>
+          <img class="stop__front" alt="" aria-hidden="true" decoding="async">
+          <svg class="stop__lines" aria-hidden="true"></svg>
+          <ul class="stop__labs" role="list"><li class="stop__lab">Beira-mar<small>quadras A e B, lotes de 750 m²</small></li><li class="stop__lab">571 lotes em 19 quadras<small>a maioria com 240 ou 300 m²</small></li><li class="stop__lab">Lazer<small>ao lado da primeira rotatória</small></li></ul>
+        </article>
+        <p class="cue" data-cue="b2">Mais alto, dá para ver tudo.</p>
         <div class="esc" id="escolha" aria-hidden="true">
           <div class="esc__stage" tabindex="0" aria-label="Mapa do condomínio com os 571 lotes. Arraste para mover; Ctrl e rolagem, ou os botões, aproximam.">
             <div class="esc__map" id="mapa-pan">
@@ -427,9 +429,7 @@
             <p class="esc__note">Medidas aproximadas, calculadas a partir do projeto urbanístico. <a href="https://boca-do-mar.condominiobocadomar.workers.dev/" target="_blank" rel="noopener noreferrer">Jogue na maquete 3D</a></p>
           </aside>
         </div>
-        <div class="reel__loading" aria-hidden="true"><span></span></div>
       </div>
-      <span class="reel__anchor" id="lotes" data-anchor-end="0.42" aria-hidden="true"></span>
     </section>
 
     <!-- 8. A obra -->
