@@ -206,7 +206,8 @@ export async function initMap({ lead }) {
     while (ts[i] < q) i++;
     return lerp(xs[i - 1], xs[i], (q - ts[i - 1]) / (ts[i] - ts[i - 1] || 1));
   }
-  const waveQ = (t) => { const q = clamp((t - 0.01) / 0.36); return -(Math.cos(Math.PI * q) - 1) / 2; };
+  // a onda já sai andando (antes ela começava devagar, ainda fora da tela, sobre o mar: a descida parecia parar)
+  const waveQ = (t) => { const q = clamp(t / 0.37); return 1 - Math.pow(1 - q, 1.6); };
   function hideVeil() { if (veilOn) { veil.style.display = 'none'; veilOn = false; } veilT = -1; veilImg = null; }
 
   // borda da onda: uma faixa suave e ondulada, feita uma vez só e alta o bastante para a frente inteira
