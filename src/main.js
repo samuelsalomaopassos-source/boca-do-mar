@@ -41,6 +41,7 @@ initReveal({ reduce });
 initMap({ lead, lenis }).then((map) => {
   if (!map) return;
   tour.setMap(map);
+  if (window.__bdm) window.__bdm.map = map;
   // chegou direto nos lotes (link com #lotes): o mapa já montado
   if (location.hash === '#lotes') tour.ready.then(() => tour.goMap());
 }).catch(() => {});

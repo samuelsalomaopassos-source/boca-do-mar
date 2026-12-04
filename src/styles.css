@@ -161,7 +161,7 @@ figure { margin: 0; }
 .no-webgl .hero__fallback, .reduce .hero__fallback { opacity: 1; }
 .no-webgl .hero__canvas, .reduce .hero__canvas { display: none; }
 .capa__grade { position: absolute; left: 0; right: 0; bottom: 0; height: 60%; pointer-events: none; opacity: 0; will-change: opacity;
-  background: linear-gradient(0deg, rgba(6, 26, 31, .74) 0%, rgba(6, 26, 31, .3) 45%, rgba(6, 26, 31, 0) 100%); }
+  background: linear-gradient(0deg, rgba(6, 26, 31, .42) 0%, rgba(6, 26, 31, .14) 30%, rgba(6, 26, 31, 0) 56.7%); }
 /* nome pequeno e frase de carregamento, debaixo da rosácea (só na tela de carregamento) */
 .hero__mark { position: absolute; left: 0; right: 0; top: var(--mark-top, 62%); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
 .hero__title { margin: 0; }

@@ -350,7 +350,12 @@ export function initTour({ reduce, lenis, capa, barH }) {
     const gen = r.gen;
     r.busy = true;
     stopsOff(r);
-    if (r === A && i === 0) await capaOut();
+    if (r === A && i === 0) {
+      // o primeiro quadro do 1º trecho fica por baixo da capa, para ela se desfazer sobre a mesma imagem
+      const v0 = codec && !reduce ? await prepare(A, 'a1') : null;
+      if (v0 && gen === r.gen) { v0.pause(); v0.currentTime = 0; A.vids.forEach((x) => { x.style.opacity = x === v0 ? '1' : '0'; }); }
+      await capaOut();
+    }
     if (gen !== r.gen) return false;
     if (reduce || !codec) {
       if (next.id !== 'map') await showStill(r, next.id, 600);
@@ -749,6 +754,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
     },
     // para os testes (?film): passos sem gesto e ir direto a uma parada
     _forward: () => active && forward(active), _back: () => active && back(active),
+    _capa(c) { capaC = c; capaTween = null; },
     _show(key, step) {
       const r = R[key];
       if (active && active !== r) release(active, 0);
