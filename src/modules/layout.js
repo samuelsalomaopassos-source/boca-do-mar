@@ -41,9 +41,9 @@ export const LAYOUT = {
   },
   // a piscina: o título no céu, entre os coqueiros (os da direita passam na frente); as etiquetas no deque
   p5: {
-    d: { ink: ['labs'], kick: { x: 0.43, y: 0.118 }, title: { x: 0.43, y: 0.15, s: 0.138, text: 'A piscina<br>tem prainha' }, front: [0, 0, 1, 0.6],
+    d: { kick: { x: 0.43, y: 0.118 }, title: { x: 0.43, y: 0.15, s: 0.138, text: 'A piscina<br>tem prainha' }, front: [0, 0, 1, 0.6],
       labs: [{ at: [0.585, 0.672], to: [0.585, 0.826], align: 'r' }, { at: [0.25, 0.745], to: [0.25, 0.826] }] },
-    m: { ink: ['labs'], kick: { x: 0.5, y: 0.295 }, title: { x: 0.5, y: 0.325, s: 0.064, text: 'A piscina<br>tem prainha' }, front: [0, 0, 1, 0.6],
+    m: { kick: { x: 0.5, y: 0.295 }, title: { x: 0.5, y: 0.325, s: 0.064, text: 'A piscina<br>tem prainha' }, front: [0, 0, 1, 0.6],
       labs: [{ at: [0.72, 0.68], to: [0.72, 0.84], align: 'r' }, null] },
   },
   // do alto: o título sobre a mata
