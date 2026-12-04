@@ -44,8 +44,8 @@ export function initLoader({ rosacea, lenis, reels }) {
     if (document.readyState === 'complete') res();
     else window.addEventListener('load', res, { once: true });
   }).then(() => { got.page = 1; });
-  // as fotos da frase logo abaixo da capa (são "lazy": aqui elas já vêm, decodificadas)
-  const imgs = [...document.querySelectorAll('.frase__photos img')];
+  // as camadas da capa (céu e terra), decodificadas antes de abrir
+  const imgs = [...document.querySelectorAll('.capa__frame img')];
   let n = 0;
   const photos = Promise.all(imgs.map((el) => {
     const im = new Image();

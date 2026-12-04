@@ -47,7 +47,7 @@ export function initRosacea({ canvas, getLevel = () => 0, reduce = false, formed
 
   const geos = [];
   data.paths.forEach((p) => {
-    SVGLoader.createShapes(p).forEach((shape) => {
+    p.toShapes().forEach((shape) => {
       const g = new THREE.ExtrudeGeometry(shape, { depth: 26, bevelEnabled: true, bevelThickness: 7, bevelSize: 5, bevelSegments: 6, curveSegments: 32 });
       g.scale(1, -1, 1);
       geos.push(g);
@@ -79,9 +79,15 @@ export function initRosacea({ canvas, getLevel = () => 0, reduce = false, formed
   });
 
   // tamanho
+  // só refaz o buffer quando o tamanho muda de verdade. Escondida (a capa some quando o passeio
+  // começa) mede 0: mantém o buffer, senão a troca obriga a placa de vídeo a parar tudo e esperar
+  let bw = 0, bh = 0;
   function resize() {
     const r = canvas.getBoundingClientRect();
-    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (r.width < 2 || r.height < 2) return;
+    const w = Math.round(r.width), h = Math.round(r.height);
+    if (w === bw && h === bh) return;
+    bw = w; bh = h;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();

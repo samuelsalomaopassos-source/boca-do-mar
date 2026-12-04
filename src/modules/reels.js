@@ -4,27 +4,43 @@
 // navegadores sem WebCodecs recebem as fotos WebP (12 por segundo).
 import { VSeq, videoSupport } from './vseq.js';
 import { VP, measureViewport } from './viewport.js';
+import { CAPA_LEN } from './capa.js';
 
+// Ritmo no modelo do Ardmere: em cada parada a câmera anda e depois fica parada (cerca de 70% andando, 30% parada);
+// a fala do corretor só aparece com a câmera parada. Os trechos andando chegam e saem das paradas desacelerando
+// (ein/eout, em telas), sem mudar a velocidade no meio (as emendas entre as cenas continuam casadas).
+// Os trechos andando ficaram 15% mais curtos para o passeio não crescer demais com as paradas.
+const TRAVEL = 0.85;
+const T = (x) => Math.round(x * TRAVEL * 1000) / 1000;
 const CONFIG = {
   a: [
-    { id: 'mar', seq: 'mar', len: 1.6 },
-    { id: 't1', seq: 't1', len: 2.6 },
-    { id: 'portal', seq: 'portal', len: 1.0 },
-    { id: 'arco', seq: 'arco', len: 2.2 },
+    // a capa: o 1º quadro do mar parado, com o céu, o nome, a terra e o reflexo por cima (capa.js)
+    { id: 'capa', seq: 'mar', at: 0, len: CAPA_LEN },
+    { id: 'mar', seq: 'mar', len: T(1.6), ein: 0.35, eout: 0.35 },
+    { id: 'p1', seq: 'mar', at: 1, len: 1.0, stop: '01' },
+    { id: 't1', seq: 't1', len: T(2.6), ein: 0.35 },
+    { id: 'portal', seq: 'portal', len: T(1.0), eout: 0.3 },
+    { id: 'p2', seq: 'portal', at: 1, len: 1.0, stop: '02' },
+    { id: 'arco', seq: 'arco', len: T(2.2), ein: 0.3 },
     // a rotatória para no ponto marcado pelo Samuel (movimento leve) e dali o passeio já sobe
-    { id: 'rotatoria', seq: 'rotatoria', len: 1.1 },
+    { id: 'rotatoria', seq: 'rotatoria', len: T(1.1), eout: 0.3 },
+    { id: 'p3', seq: 'rotatoria', at: 1, len: 1.0, stop: '03' },
     // da rotatória o passeio sobe, mostra o lazer de cima (a cena real do cliente) e desce até a piscina
-    { id: 't2a', seq: 't2a', len: 1.6 },
-    { id: 'aereo', seq: 'aereo', len: 1.2 },
-    { id: 't2b', seq: 't2b', len: 1.3 },
-    { id: 'piscina', seq: 'piscina', len: 1.6 },
+    { id: 't2a', seq: 't2a', len: T(1.6), ein: 0.3 },
+    { id: 'aereo', seq: 'aereo', len: T(1.2), eout: 0.3 },
+    { id: 'p4', seq: 'aereo', at: 1, len: 1.0, stop: '04' },
+    { id: 't2b', seq: 't2b', len: T(1.3), ein: 0.3 },
+    { id: 'piscina', seq: 'piscina', len: T(1.6), eout: 0.35 },
+    { id: 'p5', seq: 'piscina', at: 1, len: 1.0, stop: '05' },
   ],
   b: [
-    { id: 'lazer', seq: 'lazer', len: 1.6 },
-    { id: 't3', seq: 't3', len: 2.2 },
-    { id: 'voo', seq: 'voo', len: 1.7, gradeOut: true },
+    { id: 'lazer', seq: 'lazer', len: T(1.6), eout: 0.3 },
+    { id: 'p6', seq: 'lazer', at: 1, len: 1.0, stop: '06' },
+    { id: 't3', seq: 't3', len: T(2.2), ein: 0.3 },
+    { id: 'voo', seq: 'voo', len: T(1.7), gradeOut: true, eout: 0.3 },
+    { id: 'p7', seq: 'voo', at: 1, len: 1.0, grade: false, stop: '07' },
     // a câmera desce até olhar reto para baixo e termina no mapa oficial (o mapa do site assume dali)
-    { id: 'mapa', seq: 'mapa', len: 1.6, grade: false },
+    { id: 'mapa', seq: 'mapa', len: T(1.6), grade: false, ein: 0.3 },
     // a planta chega numa onda vinda do mar, os lotes se desenham, a câmera gira até o norte e sobe
     { id: 'map', fx: 'map', from: 'mapa', len: 3.2 },
   ],
@@ -180,7 +196,11 @@ class Reel {
   constructor(section) {
     this.section = section;
     this.key = section.dataset.reel;
-    this.segs = CONFIG[this.key].map((s) => ({ ...s }));
+    this.segs = CONFIG[this.key].map((s) => {
+      const sg = { ...s, base: s.len };
+      sg.len = s.len + (s.ein || 0) / 2 + (s.eout || 0) / 2;
+      return sg;
+    });
     this.total = this.segs.reduce((a, s) => a + s.len, 0);
     let acc = 0;
     this.segs.forEach((s, i) => { s.i = i; s.start = acc; acc += s.len; s.end = acc; });
@@ -200,6 +220,7 @@ class Reel {
     this.amb = AMBIENT ? makeAmbient(section) : null;
     this.bar = section.querySelector('.reel__loading span');
     this.started = false;
+    this.loaded = 0;
     // a primeira cena baixada (a tela de carregamento acompanha o progresso dela)
     this.firstCbs = [];
     this.firstP = new Promise((res) => { this.firstDone = res; });
@@ -257,12 +278,13 @@ class Reel {
   load() {
     if (this.started) return;
     this.started = true;
-    const seqs = this.segs.filter((s) => s.seq).map((s) => seqFor(s.seq)).filter(Boolean);
+    const seqs = [...new Set(this.segs.filter((s) => s.seq).map((s) => seqFor(s.seq)).filter(Boolean))];
     const total = seqs.reduce((a, s) => a + s.bytes, 0) || 1;
     let got = 0;
     const tick = (b) => {
       got += b;
-      if (this.bar) this.bar.style.transform = `scaleX(${Math.min(1, got / total)})`;
+      this.loaded = Math.min(1, got / total);
+      if (this.bar) this.bar.style.transform = `scaleX(${this.loaded})`;
     };
     const fTotal = (seqs[0] && seqs[0].bytes) || 1;
     let fGot = 0;
@@ -276,11 +298,24 @@ class Reel {
     // carrega em ordem: a primeira cena antes das outras
     const all = seqs.reduce((p, s, i) => p.then(() => s.load(i ? tick : tickFirst).catch(() => fallback(s.name)).then(() => { if (!i) this.firstDone(); })), Promise.resolve());
     all.then(() => {
+      this.loaded = 1;
       if (this.bar) this.bar.style.transform = 'scaleX(1)';
       this.section.classList.add('is-loaded');
       this.lastDrawn = -1;
       this.onLoaded && this.onLoaded();
     });
+  }
+  // progresso no vídeo (0 a 1) na posição u: parado (at), linear, ou desacelerando nas pontas sem mudar a velocidade do meio
+  pos(seg, u) {
+    if (seg.at != null) return seg.at;
+    const x = clamp(u - seg.start, 0, seg.len);
+    const ei = seg.ein || 0, eo = seg.eout || 0;
+    if (!ei && !eo) return seg.len ? x / seg.len : 0;
+    let p;
+    if (ei && x < ei) p = (x * x) / (2 * ei);
+    else if (eo && x > seg.len - eo) { const y = x - (seg.len - eo); p = seg.len - eo - ei / 2 + y - (y * y) / (2 * eo); }
+    else p = x - ei / 2;
+    return clamp(p / seg.base);
   }
   progress(scrollY) {
     return clamp((scrollY - this.top) / this.vh, -1, this.total + 1);
@@ -343,7 +378,7 @@ class Reel {
   schedule(u) {
     const seg = this.seg(u);
     this.cur = seg.i;
-    const local = seg.len ? clamp((u - seg.start) / seg.len) : 0;
+    const local = seg.seq ? this.pos(seg, u) : seg.len ? clamp((u - seg.start) / seg.len) : 0;
     const want = new Set();
     const ask = (sg, at, dir, main = false) => {
       if (!sg) return;
@@ -383,7 +418,7 @@ class Reel {
     if (seg.fx === 'map') { const a = seqFor(seg.from); return !!(a && a.get(a.n - 1)); }
     const s = seqFor(seg.seq);
     if (!s) return true;
-    const f = clamp((u - seg.start) / seg.len) * (s.n - 1);
+    const f = this.pos(seg, u) * (s.n - 1);
     const i0 = Math.floor(f), i1 = Math.min(s.n - 1, i0 + 1);
     return !!(s.get(i0) && (f - i0 < 0.02 || s.get(i1)));
   }
@@ -439,7 +474,7 @@ class Reel {
   draw(u) {
     const ctx = this.ctx;
     const seg = this.seg(u);
-    const local = seg.len ? clamp((u - seg.start) / seg.len) : 0;
+    const local = seg.seq ? this.pos(seg, u) : seg.len ? clamp((u - seg.start) / seg.len) : 0;
     ctx.fillStyle = '#0A2E36';
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     if (seg.seq) {
