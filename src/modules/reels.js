@@ -7,22 +7,20 @@ import { VSeq, videoSupport } from './vseq.js';
 const CONFIG = {
   a: [
     { id: 'mar', seq: 'mar', len: 1.6 },
-    { id: 't1', seq: 't1', len: 2.027 },
+    { id: 't1', seq: 't1', len: 2.2 },
     { id: 'portal', seq: 'portal', len: 1.0 },
-    { id: 'arch', fx: 'arch', from: 'portal', to: 'rotatoria', len: 0.55 },
+    { id: 'arco', seq: 'arco', len: 2.2 },
     { id: 'rotatoria', seq: 'rotatoria', len: 1.8 },
-    { id: 't2', seq: 't2', len: 2.4 },
+    { id: 't2', seq: 't2', len: 2.2 },
     { id: 'piscina', seq: 'piscina', len: 1.6 },
   ],
   b: [
     { id: 'lazer', seq: 'lazer', len: 1.6 },
-    { id: 't3', seq: 't3', len: 2.187 },
-    { id: 'voo', seq: 'voo', len: 1.7 },
-    // quando a cena "mapa" (IA: a câmera desce até olhar reto para baixo) chegar:
-    // { id: 'voo', seq: 'voo', len: 1.7, gradeOut: true },
-    // { id: 'mapa', seq: 'mapa', len: 1.6, grade: false },
-    // { id: 'map', fx: 'map', from: 'mapa', len: 2.6 },
-    { id: 'map', fx: 'map', from: 'voo', len: 2.6 },
+    { id: 't3', seq: 't3', len: 2.2 },
+    { id: 'voo', seq: 'voo', len: 1.7, gradeOut: true },
+    // a câmera desce até olhar reto para baixo e termina no mapa oficial (o mapa do site assume dali)
+    { id: 'mapa', seq: 'mapa', len: 1.6, grade: false },
+    { id: 'map', fx: 'map', from: 'mapa', len: 2.6 },
   ],
 };
 
@@ -309,6 +307,7 @@ class Reel {
       this.drawMap(seg, local);
     }
     if (seg.fx !== 'map' && this.mapOn) { this.mapOn = false; this.onMapFx && this.onMapFx(-1); }
+    if (seg.id === 'mapa' && this.onMapPre) { this.onMapPre(local); this.mapOn = true; }
     // a faixa escura da legenda some antes da câmera olhar para baixo (o mapa assume sem diferença de tom)
     let ga = 1;
     if (seg.grade === false || (seg.fx === 'map' && seg.from === 'mapa')) ga = 0;

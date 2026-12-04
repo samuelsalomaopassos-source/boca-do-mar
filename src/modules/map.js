@@ -324,6 +324,22 @@ export async function initMap({ lead }) {
     root.style.setProperty('--ui', smooth(0.64, 0.72, t).toFixed(3));
   }
 
+  // a camada do mapa é grande: deixa o navegador desenhá-la antes da hora, invisível, enquanto a câmera desce
+  function prewarm(local) {
+    if (!W) layout();
+    if (local < 0.35 || lastT === -3) return;
+    lastT = -3; lastMode = '';
+    root.style.visibility = 'visible';
+    root.classList.add('is-top', 'is-flat');
+    root.classList.remove('is-persp', 'is-live');
+    pan.style.transition = 'none';
+    pan.style.opacity = '0.002';
+    pan.style.transform = css2d(mul(coverOf(1), S_END));
+    title.style.opacity = '0';
+    svg.style.setProperty('--p', '0');
+    ['--panel', '--ui', '--hd'].forEach((k) => root.style.setProperty(k, '0'));
+  }
+
   // ---------- quadra e lote ----------
   function resetInteraction() {
     svg.querySelectorAll('.quadra.is-hover, .quadra.is-cur').forEach((g) => g.classList.remove('is-hover', 'is-cur'));
@@ -575,6 +591,7 @@ export async function initMap({ lead }) {
   layout();
   return {
     frame,
+    prewarm,
     lots,
     select: (id) => { const l = byId.get(id); if (l) { focusQuadra(l.q); select(l); } },
   };

@@ -28,7 +28,7 @@ initReveal({ reduce });
 initMap({ lead, lenis }).then((map) => {
   if (!map) return;
   const rb = reels.reels.find((r) => r.key === 'b');
-  if (rb) { rb.onMapFx = (t, ps, mode) => map.frame(t, ps, mode); rb.lastDrawn = -1; }
+  if (rb) { rb.onMapFx = (t, ps, mode) => map.frame(t, ps, mode); rb.onMapPre = (l) => map.prewarm(l); rb.lastDrawn = -1; }
   else map.frame(1, 1);
 }).catch(() => {});
 
