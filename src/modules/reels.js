@@ -11,7 +11,8 @@ const CONFIG = {
     { id: 't1', seq: 't1', len: 2.6 },
     { id: 'portal', seq: 'portal', len: 1.0 },
     { id: 'arco', seq: 'arco', len: 2.2 },
-    { id: 'rotatoria', seq: 'rotatoria', len: 1.8 },
+    // a rotatória para no ponto marcado pelo Samuel (movimento leve) e dali o passeio já sobe
+    { id: 'rotatoria', seq: 'rotatoria', len: 1.1 },
     // da rotatória o passeio sobe, mostra o lazer de cima (a cena real do cliente) e desce até a piscina
     { id: 't2a', seq: 't2a', len: 1.6 },
     { id: 'aereo', seq: 'aereo', len: 1.2 },
@@ -113,6 +114,61 @@ function fallback(name) {
   s.load();
 }
 
+// iPhone (Safari 26 em diante): o que é fixo ou sticky não é desenhado atrás da barra flutuante do Safari nem da
+// barra de status; ali aparece o que rola normalmente. Por isso, atrás da cena presa, duas faixas comuns (que rolam)
+// seguem a tela com a cor da borda de baixo e da borda de cima do quadro atual: a cena parece ocupar a tela inteira.
+// A cor é igual em toda a altura da faixa, então se a faixa chegar um quadro atrasado ninguém percebe.
+const AMBIENT = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+function makeAmbient(section) {
+  const wrap = document.createElement('div');
+  wrap.className = 'reel__amb';
+  wrap.setAttribute('aria-hidden', 'true');
+  const band = (cls) => {
+    const c = document.createElement('canvas');
+    // poucas cores na largura: manchas largas e suaves, esticadas pelo navegador
+    c.width = 8; c.height = 1;
+    c.className = `reel__band ${cls}`;
+    wrap.appendChild(c);
+    const g = c.getContext('2d');
+    g.fillStyle = '#0A2E36'; g.fillRect(0, 0, 8, 1);
+    return { c, g, img: g.createImageData(8, 1), y: NaN };
+  };
+  const a = { wrap, b: band('reel__band--b'), t: band('reel__band--t'), col: new Float32Array(48), top: 1 };
+  section.insertBefore(wrap, section.firstChild);
+  return a;
+}
+// as cores das bordas de cada cena vêm prontas no manifesto (vpack.py: 8 cores em cima e 8 embaixo por foto de reserva)
+const edgeCache = new Map();
+function edgesOf(name) {
+  if (edgeCache.has(name)) return edgeCache.get(name);
+  const m = store.man[name];
+  let e = null;
+  if (m && m.edge && m.edge.c) {
+    const bin = atob(m.edge.c), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    e = { step: m.edge.step, k: m.edge.k, cols: m.edge.cols, u };
+  }
+  edgeCache.set(name, e);
+  return e;
+}
+function edgeAt(name, f, out) {
+  const e = edgesOf(name);
+  if (!e || e.cols !== 8) return false;
+  const per = 48, x = clamp(f / e.step, 0, e.k - 1), i0 = Math.floor(x), i1 = Math.min(e.k - 1, i0 + 1), t = x - i0;
+  for (let j = 0; j < per; j++) out[j] = e.u[i0 * per + j] * (1 - t) + e.u[i1 * per + j] * t;
+  return true;
+}
+const SHADE = [7, 30, 36];
+function paintBand(band, col, off, o) {
+  const d = band.img.data;
+  for (let i = 0; i < 8; i++) {
+    for (let c = 0; c < 3; c++) d[i * 4 + c] = col[off + i * 3 + c] * (1 - o) + SHADE[c] * o;
+    d[i * 4 + 3] = 255;
+  }
+  band.g.putImageData(band.img, 0, 0);
+}
+const barEl = typeof document !== 'undefined' ? document.getElementById('topo') : null;
+
 function sourceSize(img) {
   if (img.naturalWidth) return [img.naturalWidth, img.naturalHeight];
   if (img.displayWidth) return [img.displayWidth, img.displayHeight]; // VideoFrame
@@ -140,6 +196,7 @@ class Reel {
     });
     this.scrim = section.querySelector('.reel__scrim');
     this.scrimO = -1;
+    this.amb = AMBIENT ? makeAmbient(section) : null;
     this.bar = section.querySelector('.reel__loading span');
     this.started = false;
     this.u = 0; this.su = 0; this.lastDrawn = -1; this.dir = 1; this.cur = 0; this.vel = 0; this.t = 0;
@@ -159,6 +216,39 @@ class Reel {
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; this.lastDrawn = -1; }
     const an = this.section.querySelector('[data-anchor-end]');
     if (an) an.style.top = `${((this.total - +an.dataset.anchorEnd) * this.vh).toFixed(0)}px`;
+    this.secH = r.height;
+    if (this.amb) {
+      // a de baixo cobre da linha da tela pequena até bem abaixo da tela grande (barra aberta ou recolhida)
+      this.amb.b.c.style.height = `${VP.l - VP.s + 420}px`;
+      this.amb.t.c.style.height = '340px';
+      this.amb.b.y = this.amb.t.y = NaN;
+    }
+  }
+  // as faixas acompanham a cena presa (mesma conta do sticky: entre o topo e o fim da seção)
+  placeAmbient(scrollY) {
+    const a = this.amb;
+    const st = clamp(scrollY - this.top, 0, Math.max(0, this.secH - VP.l));
+    const yb = Math.round(st + VP.s - 220), yt = Math.round(st - 200);
+    if (yb !== a.b.y) { a.b.y = yb; a.b.c.style.transform = `translate3d(0,${yb}px,0)`; }
+    if (yt !== a.t.y) { a.t.y = yt; a.t.c.style.transform = `translate3d(0,${yt}px,0)`; }
+  }
+  // cor das bordas do quadro que está na tela, com as mesmas sombras que a cena põe por cima
+  ambient(seg, local, ga) {
+    const a = this.amb;
+    // posição em quadros do vídeo (o manifesto tem o total, também quando a cena toca pelas fotos de reserva)
+    let name = seg.seq, at = local;
+    if (!name && seg.fx === 'map') { name = seg.from; at = 1; }
+    const m = name && store.man[name];
+    const f = m ? at * (m.n - 1) : 0;
+    if (!name || !edgeAt(name, f, a.col)) return;
+    // no fim do passeio B o painel escuro da escolha ocupa a base da tela
+    const dark = seg.fx === 'map' ? smooth(0.55, 0.8, local) : 0;
+    // em cima, com a barra do site à mostra, a faixa fica da cor dela
+    a.top += ((barEl && !barEl.classList.contains('is-hidden') ? 1 : 0) - a.top) * 0.3;
+    // embaixo: a faixa escura da legenda (grade) e a sombra das falas, como na base da cena
+    const ob = 1 - (1 - 0.74 * ga) * (1 - 0.6 * Math.max(0, this.scrimO)) * (1 - dark) * 0.92;
+    paintBand(a.b, a.col, 24, Math.min(1, ob));
+    paintBand(a.t, a.col, 0, Math.min(1, Math.max(a.top, dark, 0.1)));
   }
   load() {
     if (this.started) return;
@@ -205,6 +295,7 @@ class Reel {
     this.vel += (Math.abs(su - prev) / dt - this.vel) * Math.min(1, dt * 8);
     this.schedule(su);
     if (Math.abs(su - this.lastDrawn) > 0.0004 || this.dirty) { this.dirty = false; this.draw(su); this.lastDrawn = su; }
+    if (this.amb) this.placeAmbient(scrollY);
     let scrim = 0;
     for (const c of this.caps) {
       const n = c.parts.length;
@@ -355,6 +446,7 @@ class Reel {
     if (seg.grade === false || (seg.fx === 'map' && seg.from === 'mapa')) ga = 0;
     else if (seg.gradeOut) ga = 1 - smooth(0.7, 1, local);
     if (ga > 0.001) this.grade(ga);
+    if (this.amb) this.ambient(seg, local, ga);
   }
   // fim do passeio B: o voo para devagar, o fundo escurece e o mapa (no DOM, ver map.js) toma conta
   drawMap(seg, t) {

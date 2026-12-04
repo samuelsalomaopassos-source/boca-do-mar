@@ -7,8 +7,11 @@
   <meta name="description" content="Condomínio Boca do Mar: 571 lotes à beira-mar em Alcobaça, Bahia. Faça o passeio pelo condomínio e escolha o seu lote no mapa.">
   <meta name="theme-color" content="#0A2E36">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5m42YQo3pW5lwscOHefivLu6GhkMBUyywNCittutkTs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
+  <!-- tela de carregamento: a rosácea se monta sozinha no meio da tela antes de a página abrir (some em 9 s mesmo sem JS) -->
+  <style>html{background:#0A2E36}</style>
+  <script>(function(d){var h=d.documentElement;if(location.hash||!window.matchMedia||matchMedia('(prefers-reduced-motion: reduce)').matches)return;h.classList.add('is-loading');setTimeout(function(){h.classList.remove('is-loading')},9000)})(document)</script>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preload" href="fonts/gambarino-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -117,13 +120,13 @@
         <div class="cap cap--small" data-seg="arco" data-a="0.04" data-b="0.42">
           <p class="cap__text">Passe pelo arco e siga pela Avenida Ricardolorena.</p>
         </div>
-        <div class="cap cap--right" data-seg="rotatoria" data-a="0.1" data-b="0.86">
+        <div class="cap cap--right" data-seg="rotatoria" data-a="0.04" data-b="1">
           <p class="cap__n"><span>03</span>A rosácea</p>
           <h3 class="cap__title">A rosácea virou jardim</h3>
           <p class="cap__text">Na rotatória da Avenida Ricardolorena, o canteiro repete o desenho da marca.</p>
           <ul class="cap__facts" role="list"><li>Av. Ricardolorena</li><li>3 rotatórias</li></ul>
         </div>
-        <div class="cap cap--small" data-seg="t2a" data-a="0.08" data-b="0.5">
+        <div class="cap cap--small" data-seg="t2a" data-a="0.12" data-b="0.52">
           <p class="cap__text">Suba um pouco: o lazer começa aqui do lado.</p>
         </div>
         <div class="cap" data-seg="aereo" data-a="-0.3" data-b="0.95">

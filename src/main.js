@@ -6,6 +6,7 @@ import { initPlayer } from './modules/player.js';
 import { initMap } from './modules/map.js';
 import { initLead } from './modules/lead.js';
 import { initReveal } from './modules/reveal.js';
+import { initLoader } from './modules/loader.js';
 
 const root = document.documentElement;
 root.classList.add('js');
@@ -20,7 +21,8 @@ const barH = () => barEl.getBoundingClientRect().height;
 
 const player = initPlayer({ lenis, reduce, barH });
 const lead = initLead();
-initRosacea({ canvas: document.getElementById('rosacea-canvas'), getLevel: player.getLevel, reduce });
+const rosacea = initRosacea({ canvas: document.getElementById('rosacea-canvas'), getLevel: player.getLevel, reduce });
+initLoader({ rosacea, lenis });
 const reels = initReels({ reduce });
 // gancho para gravar o passeio quadro a quadro (?film): só existe quando pedido
 if (new URLSearchParams(location.search).has('film')) { window.__bdm = { reels, lenis }; window.__bdmStats = { draws: 0, miss: 0, empty: 0 }; }

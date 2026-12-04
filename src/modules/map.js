@@ -88,6 +88,19 @@ export async function initMap({ lead }) {
   const count = root.querySelector('.esc__count');
   const panel = root.querySelector('.esc__panel');
   const head = root.querySelector('.esc__head');
+  // as variáveis da montagem vão direto em quem as usa: na raiz, cada mudança recalculava os 573 lotes do SVG
+  const zoomBox = root.querySelector('.esc__zoom');
+  const shade = document.createElement('div');
+  shade.className = 'esc__shade';
+  shade.setAttribute('aria-hidden', 'true');
+  root.insertBefore(shade, root.firstChild);
+  const VARS = { '--hd': [shade], '--panel': [panel], '--ui': [zoomBox, hint] };
+  const varLast = {};
+  function setVar(k, v) {
+    if (varLast[k] === v) return;
+    varLast[k] = v;
+    for (const el of VARS[k]) if (el) el.style.setProperty(k, v);
+  }
 
   let lots = [];
   try {
@@ -714,9 +727,9 @@ export async function initMap({ lead }) {
       title.style.transform = `translate(${(dx * (1 - tm)).toFixed(1)}px, ${(dy * (1 - tm)).toFixed(1)}px) scale(${lerp(s0, 1, tm).toFixed(4)})`;
       title.style.opacity = ta.toFixed(3);
     }
-    root.style.setProperty('--hd', tm.toFixed(3));
-    root.style.setProperty('--panel', easeInOut(clamp((t - 0.68) / 0.14)).toFixed(4));
-    root.style.setProperty('--ui', smooth(0.74, 0.82, t).toFixed(3));
+    setVar('--hd', tm.toFixed(3));
+    setVar('--panel', easeInOut(clamp((t - 0.68) / 0.14)).toFixed(4));
+    setVar('--ui', smooth(0.74, 0.82, t).toFixed(3));
   }
 
   // a camada do mapa é grande: deixa o navegador desenhá-la antes da hora, invisível, enquanto a câmera desce
@@ -732,7 +745,7 @@ export async function initMap({ lead }) {
     mapSource();
     refreshLayers();
     title.style.opacity = '0';
-    ['--panel', '--ui', '--hd'].forEach((k) => root.style.setProperty(k, '0'));
+    ['--panel', '--ui', '--hd'].forEach((k) => setVar(k, '0'));
   }
 
   // ---------- quadra e lote ----------
