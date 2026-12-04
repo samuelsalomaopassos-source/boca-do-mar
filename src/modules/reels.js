@@ -81,6 +81,7 @@ class ImgSeq {
     return null;
   }
   request() {}
+  pin() {}
   release() {}
 }
 
@@ -199,6 +200,9 @@ class Reel {
     this.amb = AMBIENT ? makeAmbient(section) : null;
     this.bar = section.querySelector('.reel__loading span');
     this.started = false;
+    // a primeira cena baixada (a tela de carregamento acompanha o progresso dela)
+    this.firstCbs = [];
+    this.firstP = new Promise((res) => { this.firstDone = res; });
     this.u = 0; this.su = 0; this.lastDrawn = -1; this.dir = 1; this.cur = 0; this.vel = 0; this.t = 0;
     // a cena fica presa por total telas pequenas de rolagem; a altura dela é a tela grande
     section.style.height = `${(this.total + 1) * 100}vh`;
@@ -260,8 +264,17 @@ class Reel {
       got += b;
       if (this.bar) this.bar.style.transform = `scaleX(${Math.min(1, got / total)})`;
     };
+    const fTotal = (seqs[0] && seqs[0].bytes) || 1;
+    let fGot = 0;
+    const tickFirst = (b) => {
+      tick(b);
+      fGot += b;
+      const f = Math.min(1, fGot / fTotal);
+      for (const cb of this.firstCbs) cb(f);
+    };
+    if (!seqs.length) this.firstDone();
     // carrega em ordem: a primeira cena antes das outras
-    const all = seqs.reduce((p, s) => p.then(() => s.load(tick).catch(() => fallback(s.name))), Promise.resolve());
+    const all = seqs.reduce((p, s, i) => p.then(() => s.load(i ? tick : tickFirst).catch(() => fallback(s.name)).then(() => { if (!i) this.firstDone(); })), Promise.resolve());
     all.then(() => {
       if (this.bar) this.bar.style.transform = 'scaleX(1)';
       this.section.classList.add('is-loaded');
@@ -338,6 +351,9 @@ class Reel {
       if (sg.fx === 'map') { ask(this.segs.find((x) => x.id === sg.from), 1, -1); return; }
       const s = seqFor(sg.seq);
       if (!s) return;
+      // a mesma cena pedida de novo neste ciclo (o fim da "mapa" para a montagem, enquanto ela ainda toca):
+      // guarda o quadro sem mexer na janela da posição atual
+      if (want.has(s)) { s.pin(Math.round(at * (s.n - 1))); return; }
       want.add(s);
       // a cena atual decodifica em duas pistas e olha mais longe quando a rolagem acelera
       const fps = main ? (this.vel * (s.n - 1)) / sg.len : 0;
@@ -439,8 +455,16 @@ class Reel {
     } else if (seg.fx === 'map') {
       this.drawMap(seg, local);
     }
-    if (seg.fx !== 'map' && this.mapOn) { this.mapOn = false; this.onMapFx && this.onMapFx(-1); }
-    if (seg.id === 'mapa' && this.onMapPre) { this.onMapPre(local); this.mapOn = true; }
+    // durante a descida (cena "mapa") a escolha fica preparada por baixo; só sai dela fora das duas cenas.
+    // (antes ela era escondida e preparada de novo a cada quadro da descida, recalculando o mapa inteiro)
+    const pre = seg.id === 'mapa';
+    if (seg.fx !== 'map' && this.mapOn && (!pre || this.mapFx)) {
+      // voltando da montagem para a descida: esconde as camadas dela uma vez (a descida prepara de novo)
+      this.mapFx = false;
+      if (!pre) this.mapOn = false;
+      this.onMapFx && this.onMapFx(-1);
+    }
+    if (pre && this.onMapPre) { this.onMapPre(local); this.mapOn = true; }
     // a faixa escura da legenda some antes da câmera olhar para baixo (o mapa assume sem diferença de tom)
     let ga = 1;
     if (seg.grade === false || (seg.fx === 'map' && seg.from === 'mapa')) ga = 0;
@@ -459,7 +483,7 @@ class Reel {
       this.ctx.fillStyle = `rgba(10,46,54,${dk.toFixed(3)})`;
       this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     }
-    this.mapOn = true;
+    this.mapOn = true; this.mapFx = true;
     // o último quadro da cena vai para o véu do mapa (a planta aparece numa onda por baixo dele)
     const src = seqFor(seg.from);
     const last = src ? src.get(src.n - 1) || src.nearest(src.n - 1) : null;
@@ -527,12 +551,20 @@ export function initReels({ reduce }) {
     // no computador o passeio B já vem logo depois do A; no celular ou com economia de dados, só quando chegar perto
     if (!light) reels.forEach((r, i) => { r.onLoaded = () => reels[i + 1] && reels[i + 1].load(); });
     reels.forEach((r) => r.segs.forEach((sg) => { const s = sg.seq && seqFor(sg.seq); if (s) s.onFrame = kick; }));
-    setTimeout(() => reels[0] && reels[0].load(), 400);
+    // com a tela de carregamento na frente, a primeira cena já começa a baixar; sem ela, depois da capa aparecer
+    setTimeout(() => reels[0] && reels[0].load(), document.documentElement.classList.contains('is-loading') ? 0 : 400);
   })();
   return {
     reels,
     measure,
     boot,
+    // progresso (0 a 1) da primeira cena do passeio; a promessa resolve quando ela está toda na memória
+    firstScene(cb) {
+      const r = reels[0];
+      if (!r) return Promise.resolve();
+      if (cb) r.firstCbs.push(cb);
+      return boot.then(() => r.firstP);
+    },
     ready: () => reels.every((r) => !r.near(window.scrollY) || r.ready()),
     update(scrollY) {
       if (!go) return;

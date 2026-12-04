@@ -7,11 +7,13 @@
   <meta name="description" content="Condomínio Boca do Mar: 571 lotes à beira-mar em Alcobaça, Bahia. Faça o passeio pelo condomínio e escolha o seu lote no mapa.">
   <meta name="theme-color" content="#0A2E36">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5m42YQo3pW5lwscOHefivLu6GhkMBUyywNCittutkTs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2Op45SffqL+boX/1J28JMzrq4a3HPQMbCmepMULHWzQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <!-- tela de carregamento: a rosácea se monta sozinha no meio da tela antes de a página abrir (some em 9 s mesmo sem JS) -->
+  <!-- tela de carregamento (no mesmo modelo do Sorriso Baiano e do Shopping Guaratiba): a rosácea nasce no mar,
+       a linha do horizonte é a barra de carregamento, e no fim o mar recua e a própria tela vira a capa.
+       Na 2ª visita da sessão ela é curta; sem JS ela some sozinha em 9 s -->
   <style>html{background:#0A2E36}</style>
-  <script>(function(d){var h=d.documentElement;if(location.hash||!window.matchMedia||matchMedia('(prefers-reduced-motion: reduce)').matches)return;h.classList.add('is-loading');setTimeout(function(){h.classList.remove('is-loading')},9000)})(document)</script>
+  <script>(function(d){var h=d.documentElement;if(location.hash||!window.matchMedia||matchMedia('(prefers-reduced-motion: reduce)').matches)return;h.classList.add('is-loading','intro');try{if(sessionStorage.getItem('bdmCapa')==='1')h.classList.add('intro-visto')}catch(e){}setTimeout(function(){h.classList.remove('is-loading')},9000)})(document)</script>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preload" href="fonts/gambarino-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -57,16 +59,25 @@
 
     <!-- 1. A capa do disco -->
     <section class="hero" id="inicio" aria-labelledby="hero-title">
-      <div class="hero__stage" aria-hidden="true">
-        <canvas class="hero__canvas" id="rosacea-canvas"></canvas>
-        <div class="hero__fallback" data-svg="rosacea"></div>
+      <div class="hero__sun">
+        <div class="hero__dawn" aria-hidden="true"></div>
+        <div class="hero__stage" aria-hidden="true">
+          <canvas class="hero__canvas" id="rosacea-canvas"></canvas>
+          <div class="hero__fallback" data-svg="rosacea"></div>
+        </div>
+        <!-- tela de carregamento: o mar, com a linha do horizonte (a barra de carregamento) e o reflexo da rosácea.
+             Em Alcobaça o sol nasce no mar: a rosácea também -->
+        <div class="hero__sea" aria-hidden="true"><span class="hero__horizon"><i class="hero__load"></i></span><i class="hero__glint"></i></div>
       </div>
       <div class="hero__body">
         <h1 class="hero__title" id="hero-title">
           <span class="hero__wordmark" data-svg="wordmark-line" role="img" aria-label="Boca do Mar"></span>
           <span class="sr-only">Boca do Mar</span>
         </h1>
-        <p class="hero__line">Lotes à beira-mar em Alcobaça, Bahia</p>
+        <div class="hero__tag">
+          <p class="hero__line">Lotes à beira-mar em Alcobaça, Bahia</p>
+          <p class="hero__status" aria-hidden="true"><span class="hero__status-txt">Esquentando a areia</span> <b class="hero__pct">0%</b></p>
+        </div>
         <div class="hero__row">
           <p class="hero__spec">571 lotes, de 176 a 1.183 m²</p>
           <button class="btn btn--sol btn--big" type="button" data-action="enter-sound">

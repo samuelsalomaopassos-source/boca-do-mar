@@ -8,7 +8,8 @@ import svgText from '../assets/svg/rosacea.svg?raw';
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 const easeOutBack = (t) => { const c1 = 1.25, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
 
-export function initRosacea({ canvas, getLevel = () => 0, reduce = false }) {
+// formed: a rosácea já começa montada (2ª visita na mesma sessão, com a tela de carregamento curta)
+export function initRosacea({ canvas, getLevel = () => 0, reduce = false, formed = false }) {
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -101,7 +102,7 @@ export function initRosacea({ canvas, getLevel = () => 0, reduce = false }) {
 
   const t0 = performance.now();
   let last = t0, spin = 0, scroll = 0;
-  const INTRO = reduce ? 0 : 2.4;
+  const INTRO = reduce || formed ? 0 : 2.4;
 
   function frame(now) {
     requestAnimationFrame(frame);
@@ -111,7 +112,7 @@ export function initRosacea({ canvas, getLevel = () => 0, reduce = false }) {
     const level = getLevel();
 
     petals.forEach((p) => {
-      const u = reduce ? 1 : Math.min(1, Math.max(0, (t - p.delay) / 1.5));
+      const u = reduce || formed ? 1 : Math.min(1, Math.max(0, (t - p.delay) / 1.5));
       const e = easeOutCubic(u);
       p.mesh.position.lerpVectors(p.from, p.to, e);
       p.mesh.rotation.set(p.rot.x * (1 - e), p.rot.y * (1 - e), p.rot.z * (1 - e));

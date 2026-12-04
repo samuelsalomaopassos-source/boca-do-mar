@@ -81,7 +81,7 @@ export class VSeq {
     this.cache = new Map(); // quadro -> ImageBitmap
     this.done = new Set(); // GOPs decodificados (todos os quadros no cache)
     this.flying = new Set(); // GOPs sendo decodificados agora
-    this.want = 0; this.dir = 1; this.fps = 0; this.lanes = 1;
+    this.want = 0; this.dir = 1; this.fps = 0; this.lanes = 1; this.pins = [];
     this.decs = []; this.failed = false; this.onError = null; this.onFrame = null;
     this.cfg = { codec: meta.codec, w: meta.w, h: meta.h, dur: this.dur, desc: this.desc };
     pool.seqs.set(name, this);
@@ -174,13 +174,24 @@ export class VSeq {
   }
   gopOf(i) { return this.gopOfFrame[Math.max(0, Math.min(this.n - 1, i | 0))]; }
   // fps: quadros por segundo que a rolagem está pedindo; lanes: 2 na cena atual, 1 nas vizinhas
+  // (um pedido novo apaga os quadros extras do ciclo anterior: quem precisar deles pede de novo com pin)
   request(i, dir = 1, fps = 0, lanes = 1) {
     this.want = Math.max(0, Math.min(this.n - 1, i | 0));
     if (dir) this.dir = dir > 0 ? 1 : -1;
     this.fps = fps; this.lanes = lanes;
+    this.pins.length = 0;
     if (this.buf && !this.failed) this.pump();
   }
-  // a janela: o GOP atual, os próximos no sentido da rolagem (mais quando ela está rápida) e um para trás
+  // guarda também o GOP de outro quadro desta cena, sem tirar a janela de onde ela está. Antes, no fim da cena
+  // "mapa", o pedido do último quadro (para a montagem do mapa) movia a janela para o fim: os quadros da posição
+  // atual eram soltos logo depois de prontos e a tela pulava entre eles e o último quadro (a "travada")
+  pin(i) {
+    const g = this.gopOf(i);
+    if (!this.pins.includes(g)) this.pins.push(g);
+    if (this.buf && !this.failed) this.pump();
+  }
+  // a janela: o GOP atual, os próximos no sentido da rolagem (mais quando ela está rápida), um para trás
+  // e, por último, os GOPs guardados com pin
   windowGops() {
     const cg = this.gopOf(this.want), d = this.dir;
     const per = this.gops.length ? this.n / this.gops.length : 12;
@@ -188,6 +199,7 @@ export class VSeq {
     const list = [cg];
     for (let k = 1; k <= ahead; k++) list.push(cg + d * k);
     list.push(cg - d);
+    for (const g of this.pins) if (!list.includes(g)) list.push(g);
     return list.filter((g) => g >= 0 && g < this.gops.length);
   }
   keepFrame(f) {

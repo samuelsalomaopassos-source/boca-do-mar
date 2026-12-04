@@ -316,17 +316,23 @@ export async function initMap({ lead }) {
     allLots.addPath(P);
     (l.comercial ? comLots : resLots).addPath(P);
   });
-  let fxHi = null;
+  // as imagens da planta para as camadas: cópias próprias (a <img> da escolha troca de tamanho com o zoom),
+  // decodificadas fora da thread principal antes de entrar num canvas (desenhar uma imagem ainda não decodificada
+  // trava a página). No computador, a de 4096 (a cena começa bem perto); no celular, a de 2048
+  let srcLo = null, srcHi = null, loOk = false, hiOk = false, extOk = false;
+  const decode = (im) => (im.decode ? im.decode() : new Promise((res, rej) => {
+    if (im.complete && im.naturalWidth) res();
+    else { im.addEventListener('load', res, { once: true }); im.addEventListener('error', rej, { once: true }); }
+  }));
+  function startSources() {
+    if (!srcLo) { srcLo = new Image(); srcLo.decoding = 'async'; srcLo.src = img.getAttribute('src'); decode(srcLo).then(() => { loOk = true; refreshLayers(); }, () => {}); }
+    if (!srcHi && !mobile && img.dataset.hi) { srcHi = new Image(); srcHi.decoding = 'async'; srcHi.src = img.dataset.hi; decode(srcHi).then(() => { hiOk = true; refreshLayers(); }, () => {}); }
+    if (extImg && !extOk) decode(extImg).then(() => { if (!extOk) { extOk = true; refreshLayers(); } }, () => {});
+  }
   function mapSource() {
-    // no computador, a imagem de 4096 (a cena começa bem perto); no celular, a de 2048
-    if (!mobile && !fxHi && img.dataset.hi) {
-      fxHi = new Image();
-      fxHi.decoding = 'async';
-      fxHi.onload = () => refreshLayers();
-      fxHi.src = img.dataset.hi;
-    }
-    if (fxHi && fxHi.complete && fxHi.naturalWidth) return fxHi;
-    return img.complete && img.naturalWidth ? img : null;
+    if (hiOk) return srcHi;
+    if (loOk) return srcLo;
+    return img.complete && img.naturalWidth ? img : null; // só para a montagem feita na hora (raro)
   }
   // a planta com a borda suave (a mesma máscara do <img>), no tamanho das camadas
   function featherMap(src, w, h) {
@@ -347,58 +353,94 @@ export async function initMap({ lead }) {
   // as camadas, em coordenadas do mapa e do mesmo tamanho: a planta limpa, a planta com os lotes "desenhados"
   // (traço de 1,4 px no começo da montagem) e com os lotes "montados" (igual ao SVG da escolha: 1 px a 60%
   // no enquadramento final); mais o fundo estendido reduzido (ele já é desfocado)
-  let layers = null, layersKey = '', buildTimer = 0;
-  const qz = (v) => Math.round(Math.log(v) / Math.log(1.12));
+  let layers = null, layersKey = '', buildTimer = 0, building = false, again = false;
+  // a espessura entra na chave em degraus de 30%: a barra do Safari abrindo e fechando não refaz as camadas
+  const qz = (v) => Math.round(Math.log(v) / Math.log(1.3));
   function layersWant() {
     if (!W) layout();
     const src = mapSource();
     if (!src) return null;
     const ME = mul(coverOf(1), S_END), sE = Math.hypot(ME[0][0], ME[1][0]);
-    return { src, sE, key: `${src.currentSrc || src.src}|${qz(1.4 / sE)}|${qz(1 / base.s)}|${mobile}` };
+    return { src, sE, bs: base.s, key: `${src === srcHi ? 'hi' : 'lo'}|${qz(1.4 / sE)}|${qz(1 / base.s)}|${mobile}` };
   }
-  function buildLayers(want) {
-    const { src, sE, key } = want;
-    const WL = mobile ? 2048 : 3072, kL = WL / MAP_W, HL = Math.round(MAP_H * kL);
-    const plain = featherMap(src, WL, HL);
-    const font = getComputedStyle(title).fontFamily || 'serif';
-    const mk = (fill, alpha, lw) => {
-      const c = document.createElement('canvas');
-      c.width = WL; c.height = HL;
-      const g = c.getContext('2d');
-      g.drawImage(plain, 0, 0);
-      g.setTransform(kL, 0, 0, kL, 0, 0);
-      g.lineJoin = 'round';
-      g.fillStyle = AREIA; g.globalAlpha = fill; g.fill(resLots);
-      g.fillStyle = NOITE; g.globalAlpha = 0.4; g.fill(comLots);
-      g.strokeStyle = AREIA; g.globalAlpha = alpha; g.lineWidth = lw; g.stroke(allLots);
-      g.globalAlpha = 1;
-      g.font = `132px ${font}`;
-      g.textAlign = 'center';
-      g.lineWidth = 14; g.lineJoin = 'round'; g.strokeStyle = 'rgba(10,46,54,.55)'; g.fillStyle = AREIA;
-      // a letra no mesmo lugar do SVG: a base calculada pela caixa do <text> (o "central" do SVG e o "middle"
-      // do canvas não caem exatamente no mesmo ponto)
-      const asc = g.measureText('A').fontBoundingBoxAscent;
-      for (const Q of qList) {
-        let x = +Q.lbl.getAttribute('x'), y = +Q.lbl.getAttribute('y');
-        let bb = null;
-        try { bb = Q.lbl.getBBox(); } catch (e) { /* sem caixa: usa o meio */ }
-        if (bb && bb.height && asc) { x = bb.x + bb.width / 2; y = bb.y + asc; g.textBaseline = 'alphabetic'; }
-        else g.textBaseline = 'middle';
-        g.strokeText(Q.q, x, y); g.fillText(Q.q, x, y);
-      }
-      return c;
-    };
-    let ext = null;
-    if (extImg && extImg.complete && extImg.naturalWidth) {
-      ext = document.createElement('canvas');
-      ext.width = 1024; ext.height = Math.round((1024 * (EX.y1 - EX.y0)) / (EX.x1 - EX.x0));
-      const ge = ext.getContext('2d');
-      ge.imageSmoothingQuality = 'high';
-      ge.drawImage(extImg, 0, 0, ext.width, ext.height);
+  function layerSize() {
+    const WL = mobile ? 2048 : 3072, kL = WL / MAP_W;
+    return { WL, kL, HL: Math.round(MAP_H * kL) };
+  }
+  // os lotes pintados por cima da planta (preenchimento)
+  function lotsLayer(plain, z, fill) {
+    const c = document.createElement('canvas');
+    c.width = z.WL; c.height = z.HL;
+    const g = c.getContext('2d');
+    g.drawImage(plain, 0, 0);
+    g.setTransform(z.kL, 0, 0, z.kL, 0, 0);
+    g.fillStyle = AREIA; g.globalAlpha = fill; g.fill(resLots);
+    g.fillStyle = NOITE; g.globalAlpha = 0.4; g.fill(comLots);
+    g.globalAlpha = 1;
+    return c;
+  }
+  // o traço dos lotes e as letras das quadras
+  function linesOn(c, z, alpha, lw, font) {
+    const g = c.getContext('2d');
+    g.setTransform(z.kL, 0, 0, z.kL, 0, 0);
+    g.lineJoin = 'round';
+    g.strokeStyle = AREIA; g.globalAlpha = alpha; g.lineWidth = lw; g.stroke(allLots);
+    g.globalAlpha = 1;
+    g.font = `132px ${font}`;
+    g.textAlign = 'center';
+    g.lineWidth = 14; g.lineJoin = 'round'; g.strokeStyle = 'rgba(10,46,54,.55)'; g.fillStyle = AREIA;
+    // a letra no mesmo lugar do SVG: a base calculada pela caixa do <text> (o "central" do SVG e o "middle"
+    // do canvas não caem exatamente no mesmo ponto)
+    const asc = g.measureText('A').fontBoundingBoxAscent;
+    for (const Q of qList) {
+      let x = +Q.lbl.getAttribute('x'), y = +Q.lbl.getAttribute('y');
+      let bb = null;
+      try { bb = Q.lbl.getBBox(); } catch (e) { /* sem caixa: usa o meio */ }
+      if (bb && bb.height && asc) { x = bb.x + bb.width / 2; y = bb.y + asc; g.textBaseline = 'alphabetic'; }
+      else g.textBaseline = 'middle';
+      g.strokeText(Q.q, x, y); g.fillText(Q.q, x, y);
     }
-    layers = { plain, drawn: mk(0.1, 0.9, 1.4 / sE), built: mk(0.05, 0.6, 1 / base.s), ext };
-    layersKey = key + (ext ? '|e' : '');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  function extLayer() {
+    if (!(extImg && extImg.complete && extImg.naturalWidth)) return null;
+    const ext = document.createElement('canvas');
+    ext.width = 1024; ext.height = Math.round((1024 * (EX.y1 - EX.y0)) / (EX.x1 - EX.x0));
+    const ge = ext.getContext('2d');
+    ge.imageSmoothingQuality = 'high';
+    ge.drawImage(extImg, 0, 0, ext.width, ext.height);
+    return ext;
+  }
+  // tudo de uma vez: só quando a montagem começa sem as camadas prontas (rolagem muito rápida logo na chegada)
+  function buildLayers(want) {
+    const z = layerSize(), font = getComputedStyle(title).fontFamily || 'serif';
+    const plain = featherMap(want.src, z.WL, z.HL);
+    const drawn = lotsLayer(plain, z, 0.1); linesOn(drawn, z, 0.9, 1.4 / want.sE, font);
+    const built = lotsLayer(plain, z, 0.05); linesOn(built, z, 0.6, 1 / want.bs, font);
+    const ext = extLayer();
+    layers = { plain, drawn, built, ext };
+    layersKey = want.key + (ext ? '|e' : '');
     return layers;
+  }
+  // o normal: em passos pequenos, um logo depois de cada quadro da tela, para nenhum passo segurar a página
+  const slot = () => new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+  async function buildLayersSliced(want) {
+    const z = layerSize();
+    await decode(want.src).catch(() => {});
+    // uma cópia já decodificada (o canvas não decodifica de novo na hora de desenhar)
+    let src = want.src;
+    try { if (window.createImageBitmap) src = await createImageBitmap(want.src); } catch (e) { src = want.src; }
+    await slot(); const plain = featherMap(src, z.WL, z.HL);
+    const font = getComputedStyle(title).fontFamily || 'serif';
+    await slot(); const drawn = lotsLayer(plain, z, 0.1);
+    await slot(); linesOn(drawn, z, 0.9, 1.4 / want.sE, font);
+    await slot(); const built = lotsLayer(plain, z, 0.05);
+    await slot(); linesOn(built, z, 0.6, 1 / want.bs, font);
+    let ext = null;
+    if (extOk) { await slot(); ext = extLayer(); }
+    // a cópia decodificada só é solta depois que os canvases já a usaram
+    if (src !== want.src && src.close) { await slot(); src.close(); }
+    return { layers: { plain, drawn, built, ext }, key: want.key + (ext ? '|e' : '') };
   }
   // devolve as camadas prontas (só faz na hora se ainda não existir nenhuma)
   function mapLayers() {
@@ -406,17 +448,24 @@ export async function initMap({ lead }) {
     const want = layersWant();
     return want ? buildLayers(want) : null;
   }
-  // refaz quando algo mudou (a imagem de 4096 chegou, o tamanho da tela mudou muito), sempre fora da montagem
+  // faz ou refaz quando algo mudou (a imagem chegou, a tela mudou muito de tamanho); para refazer, espera a
+  // montagem e a descida até o mapa passarem
   function refreshLayers() {
+    if (building) { again = true; return; }
     if (buildTimer) return;
     const run = () => {
       buildTimer = 0;
-      if (fxOn) { refreshLayers(); return; }
+      if (layers && (fxOn || lastT === -3)) { buildTimer = setTimeout(run, 1500); return; }
       const want = layersWant();
-      const extOk = extImg && extImg.complete && extImg.naturalWidth;
-      if (want && (!layers || layersKey !== want.key + (extOk ? '|e' : ''))) buildLayers(want);
+      if (!want) return;
+      if (layers && layersKey === want.key + (extOk ? '|e' : '')) return;
+      building = true;
+      buildLayersSliced(want).then((r) => { layers = r.layers; layersKey = r.key; }, () => {}).finally(() => {
+        building = false;
+        if (again) { again = false; refreshLayers(); }
+      });
     };
-    buildTimer = window.requestIdleCallback ? requestIdleCallback(run, { timeout: 2000 }) : setTimeout(run, 400);
+    buildTimer = setTimeout(run, 200);
   }
   // a tela está toda dentro da parte nítida da planta? (aí o fundo estendido nem precisa ser desenhado)
   function insidePlan(M) {
@@ -527,9 +576,17 @@ export async function initMap({ lead }) {
     if (!swLast || Math.abs(sw / swLast - 1) > 0.08) { swLast = sw; svg.style.setProperty('--sw', sw.toFixed(2)); }
   }
 
-  // prepara as camadas de lotes da montagem cedo, com a página parada (depois das fontes)
-  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1200));
-  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => idle(() => { try { makeStrips(); refreshLayers(); } catch (e) { /* tenta de novo na hora */ } }));
+  // prepara as camadas da montagem cedo, com a página parada: depois que a tela de carregamento vira a capa
+  // (ela também usa a thread principal) e das fontes
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 300));
+  let prepped = false;
+  const prep = () => {
+    if (prepped) return;
+    prepped = true;
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => idle(() => { try { startSources(); makeStrips(); refreshLayers(); } catch (e) { /* tenta de novo na hora */ } }));
+  };
+  if (document.documentElement.classList.contains('is-loading')) { window.addEventListener('bdm:capa', prep, { once: true }); setTimeout(prep, 10000); }
+  else prep();
 
   // ---------- estado ----------
   const state = { view: 'fx', q: null, lot: null, v: null };
@@ -742,8 +799,8 @@ export async function initMap({ lead }) {
     root.classList.remove('is-persp', 'is-live');
     parked = false;
     park();
-    mapSource();
-    refreshLayers();
+    startSources();
+    if (!layers) refreshLayers();
     title.style.opacity = '0';
     ['--panel', '--ui', '--hd'].forEach((k) => setVar(k, '0'));
   }
@@ -995,7 +1052,9 @@ export async function initMap({ lead }) {
     if (state.lot) lead.open({ lot: state.lot });
   });
 
-  new ResizeObserver(() => layout()).observe(root);
+  // tela que mudou muito de tamanho: refaz as camadas (com calma, fora da montagem)
+  let rzT = 0;
+  new ResizeObserver(() => { layout(); clearTimeout(rzT); rzT = setTimeout(() => { if (layers) refreshLayers(); }, 900); }).observe(root);
   layout();
   return {
     frame,
