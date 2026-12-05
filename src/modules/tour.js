@@ -50,7 +50,7 @@ function quadMatrix(w, h, q) {
 }
 
 // AVIF (as imagens das paradas ficam menores); senão WebP
-const avifOK = new Promise((res) => {
+export const avifOK = new Promise((res) => {
   const im = new Image();
   im.onload = () => res(im.width > 0); im.onerror = () => res(false);
   im.src = 'data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADybWV0YQAAAAAAAAAoaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAGxpYmF2aWYAAAAADnBpdG0AAAAAAAEAAAAeaWxvYwAAAABEAAABAAEAAAABAAABGgAAAB0AAAAoaWluZgAAAAAAAQAAABppbmZlAgAAAAABAABhdjAxQ29sb3IAAAAAamlwcnAAAABLaXBjbwAAABRpc3BlAAAAAAAAAAIAAAACAAAAEHBpeGkAAAAAAwgICAAAAAxhdjFDgQ0MAAAAABNjb2xybmNseAACAAIAAYAAAAAXaXBtYQAAAAAAAAABAAEEAQKDBAAAACVtZGF0EgAKCBgANogQEAwgMg8f8D///8WfhwB8+ErK42A=';
@@ -109,6 +109,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
   let MAN = null, codec = null;
   const variant = () => (window.innerWidth / window.innerHeight < 0.9 ? 'm' : 'd');
   let V = variant();
+  root.classList.toggle('tour-m', V === 'm');
   let map = null;   // o mapa (map.js) entra quando estiver pronto
   const listeners = new Set();
   const emit = () => listeners.forEach((f) => f());
@@ -135,6 +136,8 @@ export function initTour({ reduce, lenis, capa, barH }) {
   const A = R.a, B = R.b;
   let active = null;          // o passeio estacionado agora
   let auto = false, autoTimer = 0;
+  // uma ficha aberta por cima da parada (lugares.js) recebe os gestos no lugar do passeio
+  let hold = null;
   let introLock = root.classList.contains('is-loading');
 
   // ---------- geometria: o quadro (16:9 no computador, recorte 9:16 no celular) cobrindo a tela ----------
@@ -665,9 +668,10 @@ export function initTour({ reduce, lenis, capa, barH }) {
 
   // ---------- gestos ----------
   let wheelAcc = 0, lastWheel = 0, gestureUsed = false, touchY = null, touchUsed = false;
-  function intent(dir) {
+  function intent(dir, kind) {
     const r = active;
     if (!r || introLock) return;
+    if (hold) { hold(dir, kind); return; }
     stopAuto();
     if (r.busy) {
       // rolou de novo no mesmo sentido durante o trecho: anda mais rápido
@@ -693,7 +697,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
     lastWheel = now;
     if (gestureUsed) return;
     wheelAcc += e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-    if (Math.abs(wheelAcc) > 36) { gestureUsed = true; intent(Math.sign(wheelAcc)); wheelAcc = 0; }
+    if (Math.abs(wheelAcc) > 36) { gestureUsed = true; intent(Math.sign(wheelAcc), 'wheel'); wheelAcc = 0; }
   }, { passive: false });
   window.addEventListener('touchstart', (e) => {
     if (!active || e.touches.length > 1) { touchY = null; return; }
@@ -706,7 +710,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
     if (touchY === null) return;
     e.preventDefault();
     const dy = touchY - e.touches[0].clientY;
-    if (!touchUsed && Math.abs(dy) > 42) { touchUsed = true; intent(Math.sign(dy)); }
+    if (!touchUsed && Math.abs(dy) > 42) { touchUsed = true; intent(Math.sign(dy), 'touch'); }
   }, { passive: false });
   window.addEventListener('touchend', () => { touchY = null; }, { passive: true });
   window.addEventListener('keydown', (e) => {
@@ -714,8 +718,8 @@ export function initTour({ reduce, lenis, capa, barH }) {
     if (e.target.closest && e.target.closest('input, select, textarea, [contenteditable]')) return;
     const k = e.key;
     if (k === ' ' && e.target.closest && e.target.closest('button, a, summary')) return;
-    if (['ArrowDown', 'PageDown', ' '].includes(k)) { e.preventDefault(); intent(1); }
-    else if (['ArrowUp', 'PageUp'].includes(k)) { e.preventDefault(); intent(-1); }
+    if (['ArrowDown', 'PageDown', ' '].includes(k)) { e.preventDefault(); intent(1, 'key'); }
+    else if (['ArrowUp', 'PageUp'].includes(k)) { e.preventDefault(); intent(-1, 'key'); }
   });
 
   // ---------- entrar num passeio rolando a página ----------
@@ -745,7 +749,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
     autoTimer = setTimeout(autoStep, HOLD_AUTO * 1000);
   }
   async function autoStep() {
-    if (!auto) return;
+    if (!auto || hold) return;
     const r = active;
     if (r && !r.busy) {
       if (r.step < r.steps.length - 1) { forward(r); return; }
@@ -856,6 +860,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
   // ---------- início ----------
   function relayout() {
     const nv = variant();
+    root.classList.toggle('tour-m', nv === 'm');
     if (nv !== V) {
       V = nv;
       Object.values(R).forEach((r) => { r.vids.forEach((v) => { v.dataset.t = ''; v._ready = null; }); });
@@ -892,6 +897,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
     R, ready, tick, progress, watchScroll, onChange: (f) => listeners.add(f),
     setMap(m) { map = m; },
     goStart, goMap, leaveFor, startAuto, stopAuto, isAuto: () => auto,
+    hold(fn) { hold = fn || null; },
     isActive: () => !!active,
     // a tela de carregamento espera o primeiro trecho (byte a byte)
     firstScene(cb) {

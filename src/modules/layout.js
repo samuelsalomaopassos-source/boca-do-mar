@@ -46,7 +46,7 @@ export const LAYOUT = {
       labs: [{ at: [0.74, 0.64], to: [0.74, 0.88] }, { at: [0.53, 0.42], to: [0.53, 0.16], side: 'above' }, { at: [0.82, 0.37], to: [0.82, 0.5] }] },
     // no celular a pista longa fica fora do recorte: o título vai no alto da cena
     m: { kick: { x: 0.5, y: 0.098 }, title: { cls: 'is-air', x: 0.5, y: 0.127, s: 0.062, text: '19.475 m²<br>de lazer' },
-      labs: [null, { at: [0.585, 0.45], to: [0.585, 0.8], align: 'r' }, null] },
+      labs: [null, { at: [0.585, 0.45], to: [0.585, 0.64], align: 'r' }, null] },
   },
   // a piscina: o título no céu, entre os coqueiros (os da direita passam na frente); as etiquetas no deque
   p5: {

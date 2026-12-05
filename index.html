@@ -141,8 +141,21 @@
           <p class="stop__kick"><b>04</b><i aria-hidden="true"></i>O lazer</p>
           <h3 class="stop__title" data-anim="drive" data-text="19.475 m² de lazer">19.475 m² de lazer</h3>
           <img class="stop__front" alt="" aria-hidden="true" decoding="async">
+          <svg class="stop__areas" aria-hidden="true" focusable="false" preserveAspectRatio="none" viewBox="0 0 3840 2160"></svg>
           <svg class="stop__lines" aria-hidden="true"></svg>
-          <ul class="stop__labs" role="list"><li class="stop__lab">Piscinas e prainha<small>adulto, infantil e prainha</small></li><li class="stop__lab">Rotatória da rosácea<small>o lazer fica ao lado dela</small></li><li class="stop__lab">Quadras<small>pickleball e poliesportiva</small></li></ul>
+          <ul class="stop__labs" role="list">
+            <li class="stop__lab"><button class="stop__go" type="button" data-place="piscinas" aria-haspopup="dialog" aria-controls="lugar">Piscinas e prainha<small>adulto, infantil e prainha</small><span class="stop__cue" aria-hidden="true">Ver de perto</span></button></li>
+            <li class="stop__lab"><button class="stop__go" type="button" data-place="rosacea" aria-haspopup="dialog" aria-controls="lugar">Rotatória da rosácea<small>o lazer fica ao lado dela</small><span class="stop__cue" aria-hidden="true">Ver de perto</span></button></li>
+            <li class="stop__lab"><button class="stop__go" type="button" data-place="quadras" aria-haspopup="dialog" aria-controls="lugar">Quadras<small>pickleball e poliesportiva</small><span class="stop__cue" aria-hidden="true">Ver de perto</span></button></li>
+          </ul>
+          <div class="stop__places">
+            <p class="stop__places-h">Toque para ver de perto</p>
+            <div class="stop__chips">
+              <button class="stop__chip" type="button" data-place="piscinas" aria-haspopup="dialog" aria-controls="lugar">Piscinas e prainha</button>
+              <button class="stop__chip" type="button" data-place="quadras" aria-haspopup="dialog" aria-controls="lugar">Quadras</button>
+              <button class="stop__chip" type="button" data-place="rosacea" aria-haspopup="dialog" aria-controls="lugar">Rotatória</button>
+            </div>
+          </div>
         </article>
         <article class="stop" data-stop="p5" aria-hidden="true">
           <p class="stop__kick"><b>05</b><i aria-hidden="true"></i>A piscina</p>
@@ -155,6 +168,35 @@
         <p class="cue" data-anim="speech" data-cue="a3">Passe pelo arco e siga pela Avenida Ricardolorena.</p>
         <p class="cue" data-anim="speech" data-cue="a4">Suba um pouco: o lazer começa aqui do lado.</p>
         <p class="cue" data-anim="speech" data-cue="a5">Agora, desça até a piscina.</p>
+        <!-- ficha de um lugar do lazer (lugares.js): a janela com as imagens do cliente e a ficha ao lado -->
+        <div class="lugar" id="lugar" role="dialog" aria-modal="true" aria-labelledby="lugar-titulo" hidden>
+          <div class="lugar__dim" aria-hidden="true"></div>
+          <div class="lugar__win">
+            <div class="lugar__media">
+              <img class="lugar__img" alt="" decoding="async">
+              <img class="lugar__img" alt="" decoding="async">
+              <video class="lugar__vid" muted playsinline preload="none"></video>
+            </div>
+          </div>
+          <svg class="lugar__rim" aria-hidden="true" focusable="false"><path/></svg>
+          <figure class="lugar__map"><figcaption>Onde fica no lazer</figcaption><img alt="" decoding="async" width="520" height="293"></figure>
+          <aside class="lugar__panel" data-lenis-prevent>
+            <div class="lugar__grip" aria-hidden="true"><i></i></div>
+            <div class="lugar__top">
+              <p class="lugar__kick"><b>04</b>O lazer</p>
+              <button class="lugar__close" type="button"><span>Voltar<span class="lugar__close-long"> ao passeio</span></span><span aria-hidden="true" class="lugar__x"></span></button>
+            </div>
+            <div class="lugar__body">
+              <h3 class="lugar__title" id="lugar-titulo" tabindex="-1"></h3>
+              <p class="lugar__num"><span></span><small></small></p>
+              <p class="lugar__line"></p>
+              <dl class="lugar__dl"></dl>
+            </div>
+            <div class="lugar__thumbs" role="group" aria-label="Fotos e vídeos do lugar"></div>
+            <p class="lugar__cap" aria-live="polite"></p>
+            <nav class="lugar__nav" aria-label="Outros lugares do lazer"><button class="lugar__prev" type="button"></button><button class="lugar__next" type="button"></button></nav>
+          </aside>
+        </div>
       </div>
     </section>
 
