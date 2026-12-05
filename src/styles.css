@@ -743,6 +743,30 @@ a.contato__row:hover { color: var(--sol); }
 /* 2ª visita na mesma sessão: tudo curto */
 .intro-visto.is-sol .hero__stage { animation-duration: .9s; }
 .intro-visto.is-sol .hero__wordmark { animation-delay: .1s; animation-duration: .6s; }
+
+/* ---------- a capa no celular (quadro 9:16) ----------
+   O meio do céu do render é claro: sem cuidado o nome creme some nele. Aqui o céu ganha o tom do fim de tarde (o mesmo
+   azul e laranja do computador, que no recorte do meio não aparecem), o texto fica só na areia e no mar, compacto, e a
+   sombra de leitura não sobe até o céu (antes ela cobria a tela inteira e deixava tudo cinza). */
+.hero--m .capa__sky { isolation: isolate; }
+.hero--m .capa__sky::after { content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: var(--grade, 1);
+  background: linear-gradient(180deg, rgb(120, 140, 172) 0%, rgb(196, 170, 168) 22%, rgb(236, 190, 150) 36%, rgb(255, 236, 214) 46%, #fff 52%); }
+.hero--m .capa__word:not(.capa__word--refl) { filter: drop-shadow(0 8px 28px rgba(96, 52, 18, .42)) drop-shadow(0 1px 2px rgba(96, 52, 18, .26)); }
+.hero--m .hero__body { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 22px;
+  padding: 0 22px calc(18px + 100lvh - 100svh); }
+.hero--m .hero__body::before { height: calc(100% + 110px);
+  background: linear-gradient(0deg, rgba(6, 26, 31, .76) 0%, rgba(6, 26, 31, .55) 40%, rgba(6, 26, 31, .18) 74%, rgba(6, 26, 31, 0)); }
+.hero--m .hero__row { display: contents; }
+.hero--m .hero__line { grid-row: 1; grid-column: 1 / -1; font-size: clamp(1.75rem, 1.1rem + 2.2vw, 2.5rem); max-width: 15ch; margin: 0 auto; }
+.hero--m .hero__spec { grid-column: 1 / -1; margin: 0; font-size: clamp(.875rem, .72rem + .55vw, 1.0625rem); line-height: 1.5; text-align: center; }
+.hero--m .hero__spec:first-of-type { grid-row: 2; margin-top: 12px; }
+.hero--m .hero__spec:last-of-type { grid-row: 3; }
+.hero--m .hero__row .btn { grid-row: 4; grid-column: 1; width: auto; max-width: none; min-height: 50px; padding: 0 22px; font-size: clamp(1rem, .85rem + .4vw, 1.125rem); margin-top: 18px; }
+.hero--m .hero__mute { grid-row: 4; grid-column: 2; margin-top: 18px; }
+/* a linha dos dados e o botão entram como o resto (a .hero__row não tem caixa no celular) */
+.hero--m .hero__row > * { animation: rise .8s var(--ease-out) .2s both; }
+.intro .hero--m .hero__row > * { animation: rise .8s var(--ease-out) 1.05s both; }
+.intro.is-loading .hero--m .hero__row > * { animation: none; }
 .intro-visto .hero__horizon { animation-duration: .3s; animation-delay: 0s; }
 .intro-visto.is-loading .hero__status { animation-delay: 0s; animation-duration: .2s; }
 .intro-visto .capa__word:not(.capa__word--refl) { transition-delay: .9s; }

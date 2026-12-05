@@ -48,7 +48,13 @@ export function initCapa({ reduce, rosacea }) {
     const fl = (W - fw) / 2, ft = (H - fh) / 2;
     Object.assign(frame.style, { left: `${fl}px`, top: `${ft}px`, width: `${fw}px`, height: `${fh}px` });
     // o nome: o maior que couber na largura, com o pé preso à linha das copas
-    const ww = Math.min(S.wFrame * fw, S.wView * W);
+    let ww = Math.min(S.wFrame * fw, S.wView * W);
+    if (v === 'm') {
+      // no celular baixo e no tablet em pé o nome empilhado não pode tomar o céu inteiro: sobra lugar para o sol
+      const barH = (document.getElementById('topo') || {}).offsetHeight || 64;
+      const room = S.base * fh - (barH - (H - fh) / 2) - 0.15 * VP.s;
+      ww = Math.max(0.55 * W, Math.min(ww, room / S.ratio));
+    }
     wordH = ww * S.ratio;
     hero.style.setProperty('--word-w', `${ww}px`);
     // a rosácea na tela de carregamento: coluna centrada (rosácea, nome pequeno, frase), na tela pequena
@@ -125,6 +131,8 @@ export function initCapa({ reduce, rosacea }) {
     word.style.translate = `${wx.toFixed(1)}px ${(s * wordH * 1.15 + wy).toFixed(1)}px`;
     refl.style.translate = `${wx.toFixed(1)}px ${(-s * wordH * 0.5 - wy).toFixed(1)}px`;
     hero.style.setProperty('--refl', (0.34 * (1 - smooth(0, 0.55, c))).toFixed(3));
+    // celular: o tom de fim de tarde do céu sai enquanto o sol se põe (no fim, o céu é o do quadro do passeio)
+    hero.style.setProperty('--grade', (1 - smooth(0.3, 0.82, c)).toFixed(3));
     // o sol se põe atrás do portal
     const e = easeInOut(clamp(c / 0.8));
     sun.style.translate = `${(-ptr.x * 9 * amp).toFixed(1)}px ${(e * sunDrop - ptr.y * 4 * amp).toFixed(1)}px`;
