@@ -11,6 +11,7 @@ import { initCapa } from './modules/capa.js';
 import { initTourUI } from './modules/tourui.js';
 import { initDossie } from './modules/dossie.js';
 import { LAYOUT } from './modules/layout.js';
+import { writeOn } from './modules/write.js';
 
 const root = document.documentElement;
 root.classList.add('js');
@@ -36,7 +37,7 @@ player.bindTour(tour);
 initLoader({ rosacea, lenis, reels: tour });
 const tourUI = initTourUI({ tour });
 // gancho para os testes (?film): só existe quando pedido
-if (new URLSearchParams(location.search).has('film')) window.__bdm = { tour, lenis };
+if (new URLSearchParams(location.search).has('film')) window.__bdm = { tour, lenis, write: (el) => writeOn(el) };
 initReveal({ reduce });
 initMap({ lead, lenis }).then((map) => {
   if (!map) return;

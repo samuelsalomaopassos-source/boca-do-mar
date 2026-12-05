@@ -206,6 +206,9 @@ figure { margin: 0; }
 .reel__vid, .reel__still { display: block; object-fit: cover; opacity: 0; pointer-events: none; }
 .reel__vid { z-index: 1; }
 .reel__still { z-index: 2; }
+/* o mar em laço na parada: só a faixa de baixo do quadro (posição escrita pelo tour.js), fundida à imagem pelo alto */
+.reel__media > .reel__loop { z-index: 4; display: block; object-fit: fill; opacity: 0; pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 13%); mask-image: linear-gradient(180deg, transparent 0, #000 13%); }
 /* um pouco de sombra embaixo: a linha do passeio e as etiquetas sempre legíveis */
 .reel__shade { z-index: 4; pointer-events: none; background: linear-gradient(0deg, rgba(6, 26, 31, .42) 0%, rgba(6, 26, 31, .14) 18%, rgba(6, 26, 31, 0) 34%); }
 .reel__stage.is-back .reel__still { transition-timing-function: cubic-bezier(.4, 0, .2, 1) !important; }
@@ -221,16 +224,17 @@ figure { margin: 0; }
 .stop__title { position: absolute; margin: 0; white-space: nowrap; font-family: var(--display); font-weight: 400; color: #FFF8EC;
   line-height: .92; letter-spacing: -0.015em; z-index: 1;
   filter: drop-shadow(0 2px 14px rgba(120, 52, 18, .3)) drop-shadow(0 1px 2px rgba(60, 26, 10, .22));
-  opacity: 0; transform: translate(-50%, 22%); transition: opacity .35s ease, transform .35s ease; will-change: transform, opacity; }
-.stop__title[data-align="l"] { transform: translate(0, 22%); }
-.stop__title[data-align="r"] { transform: translate(-100%, 22%); }
-.stop.is-on .stop__title { opacity: 1; transform: translate(-50%, 0); transition: opacity .7s ease .12s, transform 1.1s cubic-bezier(.16, .8, .2, 1) .12s; }
-.stop.is-on .stop__title[data-align="l"] { transform: translate(0, 0); }
-.stop.is-on .stop__title[data-align="r"] { transform: translate(-100%, 0); }
+  opacity: 0; transform: translate(-50%, 0); transition: opacity .35s ease; }
+.stop__title[data-align="l"] { transform: none; }
+.stop__title[data-align="r"] { transform: translate(-100%, 0); }
+/* o título não sobe nem aparece de uma vez: ele é escrito (write.js) logo depois de a cena parar */
+.stop.is-on .stop__title { opacity: 1; transition: opacity .2s ease .1s; }
+/* cada palavra leva a máscara da escrita; a caixa folgada não corta as pontas das letras */
+.ww { display: inline-block; padding: .12em .16em .22em; margin: -.12em -.16em -.22em; }
 /* deitado no chão da cena: a caixa vai para os 4 pontos (matrix3d escrita pelo tour.js) */
 .stop__title.is-ground { display: flex; align-items: center; justify-content: center; transform-origin: 0 0; text-align: center;
   line-height: 1; color: rgba(255, 249, 238, .94); filter: none; text-shadow: 0 .04em .12em rgba(30, 30, 20, .35); }
-.stop.is-on .stop__title.is-ground { transition: opacity 1s ease .15s; }
+.stop.is-on .stop__title.is-ground { transition: opacity .2s ease .1s; }
 /* escrito na areia da praia: a imagem da areia com o sulco (luz, sombra e grão) já pronta, no plano do chão */
 .stop__title.is-sand { color: transparent; text-shadow: none; letter-spacing: .01em; }
 .stop__carve { display: block; width: 100%; height: 100%; pointer-events: none; }
@@ -259,9 +263,9 @@ figure { margin: 0; }
 .stop__kick i { display: inline-block; width: 18px; height: 1.5px; background: var(--sol); vertical-align: middle; margin: 0 .7em; transform: translateY(-1px); }
 .stop__lines { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; overflow: visible; }
 .stop__line { stroke: rgba(255, 248, 236, .82); stroke-width: 1; fill: none; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .2s; }
-.stop.is-on .stop__line { stroke-dashoffset: 0; transition: stroke-dashoffset .7s cubic-bezier(.3, .7, .2, 1) calc(.45s + var(--i) * .14s); }
+.stop.is-on .stop__line { stroke-dashoffset: 0; transition: stroke-dashoffset .7s cubic-bezier(.3, .7, .2, 1) calc(.95s + var(--i) * .14s); }
 .stop__dot { fill: var(--sol); stroke: #FFF8EC; stroke-width: 1.5; opacity: 0; transition: opacity .2s; }
-.stop.is-on .stop__dot { opacity: 1; transition: opacity .3s ease calc(.35s + var(--i) * .14s); }
+.stop.is-on .stop__dot { opacity: 1; transition: opacity .3s ease calc(.85s + var(--i) * .14s); }
 .stop__labs { margin: 0; padding: 0; list-style: none; }
 .stop__lab { position: absolute; z-index: 3; white-space: nowrap; font: 600 16px/1.3 var(--text); color: #FFF8EC; letter-spacing: .01em;
   text-shadow: 0 1px 2px rgba(6, 26, 31, .55), 0 0 12px rgba(6, 26, 31, .5); padding: 8px 0 0 8px; opacity: 0; transform: translateY(6px); transition: opacity .2s, transform .2s; }
@@ -273,7 +277,7 @@ figure { margin: 0; }
 .stop__lab[data-side="above"] { padding: 0 0 8px 8px; transform: translateY(calc(-100% + 6px)); }
 .stop__lab[data-align="r"] { padding-left: 0; padding-right: 8px; text-align: right; translate: -100% 0; }
 .stop__lab small { display: block; font-weight: 500; font-size: 14px; letter-spacing: 0; margin-top: 1px; color: rgba(255, 248, 236, .94); }
-.stop.is-on .stop__lab { opacity: 1; transform: translateY(0); transition: opacity .5s ease calc(.75s + var(--i) * .14s), transform .7s cubic-bezier(.16, .8, .2, 1) calc(.75s + var(--i) * .14s); }
+.stop.is-on .stop__lab { opacity: 1; transform: translateY(0); transition: opacity .5s ease calc(1.2s + var(--i) * .14s), transform .7s cubic-bezier(.16, .8, .2, 1) calc(1.2s + var(--i) * .14s); }
 .stop.is-on .stop__lab[data-side="above"] { transform: translateY(-100%); }
 /* sobre céu claro, areia ou deque: letras escuras */
 .stop__line.is-halo { stroke: rgba(6, 26, 31, .26); stroke-width: 3; }
@@ -288,9 +292,10 @@ figure { margin: 0; }
 /* falas curtas durante o trecho */
 .cue { position: absolute; left: var(--m); bottom: calc(var(--player-h) + 9svh + 100lvh - 100svh); z-index: 6; margin: 0; max-width: 18ch;
   font-family: var(--display); font-size: clamp(1.75rem, 1rem + 2vw, 3rem); line-height: 1; color: #FFF8EC;
-  text-shadow: 0 1px 2px rgba(6, 26, 31, .5), 0 2px 22px rgba(6, 26, 31, .62); opacity: 0; transform: translateY(14px);
-  transition: opacity .5s ease, transform .5s ease; pointer-events: none; }
-.cue.is-on { opacity: 1; transform: none; transition: opacity .8s ease, transform 1s cubic-bezier(.16, .8, .2, 1); }
+  text-shadow: 0 1px 2px rgba(6, 26, 31, .5), 0 2px 22px rgba(6, 26, 31, .62); opacity: 0;
+  transition: opacity .5s ease; pointer-events: none; }
+/* a fala também é escrita (write.js); o fundo escuro chega antes das letras */
+.cue.is-on { opacity: 1; transition: opacity .3s ease; }
 .cue::before { content: ''; position: absolute; z-index: -1; inset: -28px -48px -30px -36px; pointer-events: none;
   background: radial-gradient(closest-side, rgba(6, 26, 31, .5), rgba(6, 26, 31, .28) 55%, rgba(6, 26, 31, 0)); }
 /* durante o passeio a barra fica transparente por cima da cena */
@@ -604,20 +609,12 @@ a.contato__row:hover { color: var(--sol); }
 .tour__fill { background: var(--sol); }
 .tour__tick { position: absolute; bottom: 0; width: 3px; height: 9px; margin-left: -1.5px; border-radius: 2px 2px 0 0; background: rgba(252, 240, 218, .6); transition: background-color .3s; }
 .tour__tick.is-past { background: var(--sol); }
-.tour__skip { position: absolute; right: var(--m); top: calc(var(--bar-h) + 10px); display: inline-flex; align-items: center; gap: 8px; padding: 11px 16px;
-  border: 1px solid rgba(252, 240, 218, .28); border-radius: 999px; background: rgba(10, 46, 54, .52); color: var(--areia);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font: 500 .875rem/1 var(--text); cursor: pointer;
-  opacity: 0; pointer-events: none; transition: opacity .35s ease, background-color .2s, transform .25s var(--ease-out); }
-.tour__skip span { font-size: 1rem; line-height: 1; }
-.tour__skip:hover { background: rgba(10, 46, 54, .74); transform: translateY(1px); }
-/* aparece quando a barra do site se esconde (com ela à mostra, o "Escolher meu lote" dela faz o mesmo) */
-.tour.is-on .tour__skip:not(.is-off) { opacity: 1; pointer-events: auto; }
-
 /* ---------- reveal ---------- */
 .js [data-reveal] { opacity: 0; transform: translateY(26px); transition: opacity .9s var(--ease-out), transform .9s var(--ease-out); transition-delay: calc(var(--d, 0) * 1ms); }
 .js [data-reveal].is-in { opacity: 1; transform: none; }
 .js [data-reveal="stairs"] { opacity: 1; transform: none; }
-.js [data-reveal="stairs"] .frase__line { opacity: 0; transform: translateX(-36px); transition: opacity 1s var(--ease-out), transform 1s var(--ease-out); transition-delay: calc(var(--i) * 110ms); }
+.js [data-reveal="stairs"] .frase__line { opacity: 0; }
+/* ao entrar, a frase se escreve linha por linha (write.js) */
 .js [data-reveal="stairs"].is-in .frase__line { opacity: 1; transform: none; }
 .hero__body > * { animation: rise .8s var(--ease-out) both; }
 .hero__body > :nth-child(1) { animation-delay: .1s; }
@@ -770,8 +767,6 @@ a.contato__row:hover { color: var(--sol); }
   .stop__lab { font-size: 14.5px; }
   .stop__lab small { font-size: 13px; }
   .stop__kick { font-size: 12px; }
-  /* no celular o "Escolher meu lote" da barra já leva aos lotes: o atalho sai para não cobrir a cena */
-  .tour__skip { display: none; }
   .lazer__head, .ruas__head { flex-direction: column; align-items: flex-start; }
   .tile__vals { flex-wrap: wrap; justify-content: flex-start; column-gap: 12px; }
   .tile__name { font-size: 1.375rem; }

@@ -11,13 +11,15 @@ const box = (cx, cy, ax, ay) => [[cx - ax, cy - ay], [cx + ax, cy - ay], [cx + a
 export const LAYOUT = {
   // a praia: o título escrito na areia, em perspectiva; o olho também na areia, as etiquetas no céu
   p1: {
-    // a praia é o próprio render da capa (a câmera anda em 2,5D até aqui); o título é um sulco na areia (imagem pronta)
+    // a beira d'água (04/12, noite): em cima o render da capa (marca nítida), embaixo a areia molhada espelhando o céu
+    // e a espuma chegando (vídeo em laço só nessa faixa). O título foi escrito com o dedo na areia molhada (imagem
+    // pronta, no plano do chão); span = onde a escrita começa e termina na caixa (a animação de escrita corre só ali)
     d: { ink: ['labs', 'kick'], kick: { x: 0.5, y: 0.722 },
-      title: { cls: 'is-sand', img: 'sand', quad: [[0.3, 0.738], [0.7, 0.738], [0.8, 0.905], [0.2, 0.905]], w: 1000, h: 170, fs: 130 },
-      labs: [{ at: [0.79, 0.68], to: [0.79, 0.4], side: 'above', align: 'r' }, { at: [0.496, 0.505], to: [0.496, 0.3], side: 'above' }] },
+      title: { cls: 'is-sand', img: 'sand', quad: [[0.30, 0.742], [0.70, 0.742], [0.81, 0.852], [0.19, 0.852]], w: 1000, h: 215, fs: 160, span: [0.098, 0.906] },
+      labs: [{ at: [0.79, 0.585], to: [0.79, 0.4], side: 'above', align: 'r' }, { at: [0.496, 0.46], to: [0.496, 0.29], side: 'above' }] },
     m: { ink: ['labs', 'kick'], kick: { x: 0.5, y: 0.742 },
-      title: { cls: 'is-sand', img: 'sand', quad: [[0.16, 0.765], [0.84, 0.765], [0.9, 0.868], [0.1, 0.868]], w: 1000, h: 190, fs: 140 },
-      labs: [{ at: [0.84, 0.68], to: [0.84, 0.37], side: 'above', align: 'r' }, null] },
+      title: { cls: 'is-sand', img: 'sand', quad: [[0.06, 0.758], [0.94, 0.758], [1.0, 0.845], [0.0, 0.845]], w: 1000, h: 250, fs: 168, span: [0.078, 0.926] },
+      labs: [{ at: [0.88, 0.588], to: [0.88, 0.4], side: 'above', align: 'r' }, null] },
   },
   // a chegada: o título no céu, atrás do arco (o ensaio aprovado)
   p2: {

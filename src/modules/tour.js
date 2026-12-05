@@ -6,6 +6,8 @@
 // Enquanto um passeio está "estacionado" na tela, a página não rola: os gestos viram passos. No fim do passeio A
 // a página segue para a frase; o passeio B termina no mapa, que solta a rolagem.
 
+import { writeOn, writeOff } from './write.js';
+
 const BASE = 'media/tour/';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -120,12 +122,13 @@ export function initTour({ reduce, lenis, capa, barH }) {
     const media = stage.querySelector('.reel__media');
     const vids = [...media.querySelectorAll('video')];
     const stills = [...media.querySelectorAll('.reel__still')];
+    const loop = media.querySelector('.reel__loop');
     const stops = {};
     stage.querySelectorAll('.stop').forEach((s) => { stops[s.dataset.stop] = s; });
     const cues = {};
     stage.querySelectorAll('.cue').forEach((c) => { cues[c.dataset.cue] = c; });
     sec.dataset.step = '0';
-    R[key] = { key, sec, stage, media, vids, stills, stops, cues, steps: REELS[key].steps, step: 0, busy: false, gen: 0,
+    R[key] = { key, sec, stage, media, vids, stills, loop, stops, cues, steps: REELS[key].steps, step: 0, busy: false, gen: 0,
       active: false, top: 0, travelT: 0, travelDur: 0, playing: null, stillFront: 0, done: false };
   }
   const A = R.a, B = R.b;
@@ -184,6 +187,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
           const txt = t.dataset.text || t.textContent;
           t.innerHTML = `<img class="stop__carve" src="${BASE}stops/${id}-${L.title.img}-${V}.webp" alt="" decoding="async"><span class="sr-only">${txt}</span>`;
         } else if (L.title.text) t.innerHTML = L.title.text; else if (t.dataset.text) t.textContent = t.dataset.text;
+        t.dataset.wsplit = '';
         if (L.title.quad) {
           // deitado no chão: uma caixa de w x h px levada aos 4 pontos da cena (a matriz sai mais abaixo)
           const bw = L.title.w || 1000, bh = L.title.h || (L.title.arc ? 1000 : 200);
@@ -298,6 +302,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
   function showStill(r, id, ms = 320) {
     const url = stillURL(id);
     if (!url) return Promise.resolve();
+    fadeLoop(r, ms);
     return loadStill(id).then(() => {
       const [s0, s1] = r.stillFront === 0 ? [r.stills[1], r.stills[0]] : [r.stills[0], r.stills[1]];
       // s0: a que vai aparecer; s1: a que está na tela
@@ -312,14 +317,70 @@ export function initTour({ reduce, lenis, capa, barH }) {
       return new Promise((res) => setTimeout(() => { s1.style.opacity = '0'; res(); }, ms + 20));
     });
   }
-  function hideStills(r) { r.stills.forEach((s) => { s.style.transition = 'opacity 140ms ease'; s.style.opacity = '0'; }); }
+  function hideStills(r) { fadeLoop(r, 300); r.stills.forEach((s) => { s.style.transition = 'opacity 140ms ease'; s.style.opacity = '0'; }); }
+
+  // ---------- o mar se mexendo na parada: um vídeo curto em laço só na faixa de baixo do quadro ----------
+  // (a parte de cima continua sendo a imagem 4K, com a marca nítida; a faixa do vídeo se funde a ela pelo alto)
+  const loopURL = (id) => `${BASE}loops/${id}-${V}.${codec.id}.mp4`;
+  function placeLoop(r) {
+    const lv = r.loop;
+    const L = lv && lv.dataset.id && MAN && MAN.loops && MAN.loops[lv.dataset.id];
+    if (!L) return;
+    const fr = frameRect(r);
+    lv.style.left = fr.x.toFixed(1) + 'px'; lv.style.width = fr.w.toFixed(1) + 'px';
+    lv.style.top = (fr.y + L.y0 * fr.h).toFixed(1) + 'px'; lv.style.height = ((1 - L.y0) * fr.h).toFixed(1) + 'px';
+  }
+  function startLoop(r, id) {
+    const lv = r.loop;
+    const L = MAN && MAN.loops && MAN.loops[id];
+    if (!lv || !L || !codec || reduce) return;
+    const gen = r.gen;
+    lv.dataset.id = id;
+    placeLoop(r);
+    const here = () => gen === r.gen && r.steps[r.step].id === id;
+    const go = () => {
+      if (!here()) return;
+      clearTimeout(lv._t);
+      lv.currentTime = 0;
+      const p = lv.play();
+      const show = () => { if (here()) { lv.style.transition = 'opacity .5s ease'; lv.style.opacity = '1'; } };
+      if (p && p.then) p.then(() => firstFrame(lv)).then(show).catch(() => {}); else show();
+    };
+    const url = loopURL(id);
+    if (lv._url === url && lv.readyState >= 2) { go(); return; }
+    lv._url = url;
+    fetchBlob(url).then((b) => {
+      if (lv._url !== url) return;
+      lv.addEventListener('loadeddata', go, { once: true });
+      lv.src = b;
+    }).catch(() => {});
+  }
+  function fadeLoop(r, ms = 300) {
+    const lv = r.loop;
+    if (!lv || lv.style.opacity === '0' || !lv.style.opacity) return;
+    lv.style.transition = `opacity ${ms}ms ease`;
+    lv.style.opacity = '0';
+    clearTimeout(lv._t);
+    lv._t = setTimeout(() => lv.pause(), ms + 40);
+  }
 
   // ---------- as composições ----------
   function showStop(r, id, on) {
     const el = r.stops[id];
     if (!el) return;
+    const was = el.classList.contains('is-on');
     el.classList.toggle('is-on', on);
     el.setAttribute('aria-hidden', on ? 'false' : 'true');
+    const t = el.querySelector('.stop__title');
+    clearTimeout(el._wt);
+    if (on && !was) {
+      // o título entra como se fosse escrito (a escrita na areia corre no plano do chão)
+      const L = (LAYOUT[id] || {})[V];
+      writeOn(t, { delay: 160, span: L && L.title && L.title.span });
+      startLoop(r, id);
+    } else if (!on && was) {
+      el._wt = setTimeout(() => writeOff(t), 450);
+    }
   }
   function stopsOff(r) { Object.keys(r.stops).forEach((id) => showStop(r, id, false)); }
 
@@ -456,6 +517,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
     const d = r.travelDur;
     cueTimer = setTimeout(() => {
       c.classList.add('is-on');
+      writeOn(c);
       cueTimer = setTimeout(() => c.classList.remove('is-on'), Math.max(1400, d * 1000 * 0.42));
     }, d * 1000 * 0.06);
   }
@@ -727,9 +789,13 @@ export function initTour({ reduce, lenis, capa, barH }) {
     if (nv !== V) {
       V = nv;
       Object.values(R).forEach((r) => { r.vids.forEach((v) => { v.dataset.t = ''; v._ready = null; }); });
-      if (MAN) pickCodec(codecList()).then((c) => { codec = c; });
+      if (MAN) pickCodec(codecList()).then((c) => {
+        codec = c;
+        // o laço do mar troca para o recorte do novo formato
+        Object.values(R).forEach((r) => { if (r.loop && r.loop.style.opacity === '1') startLoop(r, r.loop.dataset.id); });
+      });
     }
-    Object.values(R).forEach(layoutStops);
+    Object.values(R).forEach((r) => { layoutStops(r); placeLoop(r); });
     if (active) { active.top = sectionTop(active); if (lenis && !jumping) lenis.scrollTo(active.top, { immediate: true, force: true }); }
   }
   function codecList() {
@@ -767,6 +833,8 @@ export function initTour({ reduce, lenis, capa, barH }) {
     // para os testes (?film): passos sem gesto e ir direto a uma parada
     _forward: () => active && forward(active), _back: () => active && back(active),
     _capa(c) { capaC = c; capaTween = null; },
+    // para o filme: mostrar ou tirar só a composição de uma parada (com a escrita do título e o laço do mar)
+    _stop(key, id, on) { showStop(R[key], id, on); },
     _show(key, step) {
       const r = R[key];
       if (active && active !== r) release(active, 0);
