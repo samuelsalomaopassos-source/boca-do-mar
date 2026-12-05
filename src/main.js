@@ -37,7 +37,7 @@ player.bindTour(tour);
 initLoader({ rosacea, lenis, reels: tour });
 const tourUI = initTourUI({ tour });
 // gancho para os testes (?film): só existe quando pedido
-if (new URLSearchParams(location.search).has('film')) window.__bdm = { tour, lenis, write: (el) => writeOn(el) };
+if (new URLSearchParams(location.search).has('film')) window.__bdm = { tour, lenis, write: (el, o) => writeOn(el, o) };
 initReveal({ reduce });
 initMap({ lead, lenis }).then((map) => {
   if (!map) return;

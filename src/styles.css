@@ -255,6 +255,9 @@ figure { margin: 0; }
 /* seguindo a estrada: o texto deitado na pista, com uma sombra curta (como se estivesse pousado no chão) */
 .stop__road { filter: drop-shadow(0 3px 2px rgba(6, 26, 31, .42)) drop-shadow(0 8px 26px rgba(6, 26, 31, .38)); }
 .stop__road text { fill: #FFF8EC; letter-spacing: -0.005em; }
+/* no arco: o texto acompanha a linha de fora do arco, no céu claro do fim de tarde, com a mesma sombra quente dos outros títulos */
+.stop__title.is-gate { filter: drop-shadow(0 2px 14px rgba(120, 52, 18, .32)) drop-shadow(0 1px 2px rgba(60, 26, 10, .24)); }
+.stop__gate text { fill: #FFF8EC; letter-spacing: .015em; }
 .stop__front { position: absolute; z-index: 2; display: block; max-width: none; pointer-events: none; }
 .stop__front:not([src]) { display: none; }
 .stop__kick { position: absolute; z-index: 3; margin: 0; white-space: nowrap; transform: translateX(-50%);

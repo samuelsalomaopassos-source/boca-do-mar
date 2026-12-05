@@ -180,8 +180,9 @@ export function initTour({ reduce, lenis, capa, barH }) {
           // pelos 4 pontos (com a perspectiva da cena, se o quadro tiver)
           const txt = t.dataset.text || t.textContent;
           const bw = L.title.w || 1000, bh = L.title.h || 1000;
-          t.innerHTML = `<svg class="stop__arc stop__road" viewBox="0 0 ${bw} ${bh}" aria-hidden="true"><defs><path id="road-${id}" d="${L.title.path}"/></defs>`
-            + `<text font-size="${L.title.fs || 100}" dominant-baseline="central"><textPath href="#road-${id}" startOffset="${L.title.at ?? 50}%" text-anchor="${L.title.anchor || 'middle'}">${txt}</textPath></text></svg>`
+          // (no arco: o texto corre por fora da linha dele, com a base das letras no caminho)
+          t.innerHTML = `<svg class="stop__arc ${L.title.svg || 'stop__road'}" viewBox="0 0 ${bw} ${bh}" aria-hidden="true"><defs><path id="road-${id}" d="${L.title.path}"/></defs>`
+            + `<text font-size="${L.title.fs || 100}" dominant-baseline="${L.title.baseline || 'central'}"><textPath href="#road-${id}" startOffset="${L.title.at ?? 50}%" text-anchor="${L.title.anchor || 'middle'}">${txt}</textPath></text></svg>`
             + `<span class="sr-only">${txt}</span>`;
         } else if (L.title.img) {
           // escrito na areia: a imagem da própria areia com o sulco já feito (luz, sombra e grão), no plano do chão
@@ -229,6 +230,10 @@ export function initTour({ reduce, lenis, capa, barH }) {
           if (grouped) {
             if (L.front && dk > lim) { kickOff = true; dk = 0; dt = Math.max(0, top0 - ty); frontOff = dt > lim; }
             else dt = dk;
+          } else if (hasT && !movable && L.title.top != null) {
+            // título preso à cena (o do arco): se o olho, ao descer, encostar no alto do título, ele sai
+            const tTop = P([0, L.title.top])[1];
+            if (ky + dk + k.offsetHeight > tTop - 8) { kickOff = true; dk = 0; }
           }
         }
         if (movable && !grouped && ty < top0) dt = top0 - ty;

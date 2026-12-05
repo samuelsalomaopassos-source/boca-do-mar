@@ -2,7 +2,7 @@
 // outra, mas com sentido de estar ali"). O estilo vem do data-anim do título. Tudo com a Web Animations API (o filme
 // pausa e avança document.getAnimations); com "reduzir movimento" o título aparece inteiro, sem animação.
 //  sand    "O mar na porta": escrito com o dedo na areia molhada (a imagem do sulco é revelada no plano do chão)
-//  arch    "Um arco na chegada": as letras sobem de trás do arco, do meio para as pontas, abertas como a curva dele
+//  gate    "Um arco na chegada": o título corre por fora do arco, seguindo a linha dele, e as letras saem de trás do arco
 //  sprout  "A rosácea virou jardim": as letras brotam do anel da rotatória como plantas, verdes, e ficam da cor do texto
 //  drive   "19.475 m² de lazer": o texto chega andando pela estrada e freia no lugar
 //  ripple  "A piscina tem prainha": as letras sobem da água e boiam até parar
@@ -120,11 +120,6 @@ function write(el, delay, total) {
 // ---------------------------------------------------------------- letras com movimento próprio (títulos em HTML)
 // cada estilo devolve, para uma letra p: quadros, atraso, duração, curva e o ponto de giro
 const KF = {
-  arch: (p) => ({
-    frames: [{ transform: `translateY(.9em) rotate(${((p.u - 0.5) * 18).toFixed(1)}deg)`, opacity: 0 },
-      { opacity: 1, offset: 0.3 }, { transform: 'translateY(-.04em) rotate(0deg)', offset: 0.78 },
-      { transform: 'translateY(0em) rotate(0deg)', opacity: 1 }],
-    delay: 90 + Math.abs(p.x - p.mid) / p.half * 620 + p.line * 140, dur: 1150, ease: 'cubic-bezier(.2,.75,.25,1)', origin: '50% 100%' }),
   sprout: (p, i, c) => ({
     frames: [{ transform: 'scaleY(0) skewX(-10deg)', opacity: 0, color: '#8FBF6A' },
       { transform: 'scaleY(1.14) skewX(4deg)', opacity: 1, color: '#B9D88E', offset: 0.5 },
@@ -378,7 +373,22 @@ function svgSurvey(tp, delay) {
     { duration: 1600, delay: delay + 40 + j * 70, easing: 'cubic-bezier(.45,.05,.4,1)', fill: 'both' });
   });
 }
-const SVG = { drive: svgDrive, sprout: svgSprout, survey: svgSurvey };
+// gate: as letras saem de trás do arco, uma a uma pela linha dele (da esquerda para a direita), e param por fora
+// dele. Começam do lado de dentro (a camada da frente, o próprio arco, as cobre) e andam para fora pela normal.
+function svgGate(tp, delay) {
+  const { text } = pathInfo(tp);
+  const fsz = parseFloat(text.getAttribute('font-size')) || 60;
+  const ch = svgChars(text);
+  if (!ch.length) return svgWrite(tp, delay, 0);
+  const d = fsz * 1.15;
+  return ch.map((c, j) => {
+    const a = c.r * Math.PI / 180, ux = Math.sin(a), uy = -Math.cos(a);     // o "para cima" da letra: para fora do arco
+    const at = (k) => `translate(${(c.x + ux * d * k).toFixed(2)}px, ${(c.y + uy * d * k).toFixed(2)}px) rotate(${c.r.toFixed(2)}deg)`;
+    return c.el.animate([{ transform: at(-1), opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: at(0.045), offset: 0.72 },
+      { transform: at(0), opacity: 1 }], { duration: 1050, delay: delay + 80 + j * 62, easing: 'cubic-bezier(.22,.7,.3,1)', fill: 'both' });
+  });
+}
+const SVG = { drive: svgDrive, sprout: svgSprout, survey: svgSurvey, gate: svgGate };
 
 // ---------------------------------------------------------------- escrita na areia (imagem no plano do chão)
 function carve(el, im, delay, total, span) {
