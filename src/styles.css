@@ -905,7 +905,9 @@ a.contato__row:hover { color: var(--sol); }
 .qbtn:hover { background: rgba(252, 240, 218, .22); }
 .qbtn:active { transform: scale(.94); }
 .qbtn.is-on { background: var(--sol); color: var(--noite); }
-.esc .lote { background: none; padding: 0; flex: 1; }
+/* o resumo e a ficha têm a altura do que mostram (o painel rola); só a lista da quadra encolhe e rola por dentro */
+.esc .lote { background: none; padding: 0; flex: none; }
+.esc .lote__card { height: auto; }
 .esc .lote__legend { margin: 0; }
 .esc .busca { margin: 22px 0 0; flex-wrap: wrap; }
 .esc .busca select, .esc .busca input { background: rgba(252, 240, 218, .1); color: var(--areia); }
@@ -913,7 +915,7 @@ a.contato__row:hover { color: var(--sol); }
 .esc .lote__q { font-size: 2rem; }
 .esc .lote__area { margin-top: 12px; }
 .esc .lote__dl { margin: 18px 0 22px; }
-.esc__note { font-size: .8125rem; color: #B9C9C6; line-height: 1.45; }
+.esc__note { margin-top: auto; font-size: .8125rem; color: #B9C9C6; line-height: 1.45; }
 /* caminho: mapa inteiro › quadra › lote (cada parte leva de volta) */
 .esc__crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: -6px 0 -8px; font-size: .875rem; font-weight: 500; color: #B9C9C6; }
 .crumb { background: none; border: 0; padding: 6px 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(252, 240, 218, .3); }
@@ -928,7 +930,7 @@ a.contato__row:hover { color: var(--sol); }
 .qbtn.is-on .qbtn__n { color: var(--noite); }
 .qbtn.is-none { opacity: .3; }
 /* a lista dos lotes da quadra */
-.esc .lote { min-height: 0; }
+.esc.has-list .lote { flex: 1; min-height: 220px; }       /* nunca menor que o título da quadra + umas linhas: o painel rola */
 .lote__list { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 .lote__list[hidden] { display: none; }
 .lote__qh { display: flex; flex-direction: column; gap: 6px; font-family: var(--display); font-size: 1.75rem; line-height: 1; }
@@ -987,4 +989,14 @@ a.contato__row:hover { color: var(--sol); }
 .esc.is-mobile .lote__step { height: 36px; }
 .esc-live .som { opacity: 0 !important; pointer-events: none !important; }
 .is-som .esc:not(.is-mobile) .esc__panel { bottom: 84px; }
+/* telas baixas no computador: o painel fica mais compacto para a ficha caber com o botão à vista */
+@media (max-height: 760px) {
+  .esc:not(.is-mobile) .esc__panel { gap: 16px; padding: 20px 22px; }
+  .esc:not(.is-mobile) .esc__count { font-size: 1.5rem; margin-bottom: 10px; }
+  .esc:not(.is-mobile) .qbtn { height: 30px; }
+  .esc:not(.is-mobile) .lote__q { font-size: 1.625rem; }
+  .esc:not(.is-mobile) .lote__step { height: 34px; }
+  .esc:not(.is-mobile) .lote__area { font-size: 3.25rem; margin-top: 6px; }
+  .esc:not(.is-mobile) .lote__dl { margin: 12px 0 16px; gap: 8px; }
+}
 
