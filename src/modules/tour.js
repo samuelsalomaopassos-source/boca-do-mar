@@ -122,13 +122,14 @@ export function initTour({ reduce, lenis, capa, barH }) {
     const media = stage.querySelector('.reel__media');
     const vids = [...media.querySelectorAll('video')];
     const stills = [...media.querySelectorAll('.reel__still')];
-    const loop = media.querySelector('.reel__loop');
+    const bands = [...media.querySelectorAll('.reel__loop')];
+    const shade = media.querySelector('.reel__shade');
     const stops = {};
     stage.querySelectorAll('.stop').forEach((s) => { stops[s.dataset.stop] = s; });
     const cues = {};
     stage.querySelectorAll('.cue').forEach((c) => { cues[c.dataset.cue] = c; });
     sec.dataset.step = '0';
-    R[key] = { key, sec, stage, media, vids, stills, loop, stops, cues, steps: REELS[key].steps, step: 0, busy: false, gen: 0,
+    R[key] = { key, sec, stage, media, vids, stills, bands, shade, bandId: null, bandTok: 0, viaTravel: false, stops, cues, steps: REELS[key].steps, step: 0, busy: false, gen: 0,
       active: false, top: 0, travelT: 0, travelDur: 0, playing: null, stillFront: 0, done: false };
   }
   const A = R.a, B = R.b;
@@ -188,6 +189,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
           t.innerHTML = `<img class="stop__carve" src="${BASE}stops/${id}-${L.title.img}-${V}.webp" alt="" decoding="async"><span class="sr-only">${txt}</span>`;
         } else if (L.title.text) t.innerHTML = L.title.text; else if (t.dataset.text) t.textContent = t.dataset.text;
         t.dataset.wsplit = '';
+        t.dataset.lsplit = '';
         if (L.title.quad) {
           // deitado no chão: uma caixa de w x h px levada aos 4 pontos da cena (a matriz sai mais abaixo)
           const bw = L.title.w || 1000, bh = L.title.h || (L.title.arc ? 1000 : 200);
@@ -302,7 +304,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
   function showStill(r, id, ms = 320) {
     const url = stillURL(id);
     if (!url) return Promise.resolve();
-    fadeLoop(r, ms);
+    bandOff(r, ms);
     return loadStill(id).then(() => {
       const [s0, s1] = r.stillFront === 0 ? [r.stills[1], r.stills[0]] : [r.stills[0], r.stills[1]];
       // s0: a que vai aparecer; s1: a que está na tela
@@ -317,51 +319,88 @@ export function initTour({ reduce, lenis, capa, barH }) {
       return new Promise((res) => setTimeout(() => { s1.style.opacity = '0'; res(); }, ms + 20));
     });
   }
-  function hideStills(r) { fadeLoop(r, 300); r.stills.forEach((s) => { s.style.transition = 'opacity 140ms ease'; s.style.opacity = '0'; }); }
+  function hideStills(r) { bandOff(r, 300); r.stills.forEach((s) => { s.style.transition = 'opacity 140ms ease'; s.style.opacity = '0'; }); }
 
-  // ---------- o mar se mexendo na parada: um vídeo curto em laço só na faixa de baixo do quadro ----------
-  // (a parte de cima continua sendo a imagem 4K, com a marca nítida; a faixa do vídeo se funde a ela pelo alto)
-  const loopURL = (id) => `${BASE}loops/${id}-${V}.${codec.id}.mp4`;
-  function placeLoop(r) {
-    const lv = r.loop;
-    const L = lv && lv.dataset.id && MAN && MAN.loops && MAN.loops[lv.dataset.id];
+  // ---------- o mar na parada: vídeos só na faixa de baixo do quadro, fundidos à imagem 4K pelo alto ----------
+  // Na p1 o mar escreve e apaga o nome (pedido do Samuel em 04/12, 23:53): chegando pelo trecho, uma onda sobe e,
+  // quando ela recua, "O mar na porta" vai sendo desenhado na areia molhada ("in"); depois o mar calmo em laço, com o
+  // nome ("idle"); ao seguir, a onda volta, cobre o nome e leva embora ("out"), e só então o trecho seguinte começa.
+  // O nome e a água estão dentro dos próprios vídeos; o título da página fica só para leitores de tela.
+  const bandURL = (id, kind) => `${BASE}loops/${id}${kind === 'idle' ? '' : '-' + kind}-${V}.${codec.id}.mp4`;
+  const bandBlobs = new Map();
+  function bandBlob(url) {
+    if (!bandBlobs.has(url)) bandBlobs.set(url, fetchBlob(url).catch((e) => { bandBlobs.delete(url); throw e; }));
+    return bandBlobs.get(url);
+  }
+  const bandInfo = (id) => (MAN && MAN.loops && MAN.loops[id]) || null;
+  const bandOn = (r) => r.bands.some((b) => b.style.opacity === '1');
+  function placeBand(r) {
+    const L = r.bandId && bandInfo(r.bandId);
     if (!L) return;
     const fr = frameRect(r);
-    lv.style.left = fr.x.toFixed(1) + 'px'; lv.style.width = fr.w.toFixed(1) + 'px';
-    lv.style.top = (fr.y + L.y0 * fr.h).toFixed(1) + 'px'; lv.style.height = ((1 - L.y0) * fr.h).toFixed(1) + 'px';
+    const feather = (100 * (L.fe || 0.02) / (1 - L.y0)).toFixed(2);
+    r.bands.forEach((lv) => {
+      lv.style.left = fr.x.toFixed(1) + 'px'; lv.style.width = fr.w.toFixed(1) + 'px';
+      lv.style.top = (fr.y + L.y0 * fr.h).toFixed(1) + 'px'; lv.style.height = ((1 - L.y0) * fr.h).toFixed(1) + 'px';
+      lv.style.webkitMaskImage = lv.style.maskImage = `linear-gradient(180deg, transparent 0, #000 ${feather}%)`;
+    });
   }
-  function startLoop(r, id) {
-    const lv = r.loop;
-    const L = MAN && MAN.loops && MAN.loops[id];
-    if (!lv || !L || !codec || reduce) return;
+  // baixa já os vídeos da faixa de uma parada (o da chegada primeiro)
+  function bandPrefetch(id) {
+    const L = bandInfo(id);
+    if (!L || !codec || reduce) return;
+    ['in', 'idle', 'out'].forEach((k) => { if (k === 'idle' || L[k]) bandBlob(bandURL(id, k)).catch(() => {}); });
+  }
+  // toca um dos vídeos da faixa por cima do outro (cruzamento curto). 'in' emenda no 'idle' quando acaba;
+  // a promessa de 'in' e 'out' termina quando o vídeo termina. Resolve 'fail' se não deu para tocar.
+  function bandPlay(r, id, kind) {
+    const L = bandInfo(id);
+    if (!L || !codec || reduce || r.bands.length < 2 || (kind !== 'idle' && !L[kind])) return Promise.resolve('fail');
     const gen = r.gen;
-    lv.dataset.id = id;
-    placeLoop(r);
-    const here = () => gen === r.gen && r.steps[r.step].id === id;
-    const go = () => {
-      if (!here()) return;
-      clearTimeout(lv._t);
-      lv.currentTime = 0;
-      const p = lv.play();
-      const show = () => { if (here()) { lv.style.transition = 'opacity .5s ease'; lv.style.opacity = '1'; } };
-      if (p && p.then) p.then(() => firstFrame(lv)).then(show).catch(() => {}); else show();
-    };
-    const url = loopURL(id);
-    if (lv._url === url && lv.readyState >= 2) { go(); return; }
-    lv._url = url;
-    fetchBlob(url).then((b) => {
-      if (lv._url !== url) return;
-      lv.addEventListener('loadeddata', go, { once: true });
-      lv.src = b;
-    }).catch(() => {});
+    const tok = ++r.bandTok;
+    r.bandId = id;
+    placeBand(r);
+    const live = () => tok === r.bandTok && gen === r.gen;
+    const cur = r.bands.find((x) => x.style.opacity === '1') || null;
+    const nxt = r.bands.find((x) => x !== cur);
+    return bandBlob(bandURL(id, kind)).then((blob) => new Promise((res) => {
+      if (!live()) { res(false); return; }
+      const start = () => {
+        if (!live()) { res(false); return; }
+        nxt.loop = kind === 'idle';
+        try { nxt.currentTime = 0; } catch (e) { /* segue */ }
+        Promise.resolve(nxt.play()).then(() => firstFrame(nxt)).then(() => {
+          if (!live()) { nxt.pause(); res(false); return; }
+          r.media.insertBefore(nxt, r.shade);
+          clearTimeout(nxt._t);
+          nxt.style.transition = `opacity ${cur ? 220 : 320}ms ease`;
+          nxt.style.opacity = '1';
+          if (cur) { clearTimeout(cur._t); cur._t = setTimeout(() => { cur.style.transition = 'none'; cur.style.opacity = '0'; cur.pause(); }, 260); }
+          if (kind === 'idle') { res(true); return; }
+          let guard = 0;
+          const done = () => {
+            nxt.removeEventListener('ended', done); clearTimeout(guard);
+            if (!live()) { res(false); return; }
+            if (kind === 'in') bandPlay(r, id, 'idle');
+            res(true);
+          };
+          nxt.addEventListener('ended', done);
+          guard = setTimeout(done, ((nxt.duration || (L[kind] && L[kind].dur) || 5) + 1.5) * 1000);
+        }).catch(() => res(live() ? 'fail' : false));
+      };
+      if (nxt.dataset.src === blob && nxt.readyState >= 2) start();
+      else { nxt.dataset.src = blob; nxt.addEventListener('loadeddata', start, { once: true }); nxt.src = blob; }
+    })).catch(() => 'fail');
   }
-  function fadeLoop(r, ms = 300) {
-    const lv = r.loop;
-    if (!lv || lv.style.opacity === '0' || !lv.style.opacity) return;
-    lv.style.transition = `opacity ${ms}ms ease`;
-    lv.style.opacity = '0';
-    clearTimeout(lv._t);
-    lv._t = setTimeout(() => lv.pause(), ms + 40);
+  function bandOff(r, ms = 300) {
+    r.bandTok++;
+    r.bands.forEach((b) => {
+      if (b.style.opacity !== '1') return;
+      b.style.transition = `opacity ${ms}ms ease`;
+      b.style.opacity = '0';
+      clearTimeout(b._t);
+      b._t = setTimeout(() => b.pause(), ms + 40);
+    });
   }
 
   // ---------- as composições ----------
@@ -374,10 +413,25 @@ export function initTour({ reduce, lenis, capa, barH }) {
     const t = el.querySelector('.stop__title');
     clearTimeout(el._wt);
     if (on && !was) {
-      // o título entra como se fosse escrito (a escrita na areia corre no plano do chão)
+      // o título entra como se fosse escrito (a escrita na areia corre no plano do chão). Onde o mar escreve o nome
+      // (vídeos da faixa), o título da página só fica para leitores de tela; se o vídeo não tocar, ele aparece.
       const L = (LAYOUT[id] || {})[V];
-      writeOn(t, { delay: 160, span: L && L.title && L.title.span });
-      startLoop(r, id);
+      const writeTitle = () => writeOn(t, { delay: 160, span: L && L.title && L.title.span });
+      const B = bandInfo(id);
+      if (B && codec && !reduce) {
+        // B.named: o nome está no vídeo (o mar escreve); sem isso, o vídeo é só o mar e o título entra por cima
+        const named = !!B.named;
+        el.classList.toggle('has-band', named);
+        const via = r.viaTravel;
+        r.viaTravel = false;
+        bandPlay(r, id, via && B.in ? 'in' : 'idle').then((ok) => {
+          if (named && ok === 'fail' && el.classList.contains('is-on')) { el.classList.remove('has-band'); writeTitle(); }
+        });
+        if (!named) writeTitle();
+      } else {
+        el.classList.remove('has-band');
+        writeTitle();
+      }
     } else if (!on && was) {
       el._wt = setTimeout(() => writeOff(t), 450);
     }
@@ -433,7 +487,16 @@ export function initTour({ reduce, lenis, capa, barH }) {
     if (reduce || !codec) {
       if (next.id !== 'map') await showStill(r, next.id, 600);
     } else {
+      // saindo de uma parada onde o mar escreveu o nome: a onda volta, cobre o nome e só então a câmera anda
+      const cur = r.steps[i].id;
+      const B = bandInfo(cur);
+      if (B && B.out && bandOn(r) && r.bandId === cur) {
+        prepare(r, next.travel);
+        await bandPlay(r, cur, 'out');
+        if (gen !== r.gen) return false;
+      }
       await travel(r, next, gen);
+      r.viaTravel = true;
     }
     // um salto no meio do caminho (âncora, botão) já pôs o passeio em outro lugar
     if (gen !== r.gen) return false;
@@ -449,6 +512,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
     r.busy = true;
     const prev = r.steps[i - 1];
     stopsOff(r);
+    bandOff(r, 400);
     if (r.steps[i].id === 'map' && map) { mapRun = null; map.frame(-1); r.stage.classList.remove('is-map'); r.done = false; }
     stopCue(r);
     if (r === A && i === 1) {
@@ -470,7 +534,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
     if (s.id === 'map') { if (reduce) mapToEnd(r); else startMap(r); return; }
     if (s.id !== 'capa') showStop(r, s.id, true);
     const nx = r.steps[r.step + 1];
-    if (nx) { prepare(r, nx.travel); loadStill(nx.id === 'map' ? 'p7' : nx.id); }
+    if (nx) { prepare(r, nx.travel); loadStill(nx.id === 'map' ? 'p7' : nx.id); bandPrefetch(nx.id); }
     if (auto) scheduleAuto();
   }
   async function travel(r, next, gen = r.gen) {
@@ -517,7 +581,8 @@ export function initTour({ reduce, lenis, capa, barH }) {
     const d = r.travelDur;
     cueTimer = setTimeout(() => {
       c.classList.add('is-on');
-      writeOn(c);
+      // a fala entra no ritmo de quem fala e termina com folga antes de sumir
+      writeOn(c, { total: Math.min(1400, Math.max(700, d * 1000 * 0.42 * 0.55)) });
       cueTimer = setTimeout(() => c.classList.remove('is-on'), Math.max(1400, d * 1000 * 0.42));
     }, d * 1000 * 0.06);
   }
@@ -716,7 +781,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
     r.gen++;
     if (mapRun && mapRun.r === r) mapRun = null;
     if (r.steps[i].id !== 'map' && r.stage.classList.contains('is-map')) { if (map) map.frame(-1); r.stage.classList.remove('is-map'); r.done = false; }
-    stopsOff(r); stopCue(r);
+    stopsOff(r); stopCue(r); bandOff(r, 0);
     r.vids.forEach((v) => { v.pause(); v.style.opacity = '0'; });
     r.playing = null; r.busy = false;
     setStep(r, i);
@@ -792,10 +857,10 @@ export function initTour({ reduce, lenis, capa, barH }) {
       if (MAN) pickCodec(codecList()).then((c) => {
         codec = c;
         // o laço do mar troca para o recorte do novo formato
-        Object.values(R).forEach((r) => { if (r.loop && r.loop.style.opacity === '1') startLoop(r, r.loop.dataset.id); });
+        Object.values(R).forEach((r) => { if (bandOn(r) && r.bandId) bandPlay(r, r.bandId, 'idle'); });
       });
     }
-    Object.values(R).forEach((r) => { layoutStops(r); placeLoop(r); });
+    Object.values(R).forEach((r) => { layoutStops(r); placeBand(r); });
     if (active) { active.top = sectionTop(active); if (lenis && !jumping) lenis.scrollTo(active.top, { immediate: true, force: true }); }
   }
   function codecList() {
@@ -827,7 +892,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
     firstScene(cb) {
       return ready.then(() => {
         if (!codec) return null;
-        return fetchBlob(travelURL('a1'), cb).then(() => prepare(A, 'a1'));
+        return fetchBlob(travelURL('a1'), cb).then(() => { bandPrefetch('p1'); return prepare(A, 'a1'); });
       });
     },
     // para os testes (?film): passos sem gesto e ir direto a uma parada

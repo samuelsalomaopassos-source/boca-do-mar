@@ -207,8 +207,10 @@ figure { margin: 0; }
 .reel__vid { z-index: 1; }
 .reel__still { z-index: 2; }
 /* o mar em laço na parada: só a faixa de baixo do quadro (posição escrita pelo tour.js), fundida à imagem pelo alto */
-.reel__media > .reel__loop { z-index: 4; display: block; object-fit: fill; opacity: 0; pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 13%); mask-image: linear-gradient(180deg, transparent 0, #000 13%); }
+.reel__media > .reel__loop { z-index: 4; display: block; object-fit: fill; opacity: 0; pointer-events: none; }
+/* onde o mar escreve o nome (vídeos da faixa), o título da página fica só para leitores de tela */
+/* onde o vídeo da faixa traz o nome escrito pelo mar, o título da página fica só para leitores de tela */
+.stop.has-band .stop__title { opacity: 0 !important; }
 /* um pouco de sombra embaixo: a linha do passeio e as etiquetas sempre legíveis */
 .reel__shade { z-index: 4; pointer-events: none; background: linear-gradient(0deg, rgba(6, 26, 31, .42) 0%, rgba(6, 26, 31, .14) 18%, rgba(6, 26, 31, 0) 34%); }
 .reel__stage.is-back .reel__still { transition-timing-function: cubic-bezier(.4, 0, .2, 1) !important; }
@@ -231,6 +233,13 @@ figure { margin: 0; }
 .stop.is-on .stop__title { opacity: 1; transition: opacity .2s ease .1s; }
 /* cada palavra leva a máscara da escrita; a caixa folgada não corta as pontas das letras */
 .ww { display: inline-block; padding: .12em .16em .22em; margin: -.12em -.16em -.22em; }
+/* letras com movimento próprio (write.js): cada uma é uma caixa; na obra a caixa é folgada para o recorte das fiadas */
+.wl { display: inline-block; }
+.is-build .wl { padding: .14em .03em .26em; margin: -.14em -.03em -.26em; }
+/* "As ruas": a faixa tracejada da rua, pintada embaixo do título */
+.is-street { position: relative; }
+.wroad { position: absolute; height: .07em; margin-top: .02em; border-radius: .04em; pointer-events: none;
+  background: repeating-linear-gradient(90deg, var(--sol) 0 .46em, transparent .46em .8em); }
 /* deitado no chão da cena: a caixa vai para os 4 pontos (matrix3d escrita pelo tour.js) */
 .stop__title.is-ground { display: flex; align-items: center; justify-content: center; transform-origin: 0 0; text-align: center;
   line-height: 1; color: rgba(255, 249, 238, .94); filter: none; text-shadow: 0 .04em .12em rgba(30, 30, 20, .35); }

@@ -1,6 +1,6 @@
 // Entradas: título, texto e imagem de cada seção sobem com 70 ms de diferença.
-// Os títulos grandes entram como se fossem escritos (write.js), e a frase "Onde o mar beija a cidade / e a vida
-// vira canção" se escreve linha por linha.
+// Os títulos grandes entram cada um do seu jeito (write.js, data-anim): o lazer quica, a obra sobe em fiadas, as ruas
+// ganham a faixa, e a frase "Onde o mar beija a cidade / e a vida vira canção" entra no compasso, linha por linha.
 import { writeOn } from './write.js';
 
 const TITLES = '.h-head, .frase__h';
@@ -9,9 +9,9 @@ function write(el) {
   const hs = el.matches(TITLES) ? [el] : [...el.querySelectorAll(TITLES)];
   let d = 120;
   hs.forEach((h) => {
-    writeOn(h, { delay: d });
-    // a segunda linha da frase começa quando a primeira está quase no fim
-    d += Math.min(2300, Math.max(900, h.textContent.trim().length * 55)) * 0.92 + 120;
+    // cada título entra do seu jeito (data-anim); a segunda linha da frase começa quando a primeira está quase no fim
+    const end = writeOn(h, { delay: d });
+    d = Math.max(d + 400, end - 180);
   });
 }
 
