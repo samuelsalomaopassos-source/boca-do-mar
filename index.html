@@ -385,6 +385,13 @@
           </div>
           <p class="esc__tip" id="mapa-tip" aria-hidden="true"></p>
           <aside class="esc__panel" aria-label="Escolha do lote">
+            <nav class="esc__crumbs" aria-label="Onde você está no mapa">
+              <button type="button" class="crumb" data-crumb="mapa">Mapa inteiro</button>
+              <span class="crumb__sep" aria-hidden="true" hidden>›</span>
+              <button type="button" class="crumb" data-crumb="quadra" hidden></button>
+              <span class="crumb__sep" aria-hidden="true" hidden>›</span>
+              <span class="crumb is-here" data-crumb="lote" aria-current="location" hidden></span>
+            </nav>
             <div class="esc__block">
               <p class="esc__count" aria-live="polite"></p>
               <div class="esc__chips" role="group" aria-label="Filtrar lotes">
@@ -414,8 +421,16 @@
                   <button class="btn btn--sol" type="submit">Ver lote</button>
                 </form>
               </div>
+              <div class="lote__list" id="lote-list" hidden>
+                <p class="lote__qh"><span id="lote-qh"></span><small id="lote-qs"></small></p>
+                <ol class="lote__rows" id="lote-rows" aria-label="Lotes da quadra"></ol>
+              </div>
               <div class="lote__card" id="lote-card" hidden>
-                <p class="lote__q" id="lote-q"></p>
+                <div class="lote__nav">
+                  <button type="button" class="lote__step" data-step="-1" aria-label="Lote anterior">‹</button>
+                  <p class="lote__q" id="lote-q"></p>
+                  <button type="button" class="lote__step" data-step="1" aria-label="Próximo lote">›</button>
+                </div>
                 <p class="lote__area"><span id="lote-area"></span><small> m²</small></p>
                 <dl class="lote__dl">
                   <div><dt>Medidas</dt><dd id="lote-med"></dd></div>
@@ -423,7 +438,7 @@
                   <div><dt>Na quadra</dt><dd id="lote-onde"></dd></div>
                 </dl>
                 <button type="button" class="btn btn--sol btn--wide" data-action="quero">Quero este lote</button>
-                <button type="button" class="lote__close" data-action="fechar">Ver outro lote</button>
+                <button type="button" class="lote__close" data-action="fechar">Ver os lotes da quadra</button>
               </div>
             </div>
             <p class="esc__note">Medidas aproximadas, calculadas a partir do projeto urbanístico. <a href="https://boca-do-mar.condominiobocadomar.workers.dev/" target="_blank" rel="noopener noreferrer">Jogue na maquete 3D</a></p>

@@ -88,6 +88,13 @@ export async function initMap({ lead }) {
   const count = root.querySelector('.esc__count');
   const panel = root.querySelector('.esc__panel');
   const head = root.querySelector('.esc__head');
+  // navegação: caminho (mapa › quadra › lote), lista dos lotes da quadra e setas na ficha
+  const listBox = document.getElementById('lote-list');
+  const rowsEl = document.getElementById('lote-rows');
+  const crumbs = root.querySelector('.esc__crumbs');
+  const crumbQ = crumbs.querySelector('[data-crumb="quadra"]');
+  const crumbL = crumbs.querySelector('[data-crumb="lote"]');
+  const seps = [...crumbs.querySelectorAll('.crumb__sep')];
   // as variáveis da montagem vão direto em quem as usa: na raiz, cada mudança recalculava os 573 lotes do SVG
   const zoomBox = root.querySelector('.esc__zoom');
   const shade = document.createElement('div');
@@ -170,6 +177,7 @@ export async function initMap({ lead }) {
   Object.keys(quadras).sort().forEach((q) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'qbtn'; b.textContent = q; b.dataset.q = q;
+    const bn = document.createElement('span'); bn.className = 'qbtn__n'; bn.setAttribute('aria-hidden', 'true'); b.appendChild(bn);
     b.setAttribute('aria-label', `Quadra ${q}, ${quadras[q].n} lotes`);
     b.addEventListener('click', () => focusQuadra(q));
     qWrap.appendChild(b);
@@ -611,13 +619,16 @@ export async function initMap({ lead }) {
       const sheet = panel.offsetHeight, vis = H - Math.min(VP.tb, H * 0.25);
       cov = { x0: 0, y0: 0, x1: W, y1: vis - sheet + 8 };
       free = { x0: 8, y0: hb + 8, x1: W - 8, y1: vis - sheet - 4 };
+      // os botões + e − ficam logo acima da folha (ela cresce com a lista e com a ficha)
+      if (zoomBox) zoomBox.style.bottom = `${Math.round(H - (vis - sheet) + 12)}px`;
     } else {
       // posição de repouso do painel (offsetLeft ignora o translate da entrada)
       cov = { x0: 0, y0: 0, x1: W, y1: H };
       free = { x0: 16, y0: hb + 4, x1: Math.max(W * 0.5, panel.offsetLeft - 16), y1: H - 16 };
+      if (zoomBox) zoomBox.style.bottom = '';
     }
     base = baseView();
-    hint.textContent = state.view === 'quadra' ? (touch ? 'Toque num lote para ver a ficha.' : 'Clique num lote para ver a ficha.')
+    hint.textContent = state.view === 'quadra' ? (touch ? 'Toque num lote, no mapa ou na lista.' : 'Clique num lote, no mapa ou na lista.')
       : (touch ? 'Toque numa quadra. Use dois dedos para aproximar.' : 'Clique numa quadra. Arraste para mover; Ctrl + rolagem aproxima.');
     title.style.transform = 'none';
     const r = title.getBoundingClientRect();
@@ -814,21 +825,27 @@ export async function initMap({ lead }) {
     state.q = null; state.v = null;
     root.classList.remove('is-quadra');
     back.hidden = true;
+    closeLot(false); showPane('empty');
   }
   function focusQuadra(q, at) {
     if (!quadras[q]) return;
+    if (state.lot && state.lot.q !== q) closeLot(false);
     state.view = 'quadra'; state.q = q;
     root.classList.add('is-quadra');
     root.querySelectorAll('.qbtn').forEach((b) => b.classList.toggle('is-on', b.dataset.q === q));
     svg.querySelectorAll('.quadra').forEach((g) => g.classList.toggle('is-cur', g.dataset.q === q));
+    renderList(q);
+    showPane(state.lot ? 'card' : 'list');
     layout(false);
     applyView(true, at);
   }
   function overview() {
+    closeLot(false);
     state.view = 'overview'; state.q = null;
     root.classList.remove('is-quadra');
     root.querySelectorAll('.qbtn').forEach((b) => b.classList.remove('is-on'));
     svg.querySelectorAll('.quadra.is-cur').forEach((g) => g.classList.remove('is-cur'));
+    showPane('empty');
     layout(false);
     setView(base, true);
   }
@@ -987,18 +1004,30 @@ export async function initMap({ lead }) {
     m: (l) => !l.comercial && l.area > 250 && l.area <= 400,
     g: (l) => !l.comercial && l.area > 400,
   };
+  let fkey = 'todos';
+  // quantos lotes cada filtro tem, no próprio botão
+  chips.forEach((c) => {
+    const k = c.dataset.filter, n = k === 'todos' ? residential : lots.filter(tests[k]).length;
+    const sp = document.createElement('span'); sp.className = 'chip__n'; sp.textContent = String(n); c.appendChild(sp);
+  });
   function setFilter(key) {
+    fkey = key;
     chips.forEach((c) => { const on = c.dataset.filter === key; c.classList.toggle('is-on', on); c.setAttribute('aria-pressed', String(on)); });
-    if (key === 'todos') {
-      svg.classList.remove('is-filtered');
-      lots.forEach((l) => l.el.classList.remove('is-match'));
-      count.textContent = `${residential} lotes em 19 quadras`;
-      return;
-    }
     let n = 0;
-    lots.forEach((l) => { const m = tests[key](l); l.el.classList.toggle('is-match', m); if (m) n++; });
-    svg.classList.add('is-filtered');
-    count.textContent = `${n} ${n === 1 ? 'lote' : 'lotes'} neste filtro`;
+    lots.forEach((l) => { const m = key !== 'todos' && tests[key](l); l.el.classList.toggle('is-match', m); if (m) n++; });
+    svg.classList.toggle('is-filtered', key !== 'todos');
+    count.textContent = key === 'todos' ? `${residential} lotes em 19 quadras` : `${n} ${n === 1 ? 'lote' : 'lotes'} neste filtro`;
+    // cada quadra mostra quantos lotes dela entram no filtro; as que não têm nenhum ficam apagadas
+    qWrap.querySelectorAll('.qbtn').forEach((b) => {
+      const Q = quadras[b.dataset.q];
+      const k = key === 'todos' ? Q.n : Q.lots.filter(tests[key]).length;
+      b.querySelector('.qbtn__n').textContent = key === 'todos' || !k ? '' : String(k);
+      b.classList.toggle('is-none', key !== 'todos' && k === 0);
+      b.setAttribute('aria-label', key === 'todos' ? `Quadra ${Q.q}, ${Q.n} lotes` : `Quadra ${Q.q}, ${k} ${k === 1 ? 'lote' : 'lotes'} neste filtro`);
+    });
+    const q = state.q || (state.lot && state.lot.q);
+    if (q) renderList(q);
+    if (state.lot) updateSteps();
   }
   chips.forEach((c) => c.addEventListener('click', () => setFilter(c.dataset.filter)));
   setFilter('todos');
@@ -1027,28 +1056,127 @@ export async function initMap({ lead }) {
     state.lot = l;
     l.el.classList.add('is-sel');
     l.el.parentNode.appendChild(l.el);
+    renderList(l.q);
     $('lote-q').textContent = `Quadra ${l.q} · Lote ${l.n}`;
     $('lote-area').textContent = fmt.format(l.area);
     $('lote-med').textContent = `aprox. ${fmt1.format(l.w)} × ${fmt1.format(l.l)} m`;
     $('lote-st').textContent = l.comercial ? 'Lote comercial' : 'Disponível';
     $('lote-onde').textContent = `${l.q}${l.frenteMar ? ', na beira-mar' : ''} · ${quadras[l.q].n} lotes`;
-    empty.hidden = true; card.hidden = false;
-    root.classList.add('has-lot');
-    // no celular a ficha cobre parte do mapa: o lote vai para a área que sobra
-    if (mobile) requestAnimationFrame(() => {
-      layout(false);
+    showPane('card');
+    updateSteps();
+    reveal(l);
+  }
+  // o lote escolhido fica na área livre do mapa (no celular, acima da folha)
+  function reveal(l) {
+    requestAnimationFrame(() => {
+      if (mobile) layout(false);
       const v = state.v || base, c = l.c;
       const px = v.tx + c[0] * v.s, py = v.ty + c[1] * v.s;
       const fx = (free.x0 + free.x1) / 2, fy = (free.y0 + free.y1) / 2;
-      if (py > free.y1 - 20 || py < free.y0 + 20 || px < free.x0 || px > free.x1) setView({ ...v, tx: v.tx + fx - px, ty: v.ty + fy - py }, true);
+      if (py > free.y1 - 24 || py < free.y0 + 24 || px < free.x0 + 24 || px > free.x1 - 24) setView({ ...v, tx: v.tx + fx - px, ty: v.ty + fy - py }, true);
     });
   }
-  card.querySelector('[data-action="fechar"]').addEventListener('click', () => {
+  function closeLot(show = true) {
     if (state.lot) state.lot.el.classList.remove('is-sel');
-    state.lot = null; card.hidden = true; empty.hidden = false;
-    root.classList.remove('has-lot');
-    if (mobile) requestAnimationFrame(() => layout());
+    const q = state.lot && state.lot.q, was = state.lot && state.lot.id;
+    state.lot = null;
+    if (!show) return;
+    if (q && state.q !== q) focusQuadra(q);
+    else if (state.q) { renderList(state.q); showPane('list'); } else showPane('empty');
+    // de volta à lista, ela abre no lote que estava na ficha
+    const row = was && rowsEl.querySelector(`.lrow[data-id="${was}"]`);
+    // (rola só a lista: scrollIntoView rolaria a página junto)
+    if (row) {
+      row.classList.add('is-was');
+      requestAnimationFrame(() => {
+        const r1 = row.getBoundingClientRect(), r0 = rowsEl.getBoundingClientRect();
+        rowsEl.scrollTop += (r1.top - r0.top) - (r0.height - r1.height) / 2;
+      });
+    }
+  }
+  card.querySelector('[data-action="fechar"]').addEventListener('click', () => closeLot(true));
+
+  // ---------- painel: o que mostrar (geral, lista da quadra ou ficha) e o caminho ----------
+  function showPane(which) {
+    empty.hidden = which !== 'empty';
+    listBox.hidden = which !== 'list';
+    card.hidden = which !== 'card';
+    root.classList.toggle('has-lot', which === 'card');
+    root.classList.toggle('has-list', which === 'list');
+    const q = state.q || (state.lot && state.lot.q);
+    crumbQ.hidden = seps[0].hidden = !q;
+    if (q) crumbQ.textContent = `Quadra ${q}`;
+    crumbL.hidden = seps[1].hidden = !state.lot;
+    if (state.lot) crumbL.textContent = `Lote ${state.lot.n}`;
+    crumbs.classList.toggle('is-deep', !!q);
+    if (mobile) requestAnimationFrame(() => layout(false));
+  }
+  crumbs.querySelector('[data-crumb="mapa"]').addEventListener('click', () => { if (state.q || state.lot || (state.v && state.v.s > base.s * 1.03)) overview(); });
+  crumbQ.addEventListener('click', () => { const q = state.q || (state.lot && state.lot.q); closeLot(false); if (q) focusQuadra(q); });
+
+  // a lista dos lotes da quadra (só dados do próprio site: lotes.json)
+  const lotOk = (l) => !l.comercial && (fkey === 'todos' || tests[fkey](l));
+  let listQ = null;
+  function renderList(q) {
+    const Q = quadras[q];
+    if (!Q) return;
+    if (q !== listQ) { rowsEl.scrollTop = 0; listQ = q; }
+    const nOk = Q.lots.filter(lotOk).length;
+    document.getElementById('lote-qh').textContent = `Quadra ${q}`;
+    document.getElementById('lote-qs').textContent = `${Q.n} lotes · ${fmt0.format(Q.amin)} a ${fmt0.format(Q.amax)} m²${Q.mar ? ' · beira-mar' : ''}`
+      + (fkey !== 'todos' ? ` · ${nOk} ${nOk === 1 ? 'entra' : 'entram'} no filtro` : '');
+    const span = (cls, txt) => { const e = document.createElement('span'); e.className = cls; e.textContent = txt; return e; };
+    const frag = document.createDocumentFragment();
+    [...Q.lots].sort((a, b) => (+a.n) - (+b.n)).forEach((l) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'lrow' + (l.comercial ? ' is-com' : '') + (fkey !== 'todos' && !lotOk(l) ? ' is-dim' : '') + (state.lot === l ? ' is-sel' : '');
+      b.dataset.id = l.id;
+      b.disabled = !!l.comercial;
+      b.append(span('lrow__n', l.n), span('lrow__a', `${fmt0.format(l.area)} m²`), span('lrow__m', l.comercial ? 'comercial' : `${fmt1.format(l.w)} × ${fmt1.format(l.l)} m`));
+      if (l.frenteMar && !l.comercial) b.append(span('lrow__t', 'beira-mar'));
+      b.setAttribute('aria-label', l.comercial ? `Lote ${l.n}, comercial` : `Lote ${l.n}, ${fmt0.format(l.area)} metros quadrados${l.frenteMar ? ', beira-mar' : ''}`);
+      li.appendChild(b); frag.appendChild(li);
+    });
+    rowsEl.replaceChildren(frag);
+  }
+  rowsEl.addEventListener('click', (e) => {
+    const b = e.target.closest('.lrow');
+    if (!b || b.disabled) return;
+    const l = byId.get(b.dataset.id);
+    if (l) select(l);
   });
+  // passar o mouse (ou o foco do teclado) numa linha acende o lote no mapa
+  const light = (e, on) => {
+    const b = e.target.closest && e.target.closest('.lrow');
+    const l = b && byId.get(b.dataset.id);
+    if (l) l.el.classList.toggle('is-hl', on);
+  };
+  rowsEl.addEventListener('pointerover', (e) => light(e, true));
+  rowsEl.addEventListener('pointerout', (e) => light(e, false));
+  rowsEl.addEventListener('focusin', (e) => light(e, true));
+  rowsEl.addEventListener('focusout', (e) => light(e, false));
+
+  // setas da ficha: lote anterior e próximo da mesma quadra (dentro do filtro, se houver)
+  function stepList() {
+    const l = state.lot;
+    if (!l) return [];
+    return quadras[l.q].lots.filter((x) => x === l || lotOk(x)).sort((a, b) => (+a.n) - (+b.n));
+  }
+  function updateSteps() {
+    const arr = stepList(), i = arr.indexOf(state.lot);
+    card.querySelectorAll('.lote__step').forEach((b) => {
+      const t = arr[i + (+b.dataset.step)];
+      b.disabled = !t;
+      b.setAttribute('aria-label', t ? `Ir para o lote ${t.n}` : (+b.dataset.step < 0 ? 'Este é o primeiro lote' : 'Este é o último lote'));
+      b.title = t ? `Lote ${t.n}` : '';
+    });
+  }
+  card.querySelectorAll('.lote__step').forEach((b) => b.addEventListener('click', () => {
+    const arr = stepList(), t = arr[arr.indexOf(state.lot) + (+b.dataset.step)];
+    if (t) select(t);
+  }));
   card.querySelector('[data-action="quero"]').addEventListener('click', () => {
     if (state.lot) lead.open({ lot: state.lot });
   });

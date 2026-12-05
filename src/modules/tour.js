@@ -171,6 +171,18 @@ export function initTour({ reduce, lenis, capa, barH }) {
           t.innerHTML = `<svg class="stop__arc" viewBox="0 0 1000 1000" aria-hidden="true"><defs><path id="arc-${id}" d="M 90 500 A 410 410 0 0 0 910 500"/></defs>`
             + `<text font-size="${L.title.arc.fs || 64}" letter-spacing="${L.title.arc.ls || 14}"><textPath href="#arc-${id}" startOffset="50%" text-anchor="middle">${txt}</textPath></text></svg>`
             + `<span class="sr-only">${t.dataset.text || ''}</span>`;
+        } else if (L.title.path) {
+          // seguindo a estrada: o texto corre por um caminho desenhado sobre a pista; a caixa vai para o chão da cena
+          // pelos 4 pontos (com a perspectiva da cena, se o quadro tiver)
+          const txt = t.dataset.text || t.textContent;
+          const bw = L.title.w || 1000, bh = L.title.h || 1000;
+          t.innerHTML = `<svg class="stop__arc stop__road" viewBox="0 0 ${bw} ${bh}" aria-hidden="true"><defs><path id="road-${id}" d="${L.title.path}"/></defs>`
+            + `<text font-size="${L.title.fs || 100}" dominant-baseline="central"><textPath href="#road-${id}" startOffset="${L.title.at ?? 50}%" text-anchor="${L.title.anchor || 'middle'}">${txt}</textPath></text></svg>`
+            + `<span class="sr-only">${txt}</span>`;
+        } else if (L.title.img) {
+          // escrito na areia: a imagem da própria areia com o sulco já feito (luz, sombra e grão), no plano do chão
+          const txt = t.dataset.text || t.textContent;
+          t.innerHTML = `<img class="stop__carve" src="${BASE}stops/${id}-${L.title.img}-${V}.webp" alt="" decoding="async"><span class="sr-only">${txt}</span>`;
         } else if (L.title.text) t.innerHTML = L.title.text; else if (t.dataset.text) t.textContent = t.dataset.text;
         if (L.title.quad) {
           // deitado no chão: uma caixa de w x h px levada aos 4 pontos da cena (a matriz sai mais abaixo)

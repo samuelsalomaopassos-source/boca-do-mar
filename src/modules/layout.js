@@ -11,12 +11,13 @@ const box = (cx, cy, ax, ay) => [[cx - ax, cy - ay], [cx + ax, cy - ay], [cx + a
 export const LAYOUT = {
   // a praia: o título escrito na areia, em perspectiva; o olho também na areia, as etiquetas no céu
   p1: {
+    // a praia é o próprio render da capa (a câmera anda em 2,5D até aqui); o título é um sulco na areia (imagem pronta)
     d: { ink: ['labs', 'kick'], kick: { x: 0.5, y: 0.722 },
-      title: { cls: 'is-sand', quad: [[0.3, 0.738], [0.7, 0.738], [0.8, 0.905], [0.2, 0.905]], w: 1000, h: 170, fs: 130 },
-      labs: [{ at: [0.79, 0.667], to: [0.79, 0.4], side: 'above', align: 'r' }, { at: [0.49, 0.49], to: [0.49, 0.3], side: 'above' }] },
-    m: { ink: ['labs', 'kick'], kick: { x: 0.5, y: 0.728 },
-      title: { cls: 'is-sand', quad: [[0.24, 0.758], [0.76, 0.758], [0.86, 0.872], [0.14, 0.872]], w: 1000, h: 190, fs: 140 },
-      labs: [{ at: [0.84, 0.668], to: [0.84, 0.37], side: 'above', align: 'r' }, null] },
+      title: { cls: 'is-sand', img: 'sand', quad: [[0.3, 0.738], [0.7, 0.738], [0.8, 0.905], [0.2, 0.905]], w: 1000, h: 170, fs: 130 },
+      labs: [{ at: [0.79, 0.68], to: [0.79, 0.4], side: 'above', align: 'r' }, { at: [0.496, 0.505], to: [0.496, 0.3], side: 'above' }] },
+    m: { ink: ['labs', 'kick'], kick: { x: 0.5, y: 0.742 },
+      title: { cls: 'is-sand', img: 'sand', quad: [[0.16, 0.765], [0.84, 0.765], [0.9, 0.868], [0.1, 0.868]], w: 1000, h: 190, fs: 140 },
+      labs: [{ at: [0.84, 0.68], to: [0.84, 0.37], side: 'above', align: 'r' }, null] },
   },
   // a chegada: o título no céu, atrás do arco (o ensaio aprovado)
   p2: {
@@ -34,8 +35,11 @@ export const LAYOUT = {
   },
   // o lazer visto de cima: o título deitado sobre os lotes, na direção das quadras
   p4: {
-    d: { kick: { x: 0.04, y: 0.2, a: 'l' }, title: { cls: 'is-air', quad: [[0.0207, 0.5762], [0.3622, 0.2453], [0.3988, 0.3646], [0.0572, 0.6954]], w: 1000, h: 196, fs: 110 },
+    // o título corre pela pista do meio: sobe na diagonal e vira na esquina para a rotatória (o lazer fica logo ali)
+    d: { kick: { x: 0.085, y: 0.56, a: 'l' }, title: { cls: 'is-road', quad: [[0, 0], [1, 0], [1, 1], [0, 1]], w: 2560, h: 1440, fs: 112, at: 97, anchor: 'end',
+      path: 'M 76.8 954.8 L 814.1 505.2 Q 932.9 432.7 1036.8 479.5 L 1254.4 577.4' },
       labs: [{ at: [0.74, 0.64], to: [0.74, 0.88] }, { at: [0.53, 0.42], to: [0.53, 0.16], side: 'above' }, { at: [0.82, 0.37], to: [0.82, 0.5] }] },
+    // no celular a pista longa fica fora do recorte: o título vai no alto da cena
     m: { kick: { x: 0.5, y: 0.098 }, title: { cls: 'is-air', x: 0.5, y: 0.127, s: 0.062, text: '19.475 m²<br>de lazer' },
       labs: [null, { at: [0.585, 0.45], to: [0.585, 0.8], align: 'r' }, null] },
   },
@@ -55,9 +59,12 @@ export const LAYOUT = {
   },
   // a vista de cima: o título deitado no mar, junto à praia
   p7: {
-    d: { kick: { x: 0.765, y: 0.093 }, title: { cls: 'is-air', quad: [[0.612, 0.095], [0.985, 0.162], [0.985, 0.245], [0.596, 0.172]], w: 1000, h: 112, fs: 96 },
-      labs: [{ at: [0.62, 0.3], to: [0.62, 0.44] }, { at: [0.45, 0.48], to: [0.45, 0.62] }, { at: [0.21, 0.72], to: [0.21, 0.88] }] },
-    m: { kick: { x: 0.5, y: 0.098 }, title: { cls: 'is-air', x: 0.5, y: 0.127, s: 0.062, text: 'A vista<br>de cima' },
-      labs: [{ at: [0.83, 0.145], to: [0.83, 0.3], align: 'r' }, { at: [0.42, 0.42], to: [0.42, 0.57] }, { at: [0.3, 0.69], to: [0.3, 0.84] }] },
+    // o título deitado na Avenida Ricardolorena, da rotatória do lazer até a da praia (caixa no chão, com a perspectiva da cena)
+    d: { kick: { x: 0.33, y: 0.585, a: 'l' }, title: { cls: 'is-road', quad: [[0.25, 0.05], [0.75, 0.05], [0.98, 0.82], [0.02, 0.82]], w: 1000, h: 1000, fs: 84, at: 54,
+      path: 'M 222.4 869.7 C 227.3 862.2 237.7 847.3 252 824.9 C 266.4 802.4 287 768 308.2 735 C 329.5 701.9 342.7 659.9 379.6 626.5 C 416.5 593 474.5 565.3 529.8 534.3 C 585.1 503.3 662.2 464.5 711.4 440.6 C 760.6 416.8 806.1 399.3 825 391.1' },
+      labs: [{ at: [0.84, 0.232], to: [0.84, 0.37] }, { at: [0.5, 0.55], to: [0.5, 0.68] }, { at: [0.21, 0.72], to: [0.21, 0.88] }] },
+    m: { kick: { x: 0.15, y: 0.485, a: 'l' }, title: { cls: 'is-road', quad: [[-0.2911, 0.05], [1.2911, 0.05], [2.019, 0.82], [-1.019, 0.82]], w: 1000, h: 1000, fs: 54, at: 58,
+      path: 'M 222.4 869.7 C 227.3 862.2 237.7 847.3 252 824.9 C 266.4 802.4 287 768 308.2 735 C 329.5 701.9 342.7 659.9 379.6 626.5 C 416.5 593 474.5 565.3 529.8 534.3 C 585.1 503.3 662.2 464.5 711.4 440.6 C 760.6 416.8 806.1 399.3 825 391.1' },
+      labs: [{ at: [0.88, 0.205], to: [0.88, 0.5], align: 'r' }, { at: [0.45, 0.55], to: [0.45, 0.66] }, { at: [0.3, 0.72], to: [0.3, 0.85] }] },
   },
 };
