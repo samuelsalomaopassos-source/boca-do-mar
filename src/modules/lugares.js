@@ -104,10 +104,14 @@ export function initLugares({ tour, reduce }) {
   avifOK.then((ok) => { avif = ok; });
   const imgURL = (id, n, big) => `${BASE}${id}-${n}-${big ? (isM() ? 'm' : 'd') : 't'}.${big ? (avif ? 'avif' : 'webp') : 'webp'}`;
   const posterURL = (id, n) => `${BASE}${id}-${n}-p-${isM() ? 'm' : 'd'}.webp`;
-  const loaded = new Map();
+  const loaded = new Map(), okURL = new Set();
   function preload(url) {
     if (!loaded.has(url)) {
-      loaded.set(url, new Promise((res) => { const i = new Image(); i.decoding = 'async'; i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => res(true)); i.onerror = () => res(false); i.src = url; }));
+      loaded.set(url, new Promise((res) => {
+        const i = new Image(); i.decoding = 'async';
+        i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => { okURL.add(url); res(true); });
+        i.onerror = () => res(false); i.src = url;
+      }));
     }
     return loaded.get(url);
   }
@@ -153,7 +157,13 @@ export function initLugares({ tour, reduce }) {
   let wasOn = false;
   new MutationObserver(() => {
     const on = stop.classList.contains('is-on');
-    if (on && !wasOn) setTimeout(() => { if (stop.classList.contains('is-on')) ORDER.forEach((id) => preload(firstURL(id))); }, 1800);
+    if (on && !wasOn) {
+      setTimeout(() => {
+        if (!stop.classList.contains('is-on')) return;
+        ORDER.forEach((id) => preload(firstURL(id)));
+        if (isM() && !reduce) preload(panURL());   // a vista larga da câmera do celular
+      }, 1800);
+    }
     else if (!on && state) shut(true);
     wasOn = on;
   }).observe(stop, { attributes: true, attributeFilter: ['class'] });
@@ -276,6 +286,142 @@ export function initLugares({ tour, reduce }) {
   T.next.addEventListener('click', () => goPlace(T.next.dataset.go));
   T.close.addEventListener('click', () => shut(false));
 
+  // ---------- celular: a câmera atravessa a vista aérea até o lugar, o contorno se desenha e vira a janela ----------
+  // As piscinas e as quadras ficam fora do recorte vertical. Uma vista larga (x 1312..3840 do quadro 4K, na mesma escala
+  // da parada do celular) cobre a parada sem diferença e anda até o lugar.
+  const PX0 = MX0, PW = 3840 - MX0;
+  const panURL = () => `${BASE}lazer-pan-${window.devicePixelRatio * window.innerWidth > 1300 ? 'm2' : 'm'}.${avif ? 'avif' : 'webp'}`;
+  let pan = null;
+  function panNodes() {
+    if (pan) return pan;
+    const wrap = el('div', 'lugar__pan');
+    wrap.setAttribute('aria-hidden', 'true');
+    const img = el('img', 'lugar__pan-img'); img.alt = ''; img.decoding = 'async';
+    const dimSvg = svgEl('svg', { class: 'lugar__pan-dim', viewBox: `${PX0} 0 ${PW} 2160`, preserveAspectRatio: 'none' });
+    const dimPath = svgEl('path', { 'fill-rule': 'evenodd' });
+    dimSvg.appendChild(dimPath);
+    const lineSvg = svgEl('svg', { class: 'lugar__pan-line', preserveAspectRatio: 'none' });
+    const halo = svgEl('path', { class: 'lugar__pan-halo', pathLength: '1' });
+    const line = svgEl('path', { class: 'lugar__pan-stroke', pathLength: '1' });
+    lineSvg.append(halo, line);
+    wrap.append(img, dimSvg, lineSvg);
+    dlg.insertBefore(wrap, dlg.firstChild);
+    pan = { wrap, img, dimSvg, dimPath, lineSvg, halo, line };
+    return pan;
+  }
+  // a vista larga parada: o canto de cima à esquerda coincide com o da parada na tela (k = px da tela por px do 4K)
+  function panBox() { const f = frame(), k = f.h / 2160; return { k, x: f.x, y: f.y, w: PW * k, h: 2160 * k }; }
+  // o enquadramento com o lugar no meio da tela (sem sair da imagem): tela = canto + (tx, ty) + s * ponto
+  function panAim(id, b, W, H) {
+    const c = centroid(LUGARES[id].win), s = 1.06;
+    const lx = (c[0] - PX0) * b.k, ly = c[1] * b.k;
+    return { s, tx: Math.min(-b.x, Math.max(W - b.x - s * b.w, W / 2 - b.x - s * lx)),
+      ty: Math.min(-b.y, Math.max(H - b.y - s * b.h, H * 0.46 - b.y - s * ly)) };
+  }
+  // a mesma vista aproximada em volta de um ponto da tela
+  const panZoom = (T, b, c, z) => ({ s: T.s * z, tx: c[0] - b.x - (c[0] - b.x - T.tx) * z, ty: c[1] - b.y - (c[1] - b.y - T.ty) * z });
+  const panTf = (T) => `translate(${T.tx.toFixed(1)}px, ${T.ty.toFixed(1)}px) scale(${T.s.toFixed(4)})`;
+  const panPts = (Q, b, T) => Q.map(([x, y]) => [b.x + T.tx + T.s * (x - PX0) * b.k, b.y + T.ty + T.s * y * b.k]);
+  function panSet(id, b) {
+    const p = panNodes(), L = LUGARES[id], d = pathOf(L.shapes);
+    Object.assign(p.wrap.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
+    p.dimPath.setAttribute('d', `M${PX0 - 20} -20H3860V2180H${PX0 - 20}Z` + d);
+    // o contorno fica numa caixa do tamanho dele: só ela é redesenhada enquanto o traço anda
+    const all = L.shapes.flat(), m = 40;
+    const x0 = Math.min(...all.map((q) => q[0])) - m, y0 = Math.max(0, Math.min(...all.map((q) => q[1])) - m);
+    const x1 = Math.max(...all.map((q) => q[0])) + m, y1 = Math.max(...all.map((q) => q[1])) + m;
+    p.lineSvg.setAttribute('viewBox', `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
+    Object.assign(p.lineSvg.style, { left: `${(x0 - PX0) * b.k}px`, top: `${y0 * b.k}px`, width: `${(x1 - x0) * b.k}px`, height: `${(y1 - y0) * b.k}px` });
+    p.halo.setAttribute('d', d); p.line.setAttribute('d', d);
+    p.halo.setAttribute('stroke-width', (9 / b.k).toFixed(1));
+    p.line.setAttribute('stroke-width', (2.2 / b.k).toFixed(1));
+    return p;
+  }
+  const run = (n, k, o) => { const a = n.animate(k, o); anims.push(a); return a; };
+  function openPan(id, W, H) {
+    const b = panBox(), p = panSet(id, b);
+    p.img.src = panURL();
+    const T0 = { tx: 0, ty: 0, s: 1 }, T1 = panAim(id, b, W, H);
+    const P = panPts(LUGARES[id].win, b, T1), c = centroid(P), s = coverScale(P, c, W, H);
+    const T2 = panZoom(T1, b, c, 1.14);
+    // o caminho da câmera: mais longe, mais tempo (a rotatória está quase no meio; as quadras, a uma tela e pouco)
+    const PAN = Math.round(Math.min(900, Math.max(520, 430 + Math.hypot(T1.tx, T1.ty))));
+    const A = PAN + 110, D = 950, TOT = A + D + 200, S = fillScale();
+    Object.assign(state, { P, c, s, pan: true, panId: id, winAt: performance.now() + A + 150 });
+    // 1) a vista larga cobre a parada (igual a ela; só o título e as etiquetas somem) e a câmera vai até o lugar
+    run(p.wrap, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease', fill: 'both' });
+    run(p.wrap, [{ transform: panTf(T0), easing: EASE }, { transform: panTf(T1), offset: PAN / TOT }, { transform: panTf(T1), offset: A / TOT, easing: EASE }, { transform: panTf(T2) }],
+      { duration: TOT, fill: 'both' });
+    // 2) no caminho, o resto escurece e o contorno do lugar se desenha, como na planta
+    run(p.dimSvg, [{ opacity: 0 }, { opacity: 1 }], { duration: PAN * 0.55, delay: PAN * 0.35, easing: 'ease', fill: 'both' });
+    run(p.dimSvg, [{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: A, easing: 'ease', fill: 'forwards' });
+    for (const n of [p.halo, p.line]) {
+      run(n, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: PAN * 0.62 + 110, delay: PAN * 0.38, easing: 'cubic-bezier(.45, 0, .2, 1)', fill: 'both' });
+    }
+    run(p.line, [{ fillOpacity: 0 }, { fillOpacity: 1 }], { duration: 260, delay: PAN, easing: 'ease', fill: 'both' });
+    run(p.lineSvg, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: A + 80, easing: 'ease', fill: 'both' });
+    // 3) a foto enche o contorno e o contorno vira a janela (igual ao computador); a folha sobe
+    const C = P.map(() => c);
+    run(dim, [{ opacity: 0 }, { opacity: 1 }], { duration: D * 0.6, delay: A, easing: 'ease', fill: 'both' });
+    run(win, [{ clipPath: poly(C), easing: 'cubic-bezier(.2, .7, .3, 1)' }, { clipPath: poly(P), offset: 0.14, easing: EASE }, { clipPath: poly(scaled(P, c, s)) }],
+      { duration: D + 150, delay: A, fill: 'both' });
+    box.style.transformOrigin = '50% 0';
+    run(box, [{ transform: `scale(${S})` }, { transform: `scale(${S})`, offset: 0.32, easing: 'cubic-bezier(.3, 0, .15, 1)' }, { transform: 'scale(1)' }],
+      { duration: 1500, delay: A, fill: 'both' });
+    rim.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    rimPath.setAttribute('d', 'M' + P.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L') + 'Z');
+    rimPath.style.transformOrigin = `${c[0]}px ${c[1]}px`;
+    run(rimPath, [{ transform: 'scale(1)', opacity: 1 }, { opacity: 1, offset: 0.55 }, { transform: `scale(${s})`, opacity: 0 }],
+      { duration: D, delay: A + 150, easing: EASE, fill: 'forwards' });
+    run(panel, [{ opacity: 0, transform: 'translateY(100%)' }, { opacity: 1, transform: 'none' }],
+      { duration: 560, delay: A + D * 0.5, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'both' });
+  }
+  // fechar no celular: a foto enche a janela, a janela volta para o contorno, o contorno fica um instante e a câmera volta
+  async function shutPan(st, W, H) {
+    const b = panBox(), p = panSet(st.id, b);
+    const T0 = { tx: 0, ty: 0, s: 1 }, T1 = panAim(st.id, b, W, H);
+    const P = panPts(LUGARES[st.id].win, b, T1), c = centroid(P), s = coverScale(P, c, W, H);
+    const T2 = panZoom(T1, b, c, 1.14);
+    const early = performance.now() < st.winAt;
+    anims.forEach((a) => { try { a.commitStyles(); } catch (e) { /* sem estilo para guardar */ } });
+    stopAnims();
+    const back = () => {
+      if (st.trigger) st.trigger.classList.remove('is-picked');
+      stop.classList.add('is-return'); stop.classList.remove('is-away'); setTimeout(() => stop.classList.remove('is-return'), 700);
+    };
+    if (early) {
+      // fechou antes da janela abrir: a câmera só volta
+      run(p.wrap, [{ transform: panTf(T0) }], { duration: 420, easing: EASE, fill: 'forwards' });
+      for (const n of [p.dimSvg, p.lineSvg, win, dim, panel]) run(n, [{ opacity: 0 }], { duration: 200, fill: 'forwards' });
+      setTimeout(back, 260);
+      await run(p.wrap, [{ opacity: 0 }], { duration: 280, delay: 320, easing: 'ease', fill: 'forwards' }).finished.catch(() => {});
+      return;
+    }
+    const Q = 100, D = 680;
+    const BACK = Q + D + 160, PANB = Math.round(Math.min(700, Math.max(420, 330 + Math.hypot(T1.tx, T1.ty) * 0.8))), TOTc = BACK + PANB;
+    run(panel, [{ opacity: 0, transform: 'translateY(100%)' }], { duration: 260, easing: 'ease-in', fill: 'forwards' });
+    box.style.transformOrigin = '50% 0';
+    run(box, [{ transform: `scale(${fillScale()})` }], { duration: 420, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
+    run(win, [{ clipPath: poly(scaled(P, c, s)) }, { clipPath: poly(P) }], { duration: D, delay: Q, easing: EASE, fill: 'both' });
+    run(win, [{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay: Q + D + 40, easing: 'ease', fill: 'forwards' });
+    run(dim, [{ opacity: 1 }, { opacity: 0 }], { duration: D, delay: Q + 100, easing: 'ease', fill: 'both' });
+    rim.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    rimPath.setAttribute('d', 'M' + P.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L') + 'Z');
+    rimPath.style.transformOrigin = `${c[0]}px ${c[1]}px`;
+    run(rimPath, [{ transform: `scale(${s})`, opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: 'scale(1)', opacity: 1 }], { duration: D, delay: Q, easing: EASE, fill: 'both' });
+    run(rimPath, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: Q + D + 60, easing: 'ease', fill: 'forwards' });
+    // a vista larga já está no lugar aberto agora (se mudou pelas setas, a troca fica atrás da janela)
+    run(p.wrap, [{ transform: panTf(T2), easing: EASE }, { transform: panTf(T1), offset: (Q + D) / TOTc }, { transform: panTf(T1), offset: BACK / TOTc, easing: EASE }, { transform: panTf(T0) }],
+      { duration: TOTc, fill: 'forwards' });
+    for (const n of [p.halo, p.line]) { n.style.strokeDashoffset = '0'; }
+    p.line.style.fillOpacity = '1';
+    const TL = BACK + 420, kf = [{ opacity: 0 }, { opacity: 0, offset: (Q + D - 120) / TL }, { opacity: 1, offset: (Q + D + 60) / TL }, { opacity: 1, offset: (BACK + 120) / TL }, { opacity: 0 }];
+    run(p.lineSvg, kf, { duration: TL, fill: 'both' });
+    run(p.dimSvg, kf, { duration: TL, fill: 'both' });
+    setTimeout(back, TOTc - 200);
+    await run(p.wrap, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: TOTc - 120, easing: 'ease', fill: 'both' }).finished.catch(() => {});
+  }
+
   // ---------- abrir: o contorno vira janela ----------
   let anims = [];
   const stopAnims = () => { anims.forEach((a) => { try { a.cancel(); } catch (e) { /* já acabou */ } }); anims = []; };
@@ -288,11 +434,16 @@ export function initLugares({ tour, reduce }) {
     tour.hold(onIntent);
     hot(null, false);
     state = { id, i: 0, trigger: trigger || triggers.find((b) => b.dataset.place === id && b.offsetParent) || null };
+    if (state.trigger) state.trigger.classList.add('is-picked');
     await avifOK;
     fill(id);
-    // a primeira imagem pronta antes da janela abrir (no máximo 1,2 s)
-    await Promise.race([preload(firstURL(id)), new Promise((r) => setTimeout(r, 1200))]);
+    // a primeira imagem (e, no celular, a vista larga) prontas antes de abrir (no máximo 1,2 s)
+    const usePan = isM() && !reduce;
+    const waits = [preload(firstURL(id))];
+    if (usePan) waits.push(preload(panURL()));
+    await Promise.race([Promise.all(waits), new Promise((r) => setTimeout(r, 1200))]);
     if (!state) return;
+    const panOK = usePan && okURL.has(panURL());
     const m0 = L.media[0];
     imgs.forEach((im) => { im.style.transition = 'none'; im.style.opacity = '0'; });
     front = 0; vidOn = false; vid.pause(); vid.style.opacity = '0';
@@ -309,6 +460,8 @@ export function initLugares({ tour, reduce }) {
     if (reduce) {
       win.style.clipPath = 'none';
       anims.push(dlg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, fill: 'both' }));
+    } else if (panOK) {
+      openPan(id, W, H);
     } else {
       const D = 950;
       media.style.transformOrigin = `${c[0]}px ${c[1]}px`;
@@ -346,6 +499,13 @@ export function initLugares({ tour, reduce }) {
       win.style.clipPath = '';
       panel.style.transform = ''; panel.style.transition = '';
       box.style.transform = ''; box.style.transition = ''; box.style.transformOrigin = '';
+      // o que as animações do celular deixaram gravado no estilo
+      win.style.opacity = ''; dim.style.opacity = ''; panel.style.opacity = ''; rimPath.style.opacity = ''; rimPath.style.transform = '';
+      if (pan) {
+        pan.wrap.style.transform = ''; pan.wrap.style.opacity = ''; pan.dimSvg.style.opacity = ''; pan.lineSvg.style.opacity = '';
+        for (const n of [pan.halo, pan.line]) { n.style.strokeDashoffset = ''; n.style.fillOpacity = ''; }
+      }
+      if (st.trigger) st.trigger.classList.remove('is-picked');
       dlg.hidden = true;
       root.classList.remove('lugar-on');
       stop.classList.remove('is-away');
@@ -364,6 +524,11 @@ export function initLugares({ tour, reduce }) {
     const W = stage.clientWidth, H = stage.clientHeight;
     const trig = st.trigger && st.trigger.dataset.place === st.id ? st.trigger : triggers.find((b) => b.dataset.place === st.id && b.offsetParent) || null;
     st.back = trig || st.trigger;
+    if (st.pan && pan && isM()) {
+      await shutPan(st, W, H);
+      done();
+      return;
+    }
     const P = shapeOf(st.id, trig);
     const c = centroid(P), s = coverScale(P, c, W, H);
     stopAnims();
@@ -385,6 +550,7 @@ export function initLugares({ tour, reduce }) {
     anims = a;
     // as etiquetas e o título voltam enquanto a janela termina de fechar
     setTimeout(() => {
+      if (st.trigger) st.trigger.classList.remove('is-picked');
       stop.classList.add('is-return'); stop.classList.remove('is-away');
       setTimeout(() => stop.classList.remove('is-return'), 700);
     }, D * 0.7);

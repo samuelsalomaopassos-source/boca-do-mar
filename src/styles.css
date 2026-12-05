@@ -1037,6 +1037,19 @@ html.reduce .stop[data-stop="p4"] .stop__dot { animation: none; }
   background: rgba(10, 46, 54, .8); color: #FFF8EC; font: 500 14px/1 var(--text); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .stop__chip::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--sol); box-shadow: 0 0 0 3px rgba(252, 206, 88, .3); }
 .stop__chip:focus-visible { outline: 2px solid var(--sol); outline-offset: 2px; }
+/* o toque responde na hora (a câmera começa a andar logo depois) */
+.stop__chip { -webkit-tap-highlight-color: transparent; transition: transform .16s ease, background-color .2s ease, color .2s ease; }
+.stop__chip:active { transform: scale(.96); }
+.stop__chip.is-picked { background: var(--sol); color: var(--noite); }
+.stop__chip.is-picked::before { background: var(--noite); box-shadow: 0 0 0 3px rgba(10, 46, 54, .25); }
+/* celular: a vista larga que a câmera atravessa até o lugar (lugares.js) */
+.lugar__pan { position: absolute; transform-origin: 0 0; opacity: 0; pointer-events: none; will-change: transform; }
+.lugar__pan-img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lugar__pan-dim { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.lugar__pan-dim path { fill: rgba(6, 26, 31, .42); }
+.lugar__pan-line { position: absolute; overflow: visible; }
+.lugar__pan-halo { fill: none; stroke: rgba(252, 206, 88, .34); stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.lugar__pan-stroke { fill: rgba(252, 206, 88, .13); fill-opacity: 0; stroke: var(--sol); stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
 
 .lugar { position: absolute; inset: 0; z-index: 7; color: var(--areia); }
 .lugar[hidden] { display: none; }
