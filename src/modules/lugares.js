@@ -290,7 +290,7 @@ export function initLugares({ tour, reduce }) {
   // As piscinas e as quadras ficam fora do recorte vertical. Uma vista larga (x 1312..3840 do quadro 4K, na mesma escala
   // da parada do celular) cobre a parada sem diferença e anda até o lugar.
   const PX0 = MX0, PW = 3840 - MX0;
-  const panURL = () => `${BASE}lazer-pan-${window.devicePixelRatio * window.innerWidth > 1300 ? 'm2' : 'm'}.${avif ? 'avif' : 'webp'}`;
+  const panURL = () => `${BASE}lazer-pan-${window.devicePixelRatio * Math.max(stage.clientHeight, window.innerHeight) > 1960 ? 'm2' : 'm'}.${avif ? 'avif' : 'webp'}`;   // a mesma escolha da parada (tour.js)
   let pan = null;
   function panNodes() {
     if (pan) return pan;

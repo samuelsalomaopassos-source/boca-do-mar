@@ -1057,7 +1057,8 @@ export async function initMap({ lead }) {
     l.el.classList.add('is-sel');
     l.el.parentNode.appendChild(l.el);
     renderList(l.q);
-    $('lote-q').textContent = `Quadra ${l.q} · Lote ${l.n}`;
+    // espaço que não quebra: a linha só quebra no ponto ("Quadra A ·" / "Lote 02"), nunca deixa o número sozinho
+    $('lote-q').textContent = `Quadra\u00a0${l.q}\u00a0· Lote\u00a0${l.n}`;
     $('lote-area').textContent = fmt.format(l.area);
     $('lote-med').textContent = `aprox. ${fmt1.format(l.w)} × ${fmt1.format(l.l)} m`;
     $('lote-st').textContent = l.comercial ? 'Lote comercial' : 'Disponível';

@@ -43,7 +43,7 @@ export function initCapa({ reduce, rosacea }) {
   let fw = 1, fh = 1, wordH = 0, sunY = 0, sunDrop = 0;
   function layout() {
     measureViewport();
-    const W = window.innerWidth, H = VP.l;
+    const W = window.innerWidth, H = VP.st;
     if (W / H > S.aspect) { fw = W; fh = W / S.aspect; } else { fh = H; fw = H * S.aspect; }
     const fl = (W - fw) / 2, ft = (H - fh) / 2;
     Object.assign(frame.style, { left: `${fl}px`, top: `${ft}px`, width: `${fw}px`, height: `${fh}px` });

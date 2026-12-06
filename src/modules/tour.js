@@ -76,9 +76,26 @@ async function pickCodec(list) {
   return res.find((c) => c.smooth && c.eff) || res.find((c) => c.id === 'h264') || res.find((c) => c.smooth) || res[0] || null;
 }
 
+// a conexão: quanto chega por segundo enquanto há vídeo baixando (todos os downloads juntos, sem contar a espera
+// pela resposta). No celular os trechos têm duas versões: a alta (padrão) e a leve, para quando a rede não dá conta
+// de trazer o próximo trecho enquanto a pessoa lê a parada (economia de dados ligada, 2G/3G ou downloads lentos).
+const conn = navigator.connection;
+export const NET = { mbps: 0, lite: !!(conn && (conn.saveData || /2g|3g/.test(conn.effectiveType || ''))) };
+let netOn = 0, netLast = 0, netBytes = 0, netTime = 0;
+function netOpen() { if (netOn++ === 0) { netLast = performance.now(); netBytes = 0; netTime = 0; } }
+function netData(n) { const t = performance.now(); netTime += t - netLast; netLast = t; netBytes += n; }
+function netClose() {
+  const t = performance.now(); netTime += t - netLast; netLast = t;
+  if (--netOn > 0 || netBytes < 1e6 || netTime <= 0) return;
+  const m = netBytes * 8 / netTime / 1000;        // megabits por segundo
+  NET.mbps = NET.mbps ? (NET.mbps + m) / 2 : m;
+  if (!(conn && conn.saveData)) NET.lite = NET.lite ? NET.mbps < 10 : NET.mbps < 5;
+}
+
 // baixa um arquivo inteiro com progresso e devolve um endereço local (o vídeo toca sem buscar de novo; o iPhone
 // também não adia o carregamento)
 const blobs = new Map();
+const got1 = new Map();   // quanto de cada arquivo já chegou (0 a 1), para a linha do passeio
 function fetchBlob(url, onProgress) {
   if (blobs.has(url)) return blobs.get(url);
   const p = fetch(url).then(async (r) => {
@@ -87,12 +104,17 @@ function fetchBlob(url, onProgress) {
     const rd = r.body.getReader();
     const parts = [];
     let got = 0;
-    for (;;) {
-      const { done, value } = await rd.read();
-      if (done) break;
-      parts.push(value); got += value.length;
-      if (onProgress && len) onProgress(got / len);
-    }
+    netOpen();
+    try {
+      for (;;) {
+        const { done, value } = await rd.read();
+        if (done) break;
+        parts.push(value); got += value.length; netData(value.length);
+        if (len) got1.set(url, got / len);
+        if (onProgress && len) onProgress(got / len);
+      }
+    } finally { netClose(); }
+    got1.set(url, 1);
     if (onProgress) onProgress(1);
     return URL.createObjectURL(new Blob(parts, { type: 'video/mp4' }));
   });
@@ -293,7 +315,8 @@ export function initTour({ reduce, lenis, capa, barH }) {
     const s = MAN && MAN.stills[id];
     if (!s) return null;
     const ext = avif ? 'avif' : 'webp';
-    const w = V === 'm' ? (window.devicePixelRatio * window.innerWidth > 1300 ? 'm2' : 'm') : (window.devicePixelRatio * window.innerWidth > 2700 ? 'd2' : 'd');
+    // celular: o recorte 4K inteiro (1215 x 2160) sempre que a cena tiver mais pixels de altura que a versão menor (1920)
+    const w = V === 'm' ? (window.devicePixelRatio * Math.max((R.a && R.a.stage.clientHeight) || 0, window.innerHeight) > 1960 ? 'm2' : 'm') : (window.devicePixelRatio * window.innerWidth > 2700 ? 'd2' : 'd');
     return `${BASE}stops/${id}-${w}.${ext}`;
   };
   const decoded = new Map();
@@ -447,7 +470,15 @@ export function initTour({ reduce, lenis, capa, barH }) {
   function stopsOff(r) { Object.keys(r.stops).forEach((id) => showStop(r, id, false)); }
 
   // ---------- vídeos ----------
-  const travelURL = (t) => `${BASE}${t}-${V}.${codec.id}.mp4`;
+  // no celular, a versão leve do trecho quando a conexão está lenta (o recorte e a duração são os mesmos)
+  const tier = () => (V === 'm' && NET.lite && MAN && MAN.codecs.ml && MAN.codecs.ml[codec.id] ? 'ml' : V);
+  const urlOf = (t, q) => `${BASE}${t}-${q}.${codec.id}.mp4`;
+  function travelURL(t) {
+    // se uma das duas versões já está baixando (ou baixou), fica com ela
+    const q = tier();
+    if (V === 'm') for (const k of [q, q === 'ml' ? 'm' : 'ml']) { const u = urlOf(t, k); if (blobs.has(u)) return u; }
+    return urlOf(t, q);
+  }
   function prepare(r, t) {
     // deixa o trecho t pronto num dos dois vídeos do passeio (o outro pode estar na tela)
     if (!codec || !t) return Promise.resolve(null);
@@ -541,8 +572,15 @@ export function initTour({ reduce, lenis, capa, barH }) {
     const s = r.steps[r.step];
     if (s.id === 'map') { if (reduce) mapToEnd(r); else startMap(r); return; }
     if (s.id !== 'capa') showStop(r, s.id, true);
-    const nx = r.steps[r.step + 1];
-    if (nx) { prepare(r, nx.travel); loadStill(nx.id === 'map' ? 'p7' : nx.id); bandPrefetch(nx.id); }
+    const i = r.step, nx = r.steps[i + 1];
+    if (nx) {
+      // depois do próximo trecho, já baixa o arquivo do seguinte (quem passa rápido não espera); na rede lenta, só o próximo
+      prepare(r, nx.travel).then(() => {
+        const n2 = r.steps[i + 2];
+        if (n2 && n2.travel && codec && !reduce && !NET.lite) fetchBlob(travelURL(n2.travel)).catch(() => {});
+      });
+      loadStill(nx.id === 'map' ? 'p7' : nx.id); bandPrefetch(nx.id);
+    }
     if (auto) scheduleAuto();
   }
   async function travel(r, next, gen = r.gen) {
@@ -854,7 +892,16 @@ export function initTour({ reduce, lenis, capa, barH }) {
     if (!r) return null;
     const n = r.steps.length - 1;
     const p = r.busy && r.playing ? (r.step + r.travelT) / n : r.step / n;
-    return { key: r.key, p: clamp(p), stops: r.steps.map((_, i) => i / n).slice(1), busy: r.busy, step: r.step, last: r.step === n };
+    // até onde os trechos já chegaram: a linha clara à frente da amarela, como no player de vídeo
+    let buf = r.step;
+    if (codec && !reduce) {
+      for (let k = r.step + 1; k <= n; k++) {
+        const f = r.steps[k].travel ? got1.get(travelURL(r.steps[k].travel)) || 0 : 1;
+        buf = k - 1 + f;
+        if (f < 1) break;
+      }
+    }
+    return { key: r.key, p: clamp(p), buf: clamp(buf / n), stops: r.steps.map((_, i) => i / n).slice(1), busy: r.busy, step: r.step, last: r.step === n };
   }
 
   // ---------- início ----------

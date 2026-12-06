@@ -13,6 +13,7 @@ import { initDossie } from './modules/dossie.js';
 import { LAYOUT } from './modules/layout.js';
 import { writeOn } from './modules/write.js';
 import { initLugares } from './modules/lugares.js';
+import { initMenu } from './modules/menu.js';
 
 const root = document.documentElement;
 root.classList.add('js');
@@ -39,6 +40,7 @@ initLoader({ rosacea, lenis, reels: tour });
 const tourUI = initTourUI({ tour });
 // os lugares da parada 04 (piscinas, quadras, rotatória): contorno, janela e ficha
 const lugares = initLugares({ tour, reduce });
+initMenu({ tour });
 // gancho para os testes (?film): só existe quando pedido
 if (new URLSearchParams(location.search).has('film')) window.__bdm = { tour, lenis, lugares, write: (el, o) => writeOn(el, o) };
 initReveal({ reduce });

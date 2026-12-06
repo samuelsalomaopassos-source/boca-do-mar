@@ -53,8 +53,29 @@
     <button class="bar__som" type="button" data-action="sound-on" aria-label="Ligar a música Verão 073" title="Ligar a música">
       <span class="bars bars--still" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
     </button>
+    <button class="bar__menu" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir o menu"><i aria-hidden="true"></i><i aria-hidden="true"></i></button>
     <a class="btn btn--sol bar__cta" href="#lotes">Escolher meu lote</a>
   </header>
+
+  <!-- menu do celular e do tablet (a barra só mostra as seções a partir de 1100 px) -->
+  <div class="menu" id="menu" data-lenis-prevent>
+    <span class="menu__rosa" data-svg="rosacea" aria-hidden="true"></span>
+    <nav class="menu__nav" aria-label="Menu">
+      <ol class="menu__list">
+        <li><a href="#passeio"><small>01</small>O passeio</a></li>
+        <li><a href="#lazer"><small>02</small>O lazer</a></li>
+        <li><a href="#projeto"><small>03</small>O projeto</a></li>
+        <li><a href="#lotes"><small>04</small>Os lotes</a></li>
+        <li><a href="#obra"><small>05</small>A obra</a></li>
+        <li><a href="#contato"><small>06</small>Contato</a></li>
+      </ol>
+    </nav>
+    <div class="menu__acts">
+      <button class="menu__act" type="button" data-menu="tour"><span class="bar__tour-icon" aria-hidden="true"></span><span class="menu__tour-label">Fazer o passeio</span></button>
+      <button class="menu__act menu__act--som" type="button" data-menu="som"><span class="bars bars--still" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Ligar a música</span></button>
+    </div>
+    <a class="btn btn--sol btn--big menu__cta" href="#lotes">Escolher meu lote</a>
+  </div>
 
   <main id="conteudo">
 
