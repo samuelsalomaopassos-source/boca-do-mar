@@ -14,6 +14,7 @@ import { LAYOUT } from './modules/layout.js';
 import { writeOn } from './modules/write.js';
 import { initLugares } from './modules/lugares.js';
 import { initMenu } from './modules/menu.js';
+import { initPlanta } from './modules/planta.js';
 
 const root = document.documentElement;
 root.classList.add('js');
@@ -41,8 +42,10 @@ const tourUI = initTourUI({ tour });
 // os lugares da parada 04 (piscinas, quadras, rotatória): contorno, janela e ficha
 const lugares = initLugares({ tour, reduce });
 initMenu({ tour });
+// a implantação: a planta se desenha com a rolagem (prévia com GSAP ScrollTrigger)
+const planta = initPlanta({ lenis, reduce });
 // gancho para os testes (?film): só existe quando pedido
-if (new URLSearchParams(location.search).has('film')) window.__bdm = { tour, lenis, lugares, write: (el, o) => writeOn(el, o) };
+if (new URLSearchParams(location.search).has('film')) window.__bdm = { tour, lenis, lugares, planta, write: (el, o) => writeOn(el, o) };
 initReveal({ reduce });
 initMap({ lead, lenis }).then((map) => {
   if (!map) return;
@@ -118,7 +121,7 @@ function loop(t) {
 requestAnimationFrame(loop);
 
 // remede depois que as fontes e imagens assentarem (o dossiê muda a altura da página)
-const remeasure = () => { dossie.measure(); if (lenis) lenis.resize(); };
+const remeasure = () => { dossie.measure(); if (lenis) lenis.resize(); if (planta && planta.st) planta.st.refresh(); };
 document.fonts && document.fonts.ready.then(remeasure);
 window.addEventListener('load', remeasure);
 window.addEventListener('resize', () => { dossie.measure(); }, { passive: true });

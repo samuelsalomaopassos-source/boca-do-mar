@@ -305,10 +305,43 @@
       <p class="lazer__foot">Também na área de lazer: três chopanas, praça, parque infantil, memorial com espaço multiuso e pista de caminhada. Perspectivas ilustrativas.</p>
     </section>
 
+    <!-- 5. A implantação: a planta oficial se desenha com a rolagem (prévia com GSAP ScrollTrigger, planta.js).
+         O terreno, a avenida com as 3 rotatórias, as quadras, os lotes chegando do mar e o lazer; a planta deita em
+         perspectiva no meio. Números da planta urbanística (revisão 6) -->
+    <section class="planta" id="projeto" aria-labelledby="planta-title">
+      <div class="planta__pin">
+        <div class="planta__view" aria-hidden="true"><div class="planta__cam" data-src="media/planta/planta.svg"></div></div>
+        <header class="planta__head">
+          <p class="planta__kicker">O projeto, em detalhes</p>
+          <h2 class="planta__h" id="planta-title">O desenho do condomínio</h2>
+        </header>
+        <div class="planta__steps" aria-hidden="true">
+          <div class="planta__step" data-step="1"><p class="planta__n"><span>01</span>O terreno</p><p class="planta__big"><b data-num>276.388</b> m²</p><p class="planta__txt">de área total, entre a Avenida Atlântica e a mata</p></div>
+          <div class="planta__step" data-step="2"><p class="planta__n"><span>02</span>A avenida</p><p class="planta__big"><b data-num>3</b> rotatórias</p><p class="planta__txt">na Avenida Ricardolorena, com canteiro no meio, da portaria até o lazer</p></div>
+          <div class="planta__step" data-step="3"><p class="planta__n"><span>03</span>As quadras</p><p class="planta__big"><b data-num>19</b> <span data-unit="quadra quadras">quadras</span></p><p class="planta__txt">de A a S; as quadras A e B ficam na beira-mar</p></div>
+          <div class="planta__step" data-step="4"><p class="planta__n"><span>04</span>Os lotes</p><p class="planta__big"><b data-num>571</b> <span data-unit="lote lotes">lotes</span></p><p class="planta__txt">a maioria com 240 ou 300 m²; na beira-mar, lotes de 750 m²</p></div>
+          <div class="planta__step" data-step="5"><p class="planta__n"><span>05</span>O lazer e o verde</p><p class="planta__big"><b data-num>19.475</b> m²</p><p class="planta__txt">de lazer, ao lado da rotatória da rosácea, e 8.596 m² de área verde</p>
+            <div class="planta__bar"><i class="b1" style="--w:64.57"></i><i class="b2" style="--w:24.57"></i><i class="b3" style="--w:7.05"></i><i class="b4" style="--w:3.11"></i><i class="b5" style="--w:0.71"></i></div>
+            <p class="planta__legend"><span class="b1">Lotes 64,6%</span><span class="b2">Ruas 24,6%</span><span class="b3">Lazer 7,0%</span><span class="b4">Verde 3,1%</span></p>
+            <p class="planta__src">Projeto urbanístico, revisão 6 (setembro de 2026), escala 1:1400.</p>
+          </div>
+        </div>
+        <ol class="planta__rail" aria-hidden="true"><li>Terreno</li><li>Avenida</li><li>Quadras</li><li>Lotes</li><li>Lazer</li></ol>
+        <ul class="sr-only">
+          <li>276.388 m² de área total, entre a Avenida Atlântica e a mata.</li>
+          <li>3 rotatórias na Avenida Ricardolorena, com canteiro no meio, da portaria até o lazer.</li>
+          <li>19 quadras, de A a S; as quadras A e B ficam na beira-mar.</li>
+          <li>571 lotes; a maioria com 240 ou 300 m²; na beira-mar, lotes de 750 m².</li>
+          <li>19.475 m² de lazer, ao lado da rotatória da rosácea, e 8.596 m² de área verde.</li>
+          <li>Divisão da área total: lotes 64,6%, ruas e calçadas 24,6%, lazer 7,0%, área verde 3,1%, outros 0,7%.</li>
+        </ul>
+      </div>
+    </section>
+
     <!-- 5. O projeto, em detalhes. No modelo do fim do Ardmere: painéis em diagonal, desenho técnico e números.
          Tudo da planta oficial (revisão 6) e dos lotes do mapa; o sol, calculado para a latitude do condomínio.
          No computador a faixa corre para o lado presa na tela; no celular os painéis ficam um embaixo do outro -->
-    <section class="dossie" id="projeto" aria-labelledby="dossie-title">
+    <section class="dossie" id="detalhes" aria-labelledby="dossie-title">
       <div class="dossie__pin">
         <div class="dossie__strip">
           <header class="dossie__intro">
@@ -316,29 +349,6 @@
             <h2 class="dossie__h" id="dossie-title">Do desenho<br>ao seu lote</h2>
             <p class="dossie__lead">A planta oficial, os lotes, o lazer e o sol. Os números são da planta urbanística aprovada.</p>
           </header>
-
-          <article class="painel painel--claro" aria-labelledby="p1-t">
-            <p class="painel__n"><span>01</span>Implantação</p>
-            <h3 class="painel__t" id="p1-t">O desenho do condomínio</h3>
-            <div class="painel__cols">
-              <figure class="painel__axo" data-src="media/dossie/implantacao.svg" aria-hidden="true"></figure>
-              <div class="painel__data">
-                <p class="painel__big">276.388 m²</p>
-                <p class="painel__cap">de área total, entre a Avenida Atlântica e a mata</p>
-                <ul class="painel__list" role="list">
-                  <li><b>571</b> lotes em 19 quadras</li>
-                  <li><b>3</b> rotatórias na Avenida Ricardolorena</li>
-                  <li><b>19.475 m²</b> de lazer</li>
-                  <li><b>8.596 m²</b> de área verde</li>
-                </ul>
-                <div class="painel__bar" role="img" aria-label="Divisão da área total: lotes 64,6%, ruas e calçadas 24,6%, lazer 7,0%, área verde 3,1%, outros 0,7%">
-                  <i class="b1" style="--w:64.57"></i><i class="b2" style="--w:24.57"></i><i class="b3" style="--w:7.05"></i><i class="b4" style="--w:3.11"></i><i class="b5" style="--w:0.71"></i>
-                </div>
-                <p class="painel__legend" aria-hidden="true"><span class="b1">Lotes 64,6%</span><span class="b2">Ruas 24,6%</span><span class="b3">Lazer 7,0%</span><span class="b4">Verde 3,1%</span></p>
-              </div>
-            </div>
-            <p class="painel__src">Projeto urbanístico, revisão 6 (setembro de 2026), escala 1:1400.</p>
-          </article>
 
           <article class="painel painel--escuro" aria-labelledby="p2-t">
             <p class="painel__n"><span>02</span>Os lotes</p>
