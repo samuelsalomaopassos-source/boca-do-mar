@@ -333,7 +333,10 @@ export async function initMap({ lead }) {
     if (im.complete && im.naturalWidth) res();
     else { im.addEventListener('load', res, { once: true }); im.addEventListener('error', rej, { once: true }); }
   }));
+  // as imagens da escolha vêm no HTML como data-src: só entram depois que a capa abre (não disputam a abertura)
+  const attachSrc = (el) => { if (el && !el.getAttribute('src') && el.dataset.src) el.src = el.dataset.src; };
   function startSources() {
+    attachSrc(img); attachSrc(extImg);
     if (!srcLo) { srcLo = new Image(); srcLo.decoding = 'async'; srcLo.src = img.getAttribute('src'); decode(srcLo).then(() => { loOk = true; refreshLayers(); }, () => {}); }
     if (!srcHi && !mobile && img.dataset.hi) { srcHi = new Image(); srcHi.decoding = 'async'; srcHi.src = img.dataset.hi; decode(srcHi).then(() => { hiOk = true; refreshLayers(); }, () => {}); }
     if (extImg && !extOk) decode(extImg).then(() => { if (!extOk) { extOk = true; refreshLayers(); } }, () => {});
@@ -592,6 +595,7 @@ export async function initMap({ lead }) {
   const prep = () => {
     if (prepped) return;
     prepped = true;
+    attachSrc(img); attachSrc(extImg);
     (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => idle(() => { try { startSources(); makeStrips(); refreshLayers(); } catch (e) { /* tenta de novo na hora */ } }));
   };
   if (document.documentElement.classList.contains('is-loading')) { window.addEventListener('bdm:capa', prep, { once: true }); setTimeout(prep, 10000); }

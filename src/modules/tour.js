@@ -161,6 +161,14 @@ export function initTour({ reduce, lenis, capa, barH }) {
   // uma ficha aberta por cima da parada (lugares.js) recebe os gestos no lugar do passeio
   let hold = null;
   let introLock = root.classList.contains('is-loading');
+  // o que não aparece na abertura espera a capa abrir (com trava de 10 s, se o aviso não vier)
+  const afterCapa = (f) => {
+    if (!introLock) { f(); return; }
+    let done = false;
+    const go = () => { if (!done) { done = true; f(); } };
+    window.addEventListener('bdm:capa', go, { once: true });
+    setTimeout(go, 10000);
+  };
 
   // ---------- geometria: o quadro (16:9 no computador, recorte 9:16 no celular) cobrindo a tela ----------
   function frameRect(r) {
@@ -170,6 +178,15 @@ export function initTour({ reduce, lenis, capa, barH }) {
     return { x: (W - fw * s) / 2, y: (H - fh * s) / 2, w: fw * s, h: fh * s, W, H };
   }
   const LAYOUT = window.__TOUR_LAYOUT || {};
+  // a camada da frente de cada parada só baixa quando a parada está perto (a seguinte, ou a que entra na tela),
+  // não na abertura
+  const fronts = new Set();
+  function wantFront(r, id) {
+    if (!id || fronts.has(id) || !r.stops[id]) return;
+    fronts.add(id);
+    const f = r.stops[id].querySelector('.stop__front');
+    if (f && f.dataset.want && f.dataset.src !== f.dataset.want) { f.dataset.src = f.dataset.want; f.src = f.dataset.want; }
+  }
   function layoutStops(r) {
     const fr = frameRect(r);
     for (const id of Object.keys(r.stops)) {
@@ -268,13 +285,14 @@ export function initTour({ reduce, lenis, capa, barH }) {
       }
       if (k) k.classList.toggle('is-off', kickOff);
       if (f) f.style.visibility = frontOff ? 'hidden' : '';
-      if (f && !L.front && f.hasAttribute('src')) { f.removeAttribute('src'); f.dataset.src = ''; }
+      if (f && !L.front) { f.dataset.want = ''; if (f.hasAttribute('src')) { f.removeAttribute('src'); f.dataset.src = ''; } }
       if (f && L.front) {
         const [x0, y0, x1, y1] = L.front;
         f.style.left = (fr.x + x0 * fr.w).toFixed(1) + 'px'; f.style.top = (fr.y + y0 * fr.h).toFixed(1) + 'px';
         f.style.width = ((x1 - x0) * fr.w).toFixed(1) + 'px'; f.style.height = ((y1 - y0) * fr.h).toFixed(1) + 'px';
         const src = `${BASE}stops/${id}-front-${V}.webp`;
-        if (f.dataset.src !== src) { f.dataset.src = src; f.src = src; }
+        f.dataset.want = src;
+        if (fronts.has(id) && f.dataset.src !== src) { f.dataset.src = src; f.src = src; }
       }
       const svg = el.querySelector('.stop__lines');
       const labs = [...el.querySelectorAll('.stop__lab')];
@@ -438,6 +456,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
   function showStop(r, id, on) {
     const el = r.stops[id];
     if (!el) return;
+    if (on) wantFront(r, id);
     const was = el.classList.contains('is-on');
     el.classList.toggle('is-on', on);
     el.setAttribute('aria-hidden', on ? 'false' : 'true');
@@ -579,11 +598,12 @@ export function initTour({ reduce, lenis, capa, barH }) {
         const n2 = r.steps[i + 2];
         if (n2 && n2.travel && codec && !reduce && !NET.lite) fetchBlob(travelURL(n2.travel)).catch(() => {});
       });
-      loadStill(nx.id === 'map' ? 'p7' : nx.id); bandPrefetch(nx.id);
+      loadStill(nx.id === 'map' ? 'p7' : nx.id); bandPrefetch(nx.id); wantFront(r, nx.id);
     }
     if (auto) scheduleAuto();
   }
   async function travel(r, next, gen = r.gen) {
+    wantFront(r, next.id);
     const v = await prepare(r, next.travel);
     if (gen !== r.gen) return;
     if (!v) { await showStill(r, next.id, 600); return; }
@@ -929,7 +949,8 @@ export function initTour({ reduce, lenis, capa, barH }) {
     codec = await pickCodec(codecList());
     root.classList.toggle('tour-novideo', !codec);
     relayout();
-    if (B && B.step === 0) showStill(B, 'b0', 0);
+    // a imagem parada do 2º trecho (b0) fica bem abaixo da capa: baixa depois que ela abre
+    if (B && B.step === 0) afterCapa(() => { if (B.step === 0) showStill(B, 'b0', 0); });
   }).catch(() => { root.classList.add('tour-novideo'); });
 
   window.addEventListener('resize', relayout, { passive: true });

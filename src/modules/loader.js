@@ -44,15 +44,18 @@ export function initLoader({ rosacea, lenis, reels }) {
     if (document.readyState === 'complete') res();
     else window.addEventListener('load', res, { once: true });
   }).then(() => { got.page = 1; });
-  // as camadas da capa (céu e terra), decodificadas antes de abrir
+  // as camadas da capa (céu e terra), decodificadas antes de abrir. Espera a própria imagem da página: uma cópia
+  // pedida aqui baixava a terra duas vezes (a capa troca a fonte antes, e o currentSrc ainda vinha vazio)
   const imgs = [...document.querySelectorAll('.capa__frame img')];
   let n = 0;
-  const photos = Promise.all(imgs.map((el) => {
-    const im = new Image();
-    im.decoding = 'async';
-    im.src = el.currentSrc || el.getAttribute('src');
-    return (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { n++; got.photos = n / imgs.length; });
-  })).then(() => { got.photos = 1; });
+  const loaded = (el) => (el.complete ? Promise.resolve() : new Promise((res) => {
+    el.addEventListener('load', res, { once: true });
+    el.addEventListener('error', res, { once: true });
+  }));
+  const photos = Promise.all(imgs.map((el) => loaded(el)
+    .then(() => (el.naturalWidth && el.decode ? el.decode() : null))
+    .catch(() => {})
+    .then(() => { n++; got.photos = n / imgs.length; }))).then(() => { got.photos = 1; });
   // a primeira cena do passeio, byte a byte
   const scene = (reels && reels.firstScene ? reels.firstScene((f) => { got.scene = Math.max(got.scene, f); }) : Promise.resolve())
     .then(() => { got.scene = 1; }, () => { got.scene = 1; });
