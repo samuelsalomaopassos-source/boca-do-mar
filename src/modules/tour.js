@@ -105,6 +105,7 @@ function fetchBlob(url, onProgress) {
     const parts = [];
     let got = 0;
     netOpen();
+    let tY = performance.now();
     try {
       for (;;) {
         const { done, value } = await rd.read();
@@ -112,6 +113,9 @@ function fetchBlob(url, onProgress) {
         parts.push(value); got += value.length; netData(value.length);
         if (len) got1.set(url, got / len);
         if (onProgress && len) onProgress(got / len);
+        // na rede rápida os pedaços chegam de uma vez e a leitura virava uma tarefa longa (até 0,16 s no meio do
+        // trecho): devolve a vez à página a cada 8 ms
+        if (performance.now() - tY > 8) { await new Promise((res) => setTimeout(res, 0)); tY = performance.now(); }
       }
     } finally { netClose(); }
     got1.set(url, 1);
@@ -189,7 +193,18 @@ export function initTour({ reduce, lenis, capa, barH }) {
   }
   function layoutStops(r) {
     const fr = frameRect(r);
-    for (const id of Object.keys(r.stops)) {
+    const ids = Object.keys(r.stops);
+    // as medidas primeiro, todas de uma vez: ler o tamanho de uma etiqueta logo depois de mexer em outra obrigava o
+    // navegador a refazer a página inteira a cada etiqueta (0,1 a 0,2 s travados ao abrir e a cada mudança de tela)
+    // (a largura e a altura delas não dependem do lado nem da posição)
+    const top0 = (barH ? barH() : 64) + 14;
+    ids.forEach((id) => { const L = (LAYOUT[id] || {})[V]; if (L) r.stops[id].querySelectorAll('.stop__lab').forEach((lab, i) => { if ((L.labs || [])[i]) lab.hidden = false; }); });
+    const sizes = {};
+    ids.forEach((id) => {
+      const el = r.stops[id], k = el.querySelector('.stop__kick');
+      sizes[id] = { kh: k ? k.offsetHeight : 0, labs: [...el.querySelectorAll('.stop__lab')].map((lab) => [lab.offsetWidth, lab.offsetHeight]) };
+    });
+    for (const id of ids) {
       const el = r.stops[id];
       const L = (LAYOUT[id] || {})[V];
       el.style.setProperty('--fw', fr.w.toFixed(1) + 'px');
@@ -202,8 +217,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
       const ink = L.ink || [];
       el.classList.toggle('ink-labs', ink.includes('labs'));
       el.classList.toggle('ink-kick', ink.includes('kick'));
-      // o que está à vista: a barra em cima; embaixo, a linha do passeio (e a barra do navegador no celular)
-      const top0 = (barH ? barH() : 64) + 14;
+      // o que está à vista: a barra em cima (top0); embaixo, a linha do passeio (e a barra do navegador no celular)
       const bot0 = Math.min(fr.H, window.innerHeight) - 30;
       const t = el.querySelector('.stop__title');
       if (t && L.title) {
@@ -275,7 +289,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
           } else if (hasT && !movable && L.title.top != null) {
             // título preso à cena (o do arco): se o olho, ao descer, encostar no alto do título, ele sai
             const tTop = P([0, L.title.top])[1];
-            if (ky + dk + k.offsetHeight > tTop - 8) { kickOff = true; dk = 0; }
+            if (ky + dk + sizes[id].kh > tTop - 8) { kickOff = true; dk = 0; }
           }
         }
         if (movable && !grouped && ty < top0) dt = top0 - ty;
@@ -306,7 +320,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
         let align = g.align || 'l';
         lab.dataset.side = side; lab.dataset.align = align;
         // o texto fica inteiro na tela: troca o lado se passar da borda e encurta a linha se passar do alto/baixo
-        const lw = lab.offsetWidth, lh = lab.offsetHeight, m = 12;
+        const [lw, lh] = sizes[id].labs[i], m = 12;
         if (align === 'l' && b[0] + lw > fr.W - m && b[0] - lw >= m) align = 'r';
         else if (align === 'r' && b[0] - lw < m && b[0] + lw <= fr.W - m) align = 'l';
         lab.dataset.align = align;

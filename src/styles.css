@@ -154,8 +154,11 @@ figure { margin: 0; }
 .hero.is-fading .capa__sky, .hero.is-fading .capa__land { will-change: opacity; }
 .capa__sky img, .capa__land img { display: block; width: 100%; height: 100%; object-fit: fill; max-width: none; }
 .capa__word { position: absolute; left: 50%; bottom: calc(100% - var(--word-base, 47%)); width: var(--word-w, 82%); color: #FFF8EC;
-  transform: translate(-50%, 0); will-change: transform; opacity: var(--fade);
-  filter: drop-shadow(0 6px 22px rgba(96, 52, 18, .3)) drop-shadow(0 1px 2px rgba(96, 52, 18, .18)); }
+  transform: translate(-50%, 0); will-change: transform; opacity: var(--fade); }
+/* a sombra (e o borrado do reflexo) fica no filho, não na camada que se move: assim ela é desenhada uma vez só,
+   e não a cada quadro em que a rosácea gira por trás (na TV espelhada isso derrubava os quadros por segundo) */
+.capa__word:not(.capa__word--refl) > .capa__w { filter: drop-shadow(0 6px 22px rgba(96, 52, 18, .3)) drop-shadow(0 1px 2px rgba(96, 52, 18, .18)); }
+.capa__word--refl > .capa__w { filter: blur(1.8px); }
 .capa__w { display: block; }
 .capa__w svg { display: block; width: 100%; height: auto; }
 .capa__w--stack { display: none; }
@@ -164,7 +167,7 @@ figure { margin: 0; }
 /* o nome refletido no mar: invertido, borrado, sumindo para baixo */
 .capa__refl { position: absolute; left: 0; right: 0; top: var(--water, 74.5%); bottom: 0; overflow: hidden; pointer-events: none;
   -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.55) 22%, transparent 58%); mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.55) 22%, transparent 58%); }
-.capa__word--refl { top: 0; bottom: auto; transform: translate(-50%, 0) scaleY(-1); opacity: calc(var(--fade) * var(--refl, .42)); filter: blur(1.8px); mix-blend-mode: soft-light; }
+.capa__word--refl { top: 0; bottom: auto; transform: translate(-50%, 0) scaleY(-1); opacity: calc(var(--fade) * var(--refl, .42)); mix-blend-mode: soft-light; }
 /* a rosácea: na tela de carregamento fica no centro da tela; na capa sobe e vira o sol (capa.js põe as medidas) */
 .hero__sun { position: absolute; left: calc(var(--lx, 50%) - var(--ls, 300px) / 2); top: calc(var(--ly, 40%) - var(--ls, 300px) / 2);
   width: var(--ls, 300px); height: var(--ls, 300px); will-change: transform; opacity: var(--fade); }
@@ -884,7 +887,7 @@ a.contato__row { transition: color .25s; }
 .hero--m .capa__sky { isolation: isolate; }
 .hero--m .capa__sky::after { content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: var(--grade, 1);
   background: linear-gradient(180deg, rgb(120, 140, 172) 0%, rgb(196, 170, 168) 22%, rgb(236, 190, 150) 36%, rgb(255, 236, 214) 46%, #fff 52%); }
-.hero--m .capa__word:not(.capa__word--refl) { filter: drop-shadow(0 8px 28px rgba(96, 52, 18, .42)) drop-shadow(0 1px 2px rgba(96, 52, 18, .26)); }
+.hero--m .capa__word:not(.capa__word--refl) > .capa__w { filter: drop-shadow(0 8px 28px rgba(96, 52, 18, .42)) drop-shadow(0 1px 2px rgba(96, 52, 18, .26)); }
 .hero--m .hero__body { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 22px;
   padding: 0 22px calc(18px + var(--tb)); }
 .hero--m .hero__body::before { height: calc(100% + 110px);

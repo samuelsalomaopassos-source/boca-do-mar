@@ -102,20 +102,26 @@ export function initRosacea({ canvas, getLevel = () => 0, reduce = false, formed
     pointer.ty = (e.clientY / window.innerHeight - 0.5) * 2;
   }, { passive: true });
 
-  let visible = true;
+  let visible = true, covered = false;
   const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; }, { threshold: 0 });
   io.observe(canvas);
 
-  const t0 = performance.now();
+  let t0 = performance.now();
   let last = t0, spin = 0, scroll = 0;
   const INTRO = reduce || formed ? 0 : 2.4;
 
+  // montada e parada, ela gira devagar: 30 quadros por segundo bastam (metade do trabalho da placa de vídeo, que na
+  // TV espelhada também está codificando a tela). Montando, ou com o ponteiro mexendo, vai no ritmo da tela.
   function frame(now) {
     requestAnimationFrame(frame);
-    if (!visible || document.hidden) { last = now; return; }
+    if (!visible || covered || document.hidden) { last = now; return; }
     const t = (now - t0) / 1000;
+    const settled = t > INTRO + 0.4;
+    const moving = Math.abs(pointer.tx - pointer.x) > 0.003 || Math.abs(pointer.ty - pointer.y) > 0.003;
+    if (settled && !moving && now - last < 30) return;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const level = getLevel();
+    const kp = 1 - Math.pow(0.94, dt * 60);   // o mesmo 0,06 por quadro a 60 por segundo, em qualquer ritmo
 
     petals.forEach((p) => {
       const u = reduce || formed ? 1 : Math.min(1, Math.max(0, (t - p.delay) / 1.5));
@@ -126,11 +132,10 @@ export function initRosacea({ canvas, getLevel = () => 0, reduce = false, formed
       p.mesh.scale.setScalar(s);
     });
 
-    const settled = t > INTRO;
-    spin += dt * (settled ? 0.16 + level * 0.9 : 0.05);
+    spin += dt * (t > INTRO ? 0.16 + level * 0.9 : 0.05);
     group.rotation.z = -spin;
-    pointer.x += (pointer.tx - pointer.x) * 0.06;
-    pointer.y += (pointer.ty - pointer.y) * 0.06;
+    pointer.x += (pointer.tx - pointer.x) * kp;
+    pointer.y += (pointer.ty - pointer.y) * kp;
     scroll = Math.min(1, window.scrollY / window.innerHeight);
     tilt.rotation.x = pointer.y * 0.32 + scroll * 0.9;
     tilt.rotation.y = pointer.x * 0.38;
@@ -139,6 +144,15 @@ export function initRosacea({ canvas, getLevel = () => 0, reduce = false, formed
     tilt.position.y = scroll * 0.6;
     renderer.render(scene, camera);
   }
-  requestAnimationFrame(frame);
-  return { resize };
+  // os shaders compilam fora da página antes do 1º quadro (o 1º desenho travava a tela de carregamento por meio
+  // segundo); a montagem começa quando estiverem prontos
+  const go = () => { t0 = last = performance.now(); requestAnimationFrame(frame); };
+  if (renderer.extensions.has('KHR_parallel_shader_compile')) {
+    let went = false;
+    const once = () => { if (!went) { went = true; go(); } };
+    renderer.compileAsync(scene, camera).then(once, once);
+    setTimeout(once, 1500);
+  } else go();
+  // coberta pela capa (o sol já se pôs atrás das copas): não desenha
+  return { resize, cover(v) { covered = !!v; } };
 }

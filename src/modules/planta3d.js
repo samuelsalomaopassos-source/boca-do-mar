@@ -440,6 +440,15 @@ export function initPlanta3D({ lenis, reduce }) {
       else renderer.compile(scene, camera);
     } catch (e) { /* desenha assim mesmo */ }
     TM.push(['shaders', performance.now()]); await tick();
+    // a sombra num pedaço à parte: os shaders dela só compilam no 1º desenho, que assim travava uns 0,4 s de uma vez.
+    // Aqui a cena sai num ponto só da tela (recorte de 1 px) e a sombra inteira; o desenho de verdade vem no pedaço seguinte
+    try {
+      renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true);
+      renderer.shadowMap.needsUpdate = true;
+      renderer.render(scene, camera);
+    } catch (e) { /* desenha assim mesmo */ }
+    renderer.setScissorTest(false);
+    TM.push(['sombra', performance.now()]); await tick();
     choreograph(); TM.push(['linha do tempo e 1º desenho', performance.now()]);
     return api;
 

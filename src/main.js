@@ -60,6 +60,15 @@ if (plantaSec) {
   };
   if (film) loadPlanta();
   else {
+    // a montagem trava a página em pedaços de até 0,3 s: melhor que aconteça com a pessoa parada lendo uma parada do
+    // passeio (o vídeo do mar segue tocando) do que na rolagem logo depois dele. Começa após 3 s parada numa parada.
+    let still = 0;
+    const watch = setInterval(() => {
+      if (planta && planta.ready) { clearInterval(watch); return; }
+      const pr = tour.progress();
+      still = pr && !pr.busy && pr.step >= 1 && !document.hidden ? still + 1 : 0;
+      if (still >= 3 && planta && planta.start) { clearInterval(watch); planta.start(); }
+    }, 1000);
     const idle = () => (window.requestIdleCallback ? requestIdleCallback(loadPlanta, { timeout: 2500 }) : setTimeout(loadPlanta, 600));
     if (document.readyState === 'complete') idle(); else window.addEventListener('load', idle, { once: true });
     new IntersectionObserver((es, io) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); loadPlanta(); } }, { rootMargin: '400% 0px' }).observe(plantaSec);

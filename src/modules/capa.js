@@ -138,7 +138,10 @@ export function initCapa({ reduce, rosacea }) {
     sun.style.translate = `${(-ptr.x * 9 * amp).toFixed(1)}px ${(e * sunDrop - ptr.y * 4 * amp).toFixed(1)}px`;
     // já atrás das copas, o nome, o sol e o reflexo saem de vez (senão apareceriam quando a terra se apaga)
     const gone = c > 0.8;
-    if (gone !== this_gone) { this_gone = gone; word.style.visibility = refl.style.visibility = sun.style.visibility = gone ? 'hidden' : ''; }
+    if (gone !== this_gone) {
+      this_gone = gone; word.style.visibility = refl.style.visibility = sun.style.visibility = gone ? 'hidden' : '';
+      if (rosacea && rosacea.cover) rosacea.cover(gone);   // escondida, a rosácea para de desenhar
+    }
     // a faixa escura da base entra igual à sombra do passeio (.reel__shade) e sai junto com as camadas,
     // que já deixam ver por baixo o primeiro quadro do trecho com a mesma sombra
     grade.style.opacity = (smooth(0.25, 0.84, c) * (1 - smooth(0.84, 1, c))).toFixed(3);
