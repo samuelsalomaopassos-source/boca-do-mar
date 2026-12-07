@@ -14,7 +14,7 @@ import { LAYOUT } from './modules/layout.js';
 import { writeOn } from './modules/write.js';
 import { initLugares } from './modules/lugares.js';
 import { initMenu } from './modules/menu.js';
-import { initPlanta } from './modules/planta.js';
+import { initPlanta3D } from './modules/planta3d.js';
 
 const root = document.documentElement;
 root.classList.add('js');
@@ -42,8 +42,8 @@ const tourUI = initTourUI({ tour });
 // os lugares da parada 04 (piscinas, quadras, rotatória): contorno, janela e ficha
 const lugares = initLugares({ tour, reduce });
 initMenu({ tour });
-// a implantação: a planta se desenha com a rolagem (prévia com GSAP ScrollTrigger)
-const planta = initPlanta({ lenis, reduce });
+// a implantação: a maquete 3D se monta com a rolagem (prévia com GSAP ScrollTrigger + Three.js)
+const planta = initPlanta3D({ lenis, reduce });
 // gancho para os testes (?film): só existe quando pedido
 if (new URLSearchParams(location.search).has('film')) window.__bdm = { tour, lenis, lugares, planta, write: (el, o) => writeOn(el, o) };
 initReveal({ reduce });

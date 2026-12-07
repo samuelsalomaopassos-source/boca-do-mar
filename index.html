@@ -305,12 +305,12 @@
       <p class="lazer__foot">Também na área de lazer: três chopanas, praça, parque infantil, memorial com espaço multiuso e pista de caminhada. Perspectivas ilustrativas.</p>
     </section>
 
-    <!-- 5. A implantação: a planta oficial se desenha com a rolagem (prévia com GSAP ScrollTrigger, planta.js).
-         O terreno, a avenida com as 3 rotatórias, as quadras, os lotes chegando do mar e o lazer; a planta deita em
-         perspectiva no meio. Números da planta urbanística (revisão 6) -->
+    <!-- 5. A implantação: uma maquete 3D do condomínio, feita em código a partir da planta oficial (revisão 6), que se
+         monta com a rolagem (prévia com GSAP ScrollTrigger + Three.js, planta3d.js): o terreno no amanhecer, a avenida
+         com o arco, as rotatórias e a rosácea, as quadras, os 571 lotes numa onda vinda do mar, o lazer e o verde -->
     <section class="planta" id="projeto" aria-labelledby="planta-title">
       <div class="planta__pin">
-        <div class="planta__view" aria-hidden="true"><div class="planta__cam" data-src="media/planta/planta.svg"></div></div>
+        <div class="planta__view" aria-hidden="true" data-src="media/planta/planta3d.json"></div>
         <header class="planta__head">
           <p class="planta__kicker">O projeto, em detalhes</p>
           <h2 class="planta__h" id="planta-title">O desenho do condomínio</h2>
