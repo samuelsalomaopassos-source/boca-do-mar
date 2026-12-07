@@ -14,7 +14,6 @@ import { LAYOUT } from './modules/layout.js';
 import { writeOn } from './modules/write.js';
 import { initLugares } from './modules/lugares.js';
 import { initMenu } from './modules/menu.js';
-import { initPlanta3D } from './modules/planta3d.js';
 
 const root = document.documentElement;
 root.classList.add('js');
@@ -42,10 +41,30 @@ const tourUI = initTourUI({ tour });
 // os lugares da parada 04 (piscinas, quadras, rotatória): contorno, janela e ficha
 const lugares = initLugares({ tour, reduce });
 initMenu({ tour });
-// a implantação: a maquete 3D se monta com a rolagem (prévia com GSAP ScrollTrigger + Three.js)
-const planta = initPlanta3D({ lenis, reduce });
 // gancho para os testes (?film): só existe quando pedido
-if (new URLSearchParams(location.search).has('film')) window.__bdm = { tour, lenis, lugares, planta, write: (el, o) => writeOn(el, o) };
+const film = new URLSearchParams(location.search).has('film');
+if (film) window.__bdm = { tour, lenis, lugares, planta: null, write: (el, o) => writeOn(el, o) };
+// a implantação: a maquete 3D (GSAP ScrollTrigger + Three.js, planta3d.js) vem num arquivo à parte, que só chega depois
+// que a página abriu (ou quando a seção se aproxima); a maquete em si só é montada perto da seção
+let planta = null;
+const plantaSec = document.querySelector('.planta');
+if (plantaSec) {
+  if (reduce) plantaSec.classList.add('is-static');
+  let asked = false;
+  const loadPlanta = () => {
+    if (asked) return; asked = true;
+    import('./modules/planta3d.js').then((m) => {
+      planta = m.initPlanta3D({ lenis, reduce });
+      if (window.__bdm) window.__bdm.planta = planta;
+    }).catch(() => { plantaSec.classList.add('is-static', 'is-flat'); window.dispatchEvent(new Event('resize')); });
+  };
+  if (film) loadPlanta();
+  else {
+    const idle = () => (window.requestIdleCallback ? requestIdleCallback(loadPlanta, { timeout: 2500 }) : setTimeout(loadPlanta, 600));
+    if (document.readyState === 'complete') idle(); else window.addEventListener('load', idle, { once: true });
+    new IntersectionObserver((es, io) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); loadPlanta(); } }, { rootMargin: '400% 0px' }).observe(plantaSec);
+  }
+}
 initReveal({ reduce });
 initMap({ lead, lenis }).then((map) => {
   if (!map) return;

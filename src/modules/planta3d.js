@@ -1,4 +1,4 @@
-// A implantação em 3D (prévia com GSAP ScrollTrigger + Three.js): uma maquete do condomínio, feita em código a partir
+// A implantação em 3D (GSAP ScrollTrigger + Three.js): uma maquete do condomínio, feita em código a partir
 // da planta oficial (revisão 6), que se monta conforme a pessoa rola, com a câmera voando como um drone.
 //   01 o terreno: a maquete aparece no amanhecer, com o sol nascendo no mar, e o perímetro se acende (a área conta)
 //   02 a avenida: as ruas se abrem a partir da portaria (o arco), a câmera voa pela Avenida Ricardolorena; os canteiros,
@@ -42,14 +42,26 @@ export function initPlanta3D({ lenis, reduce }) {
   const mqMobile = window.matchMedia('(max-width: 899px), (max-aspect-ratio: 1/1)');
   const api = { tl: null, st: null, ready: null, render: () => {} };
   const film = new URLSearchParams(location.search).has('film');
+  // movimento reduzido: a seção já nasce parada (a página não muda de altura quando a maquete fica pronta)
+  if (reduce) sec.classList.add('is-static');
+
+  // sem WebGL (ou sem o arquivo da maquete): a seção vira texto parado, os cinco números em lista, sem a cena
+  const flat = (e) => {
+    if (api.st) { api.st.kill(); api.st = null; }
+    if (api.tl) { api.tl.kill(); api.tl = null; }
+    gsap.set([...steps, head], { clearProps: 'opacity,visibility,transform' });
+    gsap.set(bar, { clearProps: 'transform' }); gsap.set([legend, fonte], { clearProps: 'opacity' });
+    sec.classList.add('is-static', 'is-flat');
+    window.dispatchEvent(new Event('resize'));   // a página ficou mais curta: o dossiê e a rolagem remedem
+    if (window.__bdm) window.__bdm.plantaErr = String((e && e.stack) || e);
+  };
 
   // a maquete só é montada quando a seção chega perto (no filme, já)
   let started = false;
   const start = () => {
     if (started) return api.ready;
     started = true;
-    api.ready = fetch(view.dataset.src).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then(build)
-      .catch((e) => { if (window.__bdm) window.__bdm.plantaErr = String((e && e.stack) || e); });
+    api.ready = fetch(view.dataset.src).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then(build).catch(flat);
     return api.ready;
   };
   if (film) start();
@@ -86,13 +98,18 @@ export function initPlanta3D({ lenis, reduce }) {
 
     // ---------- cena, câmera, luz do amanhecer ----------
     const mobile = () => mqMobile.matches;
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    // o contexto WebGL2 é pedido aqui: sem ele (aparelho sem suporte ou desligado), a seção vira texto parado (flat)
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl2', { alpha: false, depth: true, stencil: false, antialias: true, premultipliedAlpha: true,
+      preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
+    if (!gl) throw new Error('sem WebGL2');
+    const renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile() ? 1.75 : 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;   // o PCFSoft saiu do three (r187): era trocado por este, com aviso
     renderer.shadowMap.autoUpdate = false;   // a sombra só é refeita quando alguma peça muda (a câmera andando não muda a sombra)
     renderer.domElement.className = 'planta__gl';
     renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -101,7 +118,7 @@ export function initPlanta3D({ lenis, reduce }) {
     const scene = new THREE.Scene();
     const HORIZ = new THREE.Color(0xf0b285);
     scene.fog = new THREE.Fog(HORIZ, 1300, 4600);
-    const camera = new THREE.PerspectiveCamera(30, 1, 1, 12000);
+    const camera = new THREE.PerspectiveCamera(30, 1, 10, 12000);   // nada chega a 10 m da câmera: mais precisão de profundidade no horizonte
 
     // o sol nasce no mar (leste, um pouco ao sul em dezembro): luz baixa e quente, sombras longas para o oeste
     const sunDir = new THREE.Vector3(1, 0.62, 0.36).normalize();
@@ -167,16 +184,20 @@ export function initPlanta3D({ lenis, reduce }) {
     const mesh = (g, m, o = {}) => { const me = new THREE.Mesh(g, m); me.castShadow = o.cast !== false; me.receiveShadow = o.recv !== false; if (o.depth) me.customDepthMaterial = o.depth; scene.add(me); return me; };
 
     // ---------- o chão em volta: base escura, a Avenida Atlântica, a praia e o mar ----------
-    const base = mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2).translate(0, -0.05, 0), std(0x1b4a4c), { cast: false });
+    // a orla e o chão seguem até sumir na névoa (nenhuma ponta de faixa ou de chão aparece antes do horizonte)
+    const FAR = 40000;   // pixels do mapa (8 km)
+    // o chão fica um pouco atrás na profundidade: longe, a praia e o mar não brigam com ele (listras)
+    const base = mesh(new THREE.PlaneGeometry(2 * FAR / PXM + 1000, 2 * FAR / PXM + 1000).rotateX(-Math.PI / 2).translate(0, -0.05, 0),
+      std(0x1b4a4c, { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }), { cast: false });
     const [ea, eb, ey0, ey1] = d.leste;
     const strip = (o1, o2, ya, yb, yH, color, mo, recv = true) => {
       const q = [[ea * ya + eb + o1, ya], [ea * ya + eb + o2, ya], [ea * yb + eb + o2, yb], [ea * yb + eb + o1, yb]];
       return mesh(slab([q], yH, 0), std(color, mo), { cast: false, recv });
     };
-    strip(10, 82, ey0 - 2600, ey1 + 2600, 0.12, 0x56676b);                    // Avenida Atlântica
-    strip(82, 430, ey0 - 2600, ey1 + 2600, 0.1, 0xe7d3ad);                    // praia
-    strip(424, 444, ey0 - 2600, ey1 + 2600, 0.11, 0xf6efe2);                  // espuma
-    strip(440, 18000, ey0 - 9000, ey1 + 9000, 0.06, 0x0f86a0, { roughness: 0.12, metalness: 0.1 }, false);  // mar (sem sombra: rasante, dava listras)
+    strip(10, 82, ey0 - FAR, ey1 + FAR, 0.12, 0x56676b);                      // Avenida Atlântica
+    strip(82, 430, ey0 - FAR, ey1 + FAR, 0.1, 0xe7d3ad);                      // praia
+    strip(424, 444, ey0 - FAR, ey1 + FAR, 0.11, 0xf6efe2);                    // espuma
+    strip(440, FAR, ey0 - FAR, ey1 + FAR, 0.06, 0x0f86a0, { roughness: 0.12, metalness: 0.1 }, false);  // mar (sem sombra: rasante, dava listras)
 
     await mark('chão');
     // ---------- o terreno, o perímetro aceso ----------
@@ -347,8 +368,9 @@ export function initPlanta3D({ lenis, reduce }) {
 
     // ---------- tamanho e desenho ----------
     let W = 0, H = 0;
+    let still = false;   // movimento reduzido: um quadro só, numa moldura abaixo do título (sem texto por cima)
     function size() {
-      W = pin.clientWidth; H = pin.clientHeight;
+      W = view.clientWidth || pin.clientWidth; H = view.clientHeight || pin.clientHeight;
       renderer.setSize(W, H, false);
       camera.aspect = W / H; camera.fov = mobile() ? 50 : 30; camera.updateProjectionMatrix();
     }
@@ -361,15 +383,17 @@ export function initPlanta3D({ lenis, reduce }) {
       const sig = [U.rise.value, U.quad.value, U.palmA.value, U.palmV.value, lazer.scale.y, rosa.scale.x, rosa.rotation.y, arco.scale.x,
         cant.map((m) => m.scale.y).join(), rots.map((g) => g.scale.x).join(), verde.map((m) => m.scale.y).join()].join('|');
       if (sig !== shadowSig) { shadowSig = sig; renderer.shadowMap.needsUpdate = true; }
-      const mob = mobile(), m = mob ? cam.m : 1, sx = mob ? cam.mx : 0;
+      const mob = mobile(), m = mob ? (still ? 1.2 : cam.m) : 1, sx = mob && !still ? cam.mx : 0;   // no quadro parado do celular, mais perto
       camera.position.set(cam.tx + sx + (cam.px - cam.tx) * m, cam.ty + (cam.py - cam.ty) * m, cam.tz + (cam.pz - cam.tz) * m);
       camera.lookAt(T3.set(cam.tx + sx, cam.ty, cam.tz));
       // no computador o texto fica à esquerda: a maquete anda um pouco para a direita da tela
-      camera.setViewOffset(W, H, mobile() ? 0 : -W * 0.14, mobile() ? -H * 0.1 : 0, W, H);
+      camera.setViewOffset(W, H, still || mob ? 0 : -W * 0.14, !still && mob ? -H * 0.1 : 0, W, H);
       renderer.render(scene, camera);
       placeLabels(W, H);
     }
     api.render = render;
+    // o celular pode tirar a placa de vídeo da página (memória cheia); quando ela volta, a cena e a sombra são refeitas
+    renderer.domElement.addEventListener('webglcontextrestored', () => { shadowSig = ''; render(); });
     ScrollTrigger.addEventListener('refreshInit', () => { size(); });
     ScrollTrigger.addEventListener('refresh', () => render());
 
@@ -403,13 +427,18 @@ export function initPlanta3D({ lenis, reduce }) {
     api.sceneParts = { U, perim, rota, dot, cant, rots, rosa, arco, lazer, verde, labels, cam, POSE, PSEG, RSG, RSEG, rotaPath, lotsPast, lxMin, lxMax, labPort, labLaz, labMar, terra, quadras, lotes, ruas, base, sky };
 
     if (reduce) {
-      sec.classList.add('is-static');
+      sec.classList.add('is-static'); still = true;
       showAll(); Object.assign(cam, POSE.fim); size(); render();
+      window.addEventListener('resize', () => { size(); render(); }, { passive: true });
       return api;
     }
     // os shaders compilam sem travar a página (onde o navegador deixa) antes do primeiro desenho
     size(); Object.assign(cam, POSE.alto);
-    try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (e) { /* desenha assim mesmo */ }
+    // (o iPhone não tem a extensão de compilar em paralelo: lá compila de uma vez, sem o aviso do three no console)
+    try {
+      if (renderer.extensions.has('KHR_parallel_shader_compile')) await renderer.compileAsync(scene, camera);
+      else renderer.compile(scene, camera);
+    } catch (e) { /* desenha assim mesmo */ }
     TM.push(['shaders', performance.now()]); await tick();
     choreograph(); TM.push(['linha do tempo e 1º desenho', performance.now()]);
     return api;
@@ -492,7 +521,8 @@ export function initPlanta3D({ lenis, reduce }) {
       });
       api.tl = tl;
       api.st = ScrollTrigger.create({ trigger: sec, start: 'top top', end: 'bottom bottom', animation: tl, scrub: true, invalidateOnRefresh: false });
-      tl.progress(0); render();
+      // quem chega no meio da seção antes de a maquete ficar pronta já vê a etapa daquele ponto
+      tl.progress(0); tl.progress(api.st.progress); render();
     }
   }
   return api;
