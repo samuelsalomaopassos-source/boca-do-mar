@@ -451,8 +451,10 @@ export function initTour({ reduce, lenis, capa, barH }) {
           guard = setTimeout(done, ((nxt.duration || (L[kind] && L[kind].dur) || 5) + 1.5) * 1000);
         }).catch(() => res(live() ? 'fail' : false));
       };
-      if (nxt.dataset.src === blob && nxt.readyState >= 2) start();
-      else { nxt.dataset.src = blob; nxt.addEventListener('loadeddata', start, { once: true }); nxt.src = blob; }
+      // é o play() que carrega o vídeo: no Safari (iPhone) o "loadeddata" não vem antes dele (preload="none"),
+      // e a faixa ficava esperando para sempre, sem o nome na areia
+      if (nxt.dataset.src !== blob) { nxt.dataset.src = blob; nxt.src = blob; }
+      start();
     })).catch(() => 'fail');
   }
   function bandOff(r, ms = 300) {
@@ -475,7 +477,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
     el.classList.toggle('is-on', on);
     el.setAttribute('aria-hidden', on ? 'false' : 'true');
     const t = el.querySelector('.stop__title');
-    clearTimeout(el._wt);
+    clearTimeout(el._wt); clearTimeout(el._bt);
     if (on && !was) {
       // o título entra como se fosse escrito (a escrita na areia corre no plano do chão). Onde o mar escreve o nome
       // (vídeos da faixa), o título da página só fica para leitores de tela; se o vídeo não tocar, ele aparece.
@@ -488,9 +490,18 @@ export function initTour({ reduce, lenis, capa, barH }) {
         el.classList.toggle('has-band', named);
         const via = r.viaTravel;
         r.viaTravel = false;
-        bandPlay(r, id, via && B.in ? 'in' : 'idle').then((ok) => {
-          if (named && ok === 'fail' && el.classList.contains('is-on')) { el.classList.remove('has-band'); writeTitle(); }
-        });
+        // se o vídeo do mar não tocar (ou não aparecer em 3,5 s), o nome entra escrito pela página, no mesmo lugar
+        let settled = false;
+        const fallback = () => {
+          if (settled) return;
+          settled = true;
+          if (!el.classList.contains('is-on') || !el.classList.contains('has-band')) return;
+          bandOff(r, 200);
+          el.classList.remove('has-band');
+          writeTitle();
+        };
+        bandPlay(r, id, via && B.in ? 'in' : 'idle').then((ok) => { if (named && ok === 'fail') fallback(); });
+        if (named) el._bt = setTimeout(() => { if (!(bandOn(r) && r.bandId === id)) fallback(); else settled = true; }, 3500);
         if (!named) writeTitle();
       } else {
         el.classList.remove('has-band');
@@ -524,7 +535,9 @@ export function initTour({ reduce, lenis, capa, barH }) {
       const ok = () => { v.removeEventListener('loadeddata', ok); res(v); };
       v.addEventListener('loadeddata', ok);
       v.src = url;
-      setTimeout(() => res(v), 4000);
+      // no Safari (iPhone) o "loadeddata" só vem depois do play() (preload="none"): esperar 4 s aqui segurava o trecho
+      // seguinte depois do gesto. O play() do trecho carrega o vídeo; a imagem da parada fica por cima até o 1º quadro.
+      setTimeout(() => res(v), 600);
     })).catch(() => null);
     return v._ready;
   }
