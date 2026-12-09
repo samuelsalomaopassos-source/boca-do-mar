@@ -227,7 +227,9 @@ figure { margin: 0; }
 .reel__vid { z-index: 1; }
 .reel__still { z-index: 2; }
 /* o mar em laço na parada: só a faixa de baixo do quadro (posição escrita pelo tour.js), fundida à imagem pelo alto */
-.reel__media > .reel__loop { z-index: 4; display: block; object-fit: fill; opacity: 0; pointer-events: none; }
+/* (max-width: none: em tela mais alta que o quadro — o app no iPhone — a faixa é mais larga que a tela; o limite geral de
+   100% a espremia e ela ficava torta, com uma tira da imagem aparecendo do lado direito) */
+.reel__media > .reel__loop { z-index: 4; display: block; object-fit: fill; max-width: none; opacity: 0; pointer-events: none; }
 /* onde o mar escreve o nome (vídeos da faixa), o título da página fica só para leitores de tela */
 /* onde o vídeo da faixa traz o nome escrito pelo mar, o título da página fica só para leitores de tela */
 .stop.has-band .stop__title { opacity: 0 !important; }
