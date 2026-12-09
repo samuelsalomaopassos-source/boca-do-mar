@@ -1,0 +1,21 @@
+{
+  "name": "Boca do Mar · Lotes à beira-mar em Alcobaça",
+  "short_name": "Boca do Mar",
+  "description": "O passeio pelo Condomínio Boca do Mar, em Alcobaça, Bahia, e o mapa dos 571 lotes. Funciona sem internet.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#0A2E36",
+  "theme_color": "#0A2E36",
+  "categories": ["lifestyle", "business"],
+  "icons": [
+    { "src": "icons/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

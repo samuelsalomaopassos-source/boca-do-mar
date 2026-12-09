@@ -977,6 +977,8 @@ export function initTour({ reduce, lenis, capa, barH }) {
 
   return {
     R, ready, tick, progress, watchScroll, onChange: (f) => listeners.add(f),
+    // o recorte e o formato de vídeo deste aparelho (o app sem internet guarda os mesmos)
+    media: () => ready.then(() => ({ v: V, codec: codec ? codec.id : null })),
     setMap(m) { map = m; },
     goStart, goMap, leaveFor, startAuto, stopAuto, isAuto: () => auto,
     hold(fn) { hold = fn || null; },

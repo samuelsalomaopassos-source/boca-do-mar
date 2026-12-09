@@ -9,6 +9,8 @@ const BASE = 'media/lugares/';
 const MX0 = 1312, MW = 1215;   // recorte do celular dentro do quadro 4K
 const NS = 'http://www.w3.org/2000/svg';
 const SRC = ['av1', 'video/mp4; codecs="av01.0.08M.08"'], SRC2 = ['hevc', 'video/mp4; codecs="hvc1.1.6.L120.90"'], SRC3 = ['h264', 'video/mp4; codecs="avc1.640028"'];
+// o vídeo dos lugares: o navegador toca o primeiro formato que aceitar (o app sem internet guarda o mesmo)
+export const LUGAR_FORMATOS = [SRC, SRC2, SRC3];
 
 const lens = '3055,1446 3052,1470 3048,1495 3044,1519 3039,1544 3033,1568 3027,1592 3019,1616 3011,1639 3001,1662 2991,1685 2979,1706 '
   + '2965,1727 2948,1745 2927,1758 2904,1762 2885,1746 2866,1730 2847,1714 2828,1697 2809,1681 2791,1664 2772,1648 2754,1631 2736,1614 '

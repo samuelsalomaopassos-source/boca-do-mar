@@ -14,6 +14,7 @@ import { LAYOUT } from './modules/layout.js';
 import { writeOn } from './modules/write.js';
 import { initLugares } from './modules/lugares.js';
 import { initMenu } from './modules/menu.js';
+import { initApp } from './modules/app.js';
 
 const root = document.documentElement;
 root.classList.add('js');
@@ -41,6 +42,8 @@ const tourUI = initTourUI({ tour });
 // os lugares da parada 04 (piscinas, quadras, rotatória): contorno, janela e ficha
 const lugares = initLugares({ tour, reduce });
 initMenu({ tour });
+// o app na tela de início: funciona sem internet (sw.js) e, aberto pelo ícone, guarda o passeio deste aparelho
+initApp({ tour });
 // gancho para os testes (?film): só existe quando pedido
 const film = new URLSearchParams(location.search).has('film');
 if (film) window.__bdm = { tour, lenis, lugares, planta: null, write: (el, o) => writeOn(el, o) };
