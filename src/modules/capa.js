@@ -108,6 +108,12 @@ export function initCapa({ reduce, rosacea }) {
 
   // ---------- rolagem: o nome e o sol descem atrás das copas, o passeio assume ----------
   let last = -1, off = false, lastPX = 1e9, lastPY = 1e9, this_gone = false, this_fading = false;
+  // a barra só fica transparente com a capa na tela: um salto pelo menu sai da capa sem passar pelo passeio,
+  // e a barra seguia transparente por cima das outras seções (nas de fundo claro, como "Onde fica", o logo sumia)
+  let inView = true;
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => { inView = e.isIntersecting; root.classList.toggle('capa-on', inView && !off); }).observe(hero);
+  }
   function update(c) {
     c = clamp(c, 0, 1);
     if (fine) { ptr.x += (ptr.tx - ptr.x) * 0.07; ptr.y += (ptr.ty - ptr.y) * 0.07; }
@@ -115,7 +121,7 @@ export function initCapa({ reduce, rosacea }) {
     if (c === last && !moved) return;
     const wasOff = off;
     off = c >= 1;
-    if (off !== wasOff || last < 0) { hero.classList.toggle('is-off', off); root.classList.toggle('capa-on', !off); }
+    if (off !== wasOff || last < 0) { hero.classList.toggle('is-off', off); root.classList.toggle('capa-on', !off && inView); }
     last = c; lastPX = ptr.x; lastPY = ptr.y;
     if (off) return;
     // o texto da capa sai primeiro
