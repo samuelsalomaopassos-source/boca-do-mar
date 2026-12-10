@@ -33,6 +33,13 @@ const CAPA_OUT = 2.2;   // segundos: o nome desce atrás dos coqueiros e o sol s
 const CAPA_BACK = 1.6;
 const MAP_T = 5.6;      // a montagem do mapa (onda, lotes se desenhando, a câmera girando até o norte)
 const HOLD_AUTO = 3.6;  // no passeio automático, tempo em cada parada
+// rolar de novo durante um trecho acelera o vídeo até 2×. Era até 3×: no PC da apresentação (Intel Iris Xe), o vídeo de
+// 2560×1440 a 60 quadros a 3× pedia 180 quadros por segundo à placa, que parou de entregar e o passeio ficou preso (10/12/2026)
+const MAX_RATE = 2;
+const PLAY_WAIT = 2500; // ms: prazo para o play() responder (com o decodificador empacado, a promessa não volta nunca)
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// o play() com prazo: true se começou, false se falhou ou não respondeu a tempo
+const playSoon = (v) => Promise.race([Promise.resolve(v.play()).then(() => true, () => false), wait(PLAY_WAIT).then(() => false)]);
 
 // homografia que leva o retângulo (0,0)-(w,h) aos 4 pontos q (sup. esq., sup. dir., inf. dir., inf. esq.)
 function quadMatrix(w, h, q) {
@@ -432,7 +439,8 @@ export function initTour({ reduce, lenis, capa, barH }) {
         if (!live()) { res(false); return; }
         nxt.loop = kind === 'idle';
         try { nxt.currentTime = 0; } catch (e) { /* segue */ }
-        Promise.resolve(nxt.play()).then(() => firstFrame(nxt)).then(() => {
+        // (se outra faixa já tomou o lugar desta, o vídeo agora é dela: não pausa)
+        playSoon(nxt).then((ok) => { if (!ok) { if (live()) nxt.pause(); throw new Error('play'); } return firstFrame(nxt); }).then(() => {
           if (!live()) { nxt.pause(); res(false); return; }
           r.media.insertBefore(nxt, r.shade);
           clearTimeout(nxt._t);
@@ -548,6 +556,32 @@ export function initTour({ reduce, lenis, capa, barH }) {
       setTimeout(res, 600);
     });
   }
+  // espera o trecho acabar. Se o vídeo empacar (sem pausa, mas o tempo parado: a placa parou de entregar quadros),
+  // ele volta à velocidade normal e pula um tico, o que reinicia o decodificador; se nem assim andar, o trecho termina
+  // ali e a parada entra pela imagem dela. Assim o passeio nunca fica preso esperando um vídeo.
+  let rateCap = MAX_RATE;
+  function playThrough(r, v, gen) {
+    return new Promise((res) => {
+      let done = false, timer = 0, lastT = v.currentTime, still = 0, kicked = false;
+      const end = () => { if (done) return; done = true; clearTimeout(timer); v.removeEventListener('ended', end); res(); };
+      v.addEventListener('ended', end);
+      const check = () => {
+        if (done) return;
+        if (gen !== r.gen || v.error || v.paused || v.currentTime >= v.duration - 0.05) { end(); return; }
+        if (document.hidden || v.currentTime > lastT) { lastT = v.currentTime; still = 0; }
+        else if (++still >= 3) {                          // ~1,2 s sem andar
+          if (kicked) { end(); return; }
+          kicked = true; still = 0;
+          if (v.playbackRate > 1) rateCap = 1;           // este aparelho não acompanha o trecho acelerado
+          v.playbackRate = 1;
+          try { v.currentTime = Math.min(v.duration - 0.1, v.currentTime + 0.04); } catch (e) { /* segue */ }
+          playSoon(v);
+        }
+        timer = setTimeout(check, 400);
+      };
+      timer = setTimeout(check, 400);
+    });
+  }
 
   // ---------- passos ----------
   function setStep(r, i) {
@@ -641,9 +675,9 @@ export function initTour({ reduce, lenis, capa, barH }) {
     r.travelDur = v.duration || (MAN.travels[next.travel] || {}).dur || 4;
     r.travelT = 0;
     let started = false;
-    const p = v.play();
-    if (p && p.catch) await p.catch(() => {});
-    if (v.paused) { await showStill(r, next.id, 600); r.playing = null; return; }
+    const ok = await playSoon(v);
+    if (gen !== r.gen) return;
+    if (!ok || v.paused) { v.pause(); await showStill(r, next.id, 600); r.playing = null; return; }
     await firstFrame(v);
     started = true;
     hideStills(r);
@@ -651,13 +685,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
     // a imagem da chegada já decodificada antes do fim
     loadStill(next.id === 'map' ? null : next.id);
     if (next.id === 'map' && map && map.prewarm) setTimeout(() => map.prewarm(0.6), 400);
-    await new Promise((res) => {
-      const end = () => { v.removeEventListener('ended', end); res(); };
-      v.addEventListener('ended', end);
-      // segurança: se o "ended" não vier
-      const guard = () => { if (!v.paused && v.currentTime < v.duration - 0.05) setTimeout(guard, 500); else end(); };
-      setTimeout(guard, (r.travelDur / Math.max(0.5, v.playbackRate)) * 1000 + 800);
-    });
+    await playThrough(r, v, gen);
     if (gen !== r.gen) return;
     r.travelT = 1;
     stopCue(r);
@@ -759,8 +787,8 @@ export function initTour({ reduce, lenis, capa, barH }) {
     if (hold) { hold(dir, kind); return; }
     stopAuto();
     if (r.busy) {
-      // rolou de novo no mesmo sentido durante o trecho: anda mais rápido
-      if (dir > 0 && r.playing && !r.playing.paused) r.playing.playbackRate = Math.min(3, r.playing.playbackRate + 1);
+      // rolou de novo no mesmo sentido durante o trecho: anda mais rápido (1,5× e depois 2×; ver MAX_RATE)
+      if (dir > 0 && r.playing && !r.playing.paused) r.playing.playbackRate = Math.min(rateCap, r.playing.playbackRate + 0.5);
       return;
     }
     if (dir > 0) {

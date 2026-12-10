@@ -557,7 +557,8 @@
             <button type="button" class="ibtn" data-zoom="out" aria-label="Afastar o mapa">−</button>
           </div>
           <p class="esc__tip" id="mapa-tip" aria-hidden="true"></p>
-          <aside class="esc__panel" aria-label="Escolha do lote">
+          <!-- data-lenis-prevent: a roda do mouse e o dedo rolam o painel, não a página (10/12/2026) -->
+          <aside class="esc__panel" aria-label="Escolha do lote" data-lenis-prevent>
             <nav class="esc__crumbs" aria-label="Onde você está no mapa">
               <button type="button" class="crumb" data-crumb="mapa">Mapa inteiro</button>
               <span class="crumb__sep" aria-hidden="true" hidden>›</span>
