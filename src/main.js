@@ -15,6 +15,7 @@ import { writeOn } from './modules/write.js';
 import { initLugares } from './modules/lugares.js';
 import { initMenu } from './modules/menu.js';
 import { initApp } from './modules/app.js';
+import { initOnde } from './modules/onde.js';
 
 const root = document.documentElement;
 root.classList.add('js');
@@ -78,6 +79,8 @@ if (plantaSec) {
   }
 }
 initReveal({ reduce });
+// onde fica: o mapa da região
+initOnde();
 initMap({ lead, lenis }).then((map) => {
   if (!map) return;
   tour.setMap(map);

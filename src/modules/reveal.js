@@ -3,7 +3,7 @@
 // ganham a faixa, e a frase "Onde o mar beija a cidade / e a vida vira canção" entra no compasso, linha por linha.
 import { writeOn } from './write.js';
 
-const TITLES = '.h-head, .frase__h';
+const TITLES = '.h-head, .frase__h, .quem__name';
 
 function write(el) {
   const hs = el.matches(TITLES) ? [el] : [...el.querySelectorAll(TITLES)];

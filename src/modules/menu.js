@@ -1,4 +1,4 @@
-// Menu do celular e do tablet: as seções, "Fazer o passeio", a música e "Escolher meu lote".
+// Menu do celular e do tablet: as seções, "Fazer o passeio", o som do mar e "Escolher meu lote".
 // Os links usam o mesmo caminho dos links da barra (main.js); o menu só abre, fecha e cuida do foco.
 export function initMenu({ tour }) {
   const btn = document.querySelector('.bar__menu');
@@ -47,6 +47,6 @@ export function initMenu({ tour }) {
     else if (!e.shiftKey && i === list.length - 1) { e.preventDefault(); list[0].focus(); }
   });
   // passou para a tela larga com o menu aberto: fecha
-  window.matchMedia('(min-width: 1101px)').addEventListener('change', (m) => { if (m.matches) set(false, false); });
+  window.matchMedia('(min-width: 1280px)').addEventListener('change', (m) => { if (m.matches) set(false, false); });
   return { close: () => set(false, false) };
 }

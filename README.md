@@ -24,5 +24,7 @@ npm run preview  # abre a build em http://localhost:4173
 - `src/modules/dossie.js`: os painéis do projeto, em detalhes.
 - `src/modules/map.js` e `public/data/lotes.json`: o mapa com os 571 lotes.
 - `src/modules/lead.js`: o pedido de contato (nesta prévia, não envia nada).
-- `src/modules/player.js`: a música "Verão 073" e o "Fazer o passeio".
+- `src/modules/player.js`: o som do site (o mar por padrão; a música "Verão 073" só quando a pessoa pede) e o "Fazer o passeio".
+- `src/modules/mar.js`: o som do mar, gerado pelo navegador (sem arquivo).
+- `src/modules/onde.js`: o mapa da seção "Onde fica" (desenho do OpenStreetMap, distâncias de carro calculadas em 10/12/2026).
 - `netlify.toml`: cabeçalhos de segurança para quando o site for para o Netlify (versão final, com o rodízio de corretores).

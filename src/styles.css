@@ -136,7 +136,7 @@ figure { margin: 0; }
 .bar__icon path { fill: var(--sol); }
 .bar__word { display: block; width: 132px; color: var(--areia); }
 .bar__nav { display: flex; gap: 26px; }
-.bar__nav a { text-decoration: none; font-size: .9375rem; font-weight: 500; position: relative; padding: 6px 0; }
+.bar__nav a { text-decoration: none; font-size: .9375rem; font-weight: 500; position: relative; padding: 6px 0; white-space: nowrap; }
 .bar__nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--sol); transform: scaleX(0); transform-origin: left; transition: transform .35s var(--ease-out); }
 .bar__nav a.is-current::after { transform: scaleX(1); }
 @media (hover: hover) { .bar__nav a:hover::after { transform: scaleX(1); } }
@@ -197,6 +197,9 @@ figure { margin: 0; }
 .hero__spec:first-child { text-align: right; }
 .hero__spec:last-child { text-align: left; }
 .hero__mute { margin-top: 16px; font-size: .9375rem; color: var(--areia); text-underline-offset: 4px; }
+/* o selo de quem faz, discreto, embaixo da entrada (10/12/2026) */
+.hero__by { margin-top: 14px; font-size: .75rem; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: rgba(252, 240, 218, .78); text-shadow: 0 1px 10px rgba(6, 26, 31, .5); }
+.hero__by b { font-weight: 600; color: var(--sol); }
 @media (hover: hover) { .hero__mute:hover { color: var(--sol); } }
 /* barra do site transparente sobre o céu da capa */
 .capa-on .bar { background: transparent; }
@@ -506,7 +509,7 @@ a.contato__row { transition: color .25s; }
 .bar__som .bars { height: 14px; gap: 2px; }
 .bar__som .bars i { width: 2px; }
 .is-som .bar__som { display: none; }
-/* ---------- menu (até 1100 px, onde a barra esconde as seções) ---------- */
+/* ---------- menu (até 1279 px, onde a barra esconde as seções) ---------- */
 .bar__menu { display: none; position: relative; width: 40px; height: 40px; flex: none; padding: 0; border: 1px solid rgba(252, 240, 218, .35); border-radius: 50%;
   background: none; color: var(--areia); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .2s; }
 .bar__menu[aria-expanded="true"] { border-color: var(--sol); }
@@ -535,7 +538,7 @@ a.contato__row { transition: color .25s; }
 .menu__list small { min-width: 2.2ch; font: 500 .8125rem/1 var(--text); letter-spacing: .12em; color: var(--sol); transform: translateY(-.55em); }
 .menu.is-open .menu__list a { transform: none; transition-delay: calc(.16s + var(--i, 0) * .045s); }
 .menu__list li:nth-child(2) { --i: 1; } .menu__list li:nth-child(3) { --i: 2; } .menu__list li:nth-child(4) { --i: 3; }
-.menu__list li:nth-child(5) { --i: 4; } .menu__list li:nth-child(6) { --i: 5; }
+.menu__list li:nth-child(5) { --i: 4; } .menu__list li:nth-child(6) { --i: 5; } .menu__list li:nth-child(7) { --i: 6; } .menu__list li:nth-child(8) { --i: 7; }
 .menu__acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; opacity: 0; transform: translateY(10px); transition: opacity .4s, transform .5s var(--ease-out); }
 .menu.is-open .menu__acts { opacity: 1; transform: none; transition-delay: .46s; }
 .menu__act { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px 0 9px; border: 1px solid rgba(252, 240, 218, .28); border-radius: 999px;
@@ -549,8 +552,10 @@ a.contato__row { transition: color .25s; }
 /* tablet: a lista cresce com a tela (no iPad em pé ela não fica só no alto, com a metade de baixo vazia) */
 @media (min-width: 640px) { .menu__list a { padding: 18px 0 15px; } .menu__list small { font-size: .875rem; } }
 .menu-on .bar { background: var(--noite) !important; transform: none !important; }
-@media (min-width: 1101px) { .menu { display: none; } }
-@media (max-width: 1100px) { .bar__menu { display: block; } }
+@media (min-width: 1280px) { .menu { display: none; } }
+/* com as 8 seções (10/12/2026) a barra só cabe a partir de 1280 px; até 1439 px o passeio fica só no ícone */
+@media (max-width: 1279px) { .bar__nav { display: none; } .bar__menu { display: block; } }
+@media (min-width: 1280px) and (max-width: 1439px) { .bar__nav { gap: 20px; } .bar__tour-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 /* celular: o menu entra no lugar do botão da música (que fica dentro do menu e no player) */
 @media (max-width: 480px) { .bar__som { display: none; } }
 
@@ -771,6 +776,7 @@ a.contato__row { transition: color .25s; }
 .hero__body > :nth-child(1) { animation-delay: .1s; }
 .hero__body > :nth-child(2) { animation-delay: .2s; }
 .hero__body > :nth-child(3) { animation-delay: .3s; }
+.hero__body > :nth-child(4) { animation-delay: .4s; }
 .hero__mark { display: none; }
 .intro .hero__mark { display: flex; }
 @keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
@@ -877,7 +883,8 @@ a.contato__row { transition: color .25s; }
 .intro .hero__line { animation: rise .8s var(--ease-out) .9s both; }
 .intro .hero__row { animation: rise .8s var(--ease-out) 1.05s both; }
 .intro .hero__mute { animation: rise .8s var(--ease-out) 1.2s both; }
-.intro.is-loading .hero__line, .intro.is-loading .hero__row, .intro.is-loading .hero__mute { animation: none; visibility: hidden; }
+.intro .hero__by { animation: rise .8s var(--ease-out) 1.35s both; }
+.intro.is-loading .hero__line, .intro.is-loading .hero__row, .intro.is-loading .hero__mute, .intro.is-loading .hero__by { animation: none; visibility: hidden; }
 
 /* 2ª visita na mesma sessão: tudo curto */
 .intro-visto.is-sol .hero__stage { animation-duration: .9s; }
@@ -902,6 +909,7 @@ a.contato__row { transition: color .25s; }
 .hero--m .hero__spec:last-of-type { grid-row: 3; }
 .hero--m .hero__row .btn { grid-row: 4; grid-column: 1; width: auto; max-width: none; min-height: 50px; padding: 0 22px; font-size: clamp(1rem, .85rem + .4vw, 1.125rem); margin-top: 18px; }
 .hero--m .hero__mute { grid-row: 4; grid-column: 2; margin-top: 18px; }
+.hero--m .hero__by { grid-row: 5; grid-column: 1 / -1; margin-top: 16px; }
 /* a linha dos dados e o botão entram como o resto (a .hero__row não tem caixa no celular) */
 .hero--m .hero__row > * { animation: rise .8s var(--ease-out) .2s both; }
 .intro .hero--m .hero__row > * { animation: rise .8s var(--ease-out) 1.05s both; }
@@ -1320,3 +1328,141 @@ html.reduce .stop[data-stop="p4"] .stop__dot { animation: none; }
   .app-off.is-on { transform: translate(-50%, 0); }
 }
 .reduce .app-off { transition: opacity .3s; }
+
+/* ---------- som: a troca entre o mar e a música (10/12/2026) ---------- */
+.som__more { gap: 16px; }
+.som:focus-within .som__more, .som.is-open .som__more { max-width: 480px; }
+@media (hover: hover) { .som:hover .som__more { max-width: 480px; } }
+.som__swap { border: 0; background: none; color: var(--sol); font-size: .8125rem; font-weight: 500; cursor: pointer; padding: 6px 0; }
+/* celular: o nome sai (o botão da troca já diz o que toca) para o tocador caber na tela */
+@media (max-width: 480px) { .som__song { display: none; } .som__more { gap: 12px; } .som:focus-within .som__more, .som.is-open .som__more { padding-left: 16px; } }
+@media (hover: hover) { .som__swap:hover { text-decoration: underline; text-underline-offset: 4px; } }
+/* "Ouvir Verão 073": na frase e na rua da música */
+.song { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; margin: 0 0 0 4px; padding: 0 16px 0 7px; vertical-align: middle;
+  border: 1.5px solid currentColor; border-radius: 999px; background: none; color: inherit; font: 500 .875rem/1 var(--text); letter-spacing: 0; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: background .2s, color .2s; }
+.song:focus-visible { outline: 2px solid var(--sol); outline-offset: 2px; }
+.song__icon { position: relative; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--sol); }
+.song__icon::before { content: ""; position: absolute; left: 10px; top: 8px; border-left: 8px solid var(--noite); border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+.song[aria-pressed="true"] .song__icon::before { left: 9px; top: 8px; width: 3px; height: 10px; border: 0; background: var(--noite); }
+.song[aria-pressed="true"] .song__icon::after { content: ""; position: absolute; left: 14px; top: 8px; width: 3px; height: 10px; background: var(--noite); }
+.frase__note .song { display: flex; width: max-content; margin: 14px 0 0; }
+@media (hover: hover) { .frase__note .song:hover { background: var(--areia); color: var(--mar-700); } .ruas .song:hover { background: var(--noite); color: var(--coral); } }
+.ruas__fact .song { margin-left: 12px; }
+
+/* ---------- quem faz: a Pajé (10/12/2026) ---------- */
+.quem {
+  position: relative; overflow: hidden; background: var(--noite); color: var(--areia);
+  display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 16px; row-gap: clamp(48px, 5vw, 80px);
+  padding: var(--gap-section) var(--m) clamp(96px, 10vw, 160px);
+}
+.quem__head { grid-column: 1 / 9; align-self: end; }
+.quem__kicker, .onde__kicker { font-size: .9375rem; font-weight: 500; letter-spacing: .02em; color: var(--sol); margin-bottom: 18px; }
+.quem__h { font-family: var(--display); font-weight: 400; letter-spacing: -0.02em; }
+.quem__pre { display: block; font-size: var(--step-head); line-height: 1; }
+.quem__name { display: block; width: max-content; font-size: clamp(7.5rem, 2rem + 20vw, 22rem); line-height: .82; color: var(--sol); margin: .04em 0 0 -.05em; }
+.quem__seal { grid-column: 9 / 13; align-self: center; justify-self: end; width: clamp(170px, 21vw, 330px); aspect-ratio: 1; }
+.quem__seal svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.quem__spin { transform-box: view-box; transform-origin: 100px 100px; animation: giro 48s linear infinite; }
+.quem__ring { font: 500 12.5px/1 var(--text); letter-spacing: .18em; fill: var(--areia); }
+.quem__ddd { font-family: var(--display); font-size: 58px; letter-spacing: -0.02em; fill: var(--sol); }
+.quem__text { grid-column: 1 / 6; }
+.quem__text .lead { max-width: 18ch; margin-bottom: 18px; font-family: var(--display); font-size: clamp(1.75rem, 1.1rem + 1.9vw, 2.875rem); line-height: 1.06; letter-spacing: -0.01em; }
+.quem__text p:not(.lead) { max-width: 38ch; color: #B9C9C6; font-size: 1.0625rem; line-height: 1.55; }
+.quem__link { display: inline-flex; gap: 10px; margin-top: 26px; padding-bottom: 5px; border-bottom: 1.5px solid currentColor; color: var(--sol); font-weight: 500; text-decoration: none; }
+@media (hover: hover) { .quem__link:hover { color: var(--areia); } }
+.quem__ficha { grid-column: 7 / 13; align-self: start; margin: 0; border-top: 1px solid rgba(252, 240, 218, .18); }
+.quem__ficha > div { display: grid; grid-template-columns: minmax(130px, 1fr) 2fr; align-items: baseline; gap: 16px; padding: 20px 0 18px; border-bottom: 1px solid rgba(252, 240, 218, .18); }
+.quem__ficha dt { font-size: .9375rem; color: #B9C9C6; }
+.quem__ficha dd { margin: 0; font-family: var(--display); font-size: clamp(1.625rem, 1rem + 1.5vw, 2.5rem); line-height: 1.04; }
+.quem__ficha dd small { display: block; margin-top: 6px; font: 400 .9375rem/1.4 var(--text); color: #B9C9C6; }
+.quem__ficha dd.tbc { font: 500 .875rem/1.4 var(--text); letter-spacing: .08em; color: var(--coral); }
+@keyframes giro { to { transform: rotate(360deg); } }
+
+/* ---------- onde fica: o mapa da região (10/12/2026) ----------
+   A seção é o próprio mapa: o fundo é a terra (areia) e o mar do mapa desce até a frase, que tem a mesma cor.
+   Os nomes, os pontos e as linhas ficam do mesmo tamanho na tela em qualquer largura (--k, de onde.js). */
+.onde { position: relative; background: var(--areia); color: var(--noite); display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 16px; align-items: end; }
+.onde__text { grid-column: 1 / 6; align-self: center; padding: var(--gap-section) 0 clamp(72px, 7vw, 112px) var(--m); }
+.onde__kicker { color: var(--mar-700); }
+.onde__text .h-head { max-width: 10ch; }
+.onde__text .lead { margin-top: 24px; max-width: 32ch; }
+.onde__list { list-style: none; margin: 34px 0 0; padding: 0; border-top: 1px solid rgba(10, 46, 54, .16); }
+.onde__row { position: relative; width: 100%; display: grid; grid-template-columns: max-content 1fr; align-items: baseline; gap: 18px; padding: 13px 0 12px;
+  border: 0; border-bottom: 1px solid rgba(10, 46, 54, .16); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.onde__row::before { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--coral); transform: scaleX(0); transform-origin: left; transition: transform .45s var(--ease-out); }
+.onde__row[aria-pressed="true"]::before { transform: scaleX(1); }
+@media (hover: hover) { .onde__row:hover::before { transform: scaleX(1); } }
+.onde__row:focus-visible { outline: 2px solid var(--mar-700); outline-offset: 2px; }
+.onde__km { font-family: var(--display); font-weight: 400; font-size: clamp(1.625rem, 1.1rem + 1.1vw, 2.25rem); line-height: 1; white-space: nowrap; color: var(--mar-700); min-width: 3.3em; }
+.onde__to { font-size: 1rem; font-weight: 500; line-height: 1.3; }
+.onde__to small { display: block; font-size: .875rem; font-weight: 400; color: #4F6B70; }
+.onde__note { margin-top: 14px; font-size: .875rem; color: #4F6B70; }
+.onde__go { margin-top: 26px; gap: 10px; }
+.onde__map { grid-column: 6 / 13; align-self: stretch; position: relative; width: 100%; margin: 0; aspect-ratio: 1000 / 923; }
+.onde__credit { position: absolute; right: 12px; bottom: 8px; font-size: .6875rem; color: rgba(252, 240, 218, .72); }
+.onde__svg { --k: 1; display: block; width: 100%; height: 100%; overflow: hidden; }
+.onde__mar { fill: var(--mar-600); }
+.onde__raso use { fill: none; stroke: rgba(252, 240, 218, .075); stroke-linejoin: round; }
+.onde__r3 { stroke-width: 124px; } .onde__r2 { stroke-width: 66px; } .onde__r1 { stroke-width: 26px; }
+.onde__terra { fill: var(--areia); stroke: var(--areia-2); stroke-width: calc(var(--k) * 3px); stroke-linejoin: round; }
+.onde__ilhas path { fill: var(--areia); }
+.onde__recife circle { fill: none; stroke: rgba(252, 240, 218, .4); stroke-width: calc(var(--k) * 1px); stroke-dasharray: calc(var(--k) * 2px) calc(var(--k) * 5px); }
+.onde__vias path { fill: none; stroke: var(--noite); stroke-opacity: .2; stroke-width: calc(var(--k) * 1.5px); stroke-linejoin: round; stroke-linecap: round; }
+.onde__rotas path { fill: none; stroke: var(--coral); stroke-width: calc(var(--k) * 3px); stroke-linejoin: round; stroke-linecap: round;
+  stroke-dasharray: 1 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.8s var(--ease-out), opacity .35s, stroke .35s; }
+.onde.is-on .onde__rotas path:not([data-r="aeroTXF"]) { stroke-dashoffset: 0; }
+.onde__rotas [data-r="prado"] { transition-delay: .35s, 0s, 0s; }
+.onde__rotas [data-r="caravelas"] { transition-delay: .55s, 0s, 0s; }
+.onde__rotas [data-r="teixeira"] { transition-delay: .75s, 0s, 0s; }
+.onde__rotas [data-r="aeroBPS"] { transition-delay: .95s, 0s, 0s; }
+.onde__svg.has-act .onde__rotas path { opacity: .3; }
+.onde__svg.has-act .onde__rotas path.is-act { opacity: 1; stroke: var(--noite); stroke-dashoffset: 0; transition-delay: 0s; }
+.onde__lugar { transform: translate(var(--x), var(--y)) scale(var(--k)); opacity: 0; transition: opacity .7s var(--ease-out) 1.2s; }
+.onde.is-on .onde__lugar { opacity: 1; }
+.onde__lugar circle { fill: var(--noite); transition: fill .3s; }
+.onde__lugar text { font: 500 14px/1 var(--text); fill: var(--noite); paint-order: stroke; stroke: var(--areia); stroke-width: 4px; stroke-linejoin: round; }
+.onde__lugar.is-sea text { fill: var(--areia); stroke: rgba(0, 120, 143, .55); stroke-width: 3px; }
+.onde__lugar.is-abr text { font-style: italic; fill: rgba(252, 240, 218, .85); }
+.onde__lugar.is-act circle { fill: var(--coral); }
+.onde__lugar.is-act text { font-weight: 600; }
+.onde__aqui { transform: translate(var(--x), var(--y)) scale(var(--k)); }
+.onde__rosa { opacity: 0; transform: translateY(12px) scale(.5); transition: opacity .9s var(--ease-out) .3s, transform 1.2s var(--ease-out) .3s; }
+.onde.is-on .onde__rosa { opacity: 1; transform: none; }
+.onde__rosa svg { overflow: visible; }
+.onde__rosa path { fill: var(--sol); }
+.onde__giro { transform-box: fill-box; transform-origin: center; animation: giro 40s linear infinite; }
+.onde__onda { fill: none; stroke: var(--sol); stroke-width: 1.5px; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.onde.is-on .onde__onda { animation: onda 4.2s cubic-bezier(.2, .6, .3, 1) 1.2s infinite; }
+.onde.is-on .onde__onda:nth-child(2) { animation-delay: 2.6s; }
+.onde.is-on .onde__onda:nth-child(3) { animation-delay: 4s; }
+@keyframes onda { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(5.5); opacity: 0; } }
+.onde__nome { font-family: var(--display); font-size: 27px; fill: var(--areia); paint-order: stroke; stroke: var(--mar-600); stroke-width: 6px; stroke-linejoin: round; }
+.onde__cidade { font: 500 14px/1 var(--text); fill: var(--noite); paint-order: stroke; stroke: var(--areia); stroke-width: 4px; stroke-linejoin: round; }
+
+@media (max-width: 1100px) {
+  .quem__head { grid-column: 1 / -1; }
+  .quem__seal { position: absolute; top: calc(var(--gap-section) - 24px); right: var(--m); width: clamp(120px, 20vw, 190px); }
+  .quem__text { grid-column: 1 / 7; }
+  .quem__ficha { grid-column: 7 / 13; }
+  .onde { grid-template-columns: 1fr; }
+  .onde__text { grid-column: 1; padding: var(--gap-section) var(--m) 56px; }
+  .onde__text .h-head { max-width: 12ch; }
+  .onde__map { grid-column: 1; }
+}
+@media (max-width: 720px) {
+  .quem { row-gap: 40px; }
+  .quem__seal { top: calc(var(--gap-section) + 84px); width: 96px; }   /* ao lado do "Pajé" */
+  .quem__name { font-size: 33vw; }
+  .quem__text, .quem__ficha { grid-column: 1 / -1; }
+  .quem__ficha > div { grid-template-columns: 1fr; gap: 6px; padding: 16px 0 14px; }
+  .onde__row { gap: 14px; }
+  /* no celular o mapa é pequeno: alguns nomes só aparecem quando a distância deles é escolhida */
+  .onde__lugar[data-r="aeroTXF"]:not(.is-act) text, .onde__lugar.is-hint text { display: none; }
+  .onde__svg.has-act .onde__cidade { opacity: 0; }
+  .ruas__fact .song { margin: 10px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quem__spin, .onde__giro, .onde.is-on .onde__onda { animation: none; }
+  .onde__rotas path, .onde__lugar, .onde__rosa { transition: none; }
+}

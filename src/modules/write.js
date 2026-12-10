@@ -13,6 +13,7 @@
 //  bounce  "O lazer": as letras caem e quicam como bola
 //  build   "A obra já começou": cada letra sobe em fiadas, como parede
 //  street  "As ruas": a faixa da rua é pintada embaixo e as letras sobem quando ela passa
+//  stamp   "Pajé" (quem faz): as letras descem como um carimbo, a assinatura de quem faz a obra
 //  write   o padrão: a tinta corre da esquerda para a direita, palavra por palavra
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -157,6 +158,11 @@ const KF = {
   build: (p, i) => ({
     frames: [{ clipPath: 'inset(100% 0 0 0)', webkitClipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)', webkitClipPath: 'inset(0% 0 0 0)' }],
     delay: 160 + i * 85, dur: 600, ease: 'steps(5, end)' }),
+  stamp: (p, i) => ({
+    frames: [{ transform: 'scale(2.3) rotate(-5deg)', opacity: 0, filter: 'blur(8px)' },
+      { transform: 'scale(.95) rotate(0deg)', opacity: 1, filter: 'blur(0px)', offset: 0.6 },
+      { transform: 'scale(1.02) rotate(0deg)', offset: 0.8 }, { transform: 'scale(1) rotate(0deg)', opacity: 1, filter: 'blur(0px)' }],
+    delay: 140 + i * 95, dur: 820, ease: 'cubic-bezier(.55,0,.25,1)', origin: '50% 70%' }),
   street: (p) => ({
     frames: [{ transform: 'translateY(.55em)', opacity: 0 }, { transform: 'translateY(-.05em)', opacity: 1, offset: 0.7 },
       { transform: 'translateY(0em)', opacity: 1 }],
