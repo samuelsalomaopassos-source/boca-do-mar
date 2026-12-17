@@ -7,8 +7,17 @@
   <meta name="description" content="Condomínio Boca do Mar: 571 lotes à beira-mar em Alcobaça, Bahia. Faça o passeio pelo condomínio e escolha o seu lote no mapa.">
   <meta name="theme-color" content="#0A2E36">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2Op45SffqL+boX/1J28JMzrq4a3HPQMbCmepMULHWzQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <!-- CSP aberta para o Google Tag Manager do tráfego pago (GTM-NQGBV2NH): as tags que ele carrega (GA4, Google Ads,
+       pixel da Meta) injetam scripts em linha e falam com servidores que mudam (AWS, Cloud Run, jsdelivr), por isso a política libera https: em geral. A mesma política está no netlify.toml -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https:; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-NQGBV2NH');</script>
+  <!-- End Google Tag Manager -->
   <!-- tela de carregamento (no mesmo modelo do Sorriso Baiano e do Shopping Guaratiba): a rosácea nasce no mar,
        a linha do horizonte é a barra de carregamento, e no fim o mar recua e a própria tela vira a capa.
        Na 2ª visita da sessão ela é curta; sem JS ela some sozinha em 9 s -->
@@ -30,8 +39,8 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="pt_BR">
   <meta property="og:site_name" content="Boca do Mar">
-  <meta property="og:url" content="https://samuelsalomaopassos-source.github.io/boca-do-mar/">
-  <meta property="og:image" content="https://samuelsalomaopassos-source.github.io/boca-do-mar/og-boca-do-mar.jpg">
+  <meta property="og:url" content="https://bocadomarba.com.br/">
+  <meta property="og:image" content="https://bocadomarba.com.br/og-boca-do-mar.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Vista aérea do Condomínio Boca do Mar, com os lotes e o mar">
@@ -39,6 +48,10 @@
   <link rel="stylesheet" href="src/styles.css">
 </head>
 <body>
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NQGBV2NH"
+  height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
   <a class="skip" href="#conteudo">Pular para o conteúdo</a>
 
   <header class="bar" id="topo">
