@@ -704,7 +704,8 @@ export function initTour({ reduce, lenis, capa, barH }) {
       c.classList.add('is-on');
       // a fala entra no ritmo de quem fala e termina com folga antes de sumir
       writeOn(c, { total: Math.min(1400, Math.max(700, d * 1000 * 0.42 * 0.55)) });
-      cueTimer = setTimeout(() => c.classList.remove('is-on'), Math.max(1400, d * 1000 * 0.42));
+      // fica ao menos 2,6 s: no trecho curto da parada 7 (4,4 s) a fala da espinha tem 9 palavras e sumia antes de ser lida
+      cueTimer = setTimeout(() => c.classList.remove('is-on'), Math.max(2600, d * 1000 * 0.42));
     }, d * 1000 * 0.06);
   }
   function stopCue(r) { clearTimeout(cueTimer); Object.values(r.cues).forEach((c) => c.classList.remove('is-on')); }

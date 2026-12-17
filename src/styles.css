@@ -426,6 +426,11 @@ figure { margin: 0; }
 .ruas__fact { font-size: 1.125rem; font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; flex: none; }
 @media (hover: hover) { .ruas__list li:hover .ruas__name { color: var(--areia); } }
 .ruas__list li:last-child .ruas__name { color: var(--areia); }
+/* a espinha de peixe (o dono, 17/12/2026): o desenho das ruas, contado antes dos nomes */
+.ruas__espinha { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 32px; row-gap: 10px; align-items: baseline;
+  margin: 0 0 clamp(48px, 6vw, 88px); padding-top: 20px; border-top: 1px solid rgba(10, 46, 54, .24); }
+.ruas__kicker { font-size: .9375rem; font-weight: 600; letter-spacing: .02em; }
+.ruas__txt { font-size: var(--step-lead); line-height: 1.35; max-width: 40ch; }
 
 /* ---------- 10. contato ---------- */
 .contato { background: var(--mar-600); color: var(--areia); position: relative; z-index: 2; }
@@ -923,6 +928,7 @@ a.contato__row { transition: color .25s; }
 @media (max-width: 1100px) {
   .bar__nav { display: none; }
   .lazer__head, .ruas__head { flex-direction: column; align-items: flex-start; }
+  .ruas__espinha { grid-template-columns: 1fr; }
   .tiles { grid-template-columns: repeat(2, 1fr); gap: 20px 8px; }
   .lote { min-height: 0; }
   .obra { grid-template-columns: 1fr; row-gap: 32px; }
@@ -1413,10 +1419,9 @@ html.reduce .stop[data-stop="p4"] .stop__dot { animation: none; }
 .onde__rotas path { fill: none; stroke: var(--coral); stroke-width: calc(var(--k) * 3px); stroke-linejoin: round; stroke-linecap: round;
   stroke-dasharray: 1 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.8s var(--ease-out), opacity .35s, stroke .35s; }
 .onde.is-on .onde__rotas path:not([data-r="aeroTXF"]) { stroke-dashoffset: 0; }
-.onde__rotas [data-r="prado"] { transition-delay: .35s, 0s, 0s; }
-.onde__rotas [data-r="caravelas"] { transition-delay: .55s, 0s, 0s; }
-.onde__rotas [data-r="teixeira"] { transition-delay: .75s, 0s, 0s; }
-.onde__rotas [data-r="aeroBPS"] { transition-delay: .95s, 0s, 0s; }
+.onde__rotas [data-r="teixeira"] { transition-delay: .35s, 0s, 0s; }
+.onde__rotas [data-r~="aeroBPS"] { transition-delay: .6s, 0s, 0s; }
+.onde__rotas [data-r="vitoria"], .onde__rotas [data-r="bh"] { transition-delay: .85s, 0s, 0s; }
 .onde__svg.has-act .onde__rotas path { opacity: .3; }
 .onde__svg.has-act .onde__rotas path.is-act { opacity: 1; stroke: var(--noite); stroke-dashoffset: 0; transition-delay: 0s; }
 .onde__lugar { transform: translate(var(--x), var(--y)) scale(var(--k)); opacity: 0; transition: opacity .7s var(--ease-out) 1.2s; }
@@ -1425,6 +1430,10 @@ html.reduce .stop[data-stop="p4"] .stop__dot { animation: none; }
 .onde__lugar text { font: 500 14px/1 var(--text); fill: var(--noite); paint-order: stroke; stroke: var(--areia); stroke-width: 4px; stroke-linejoin: round; }
 .onde__lugar.is-sea text { fill: var(--areia); stroke: rgba(0, 120, 143, .55); stroke-width: 3px; }
 .onde__lugar.is-abr text { font-style: italic; fill: rgba(252, 240, 218, .85); }
+/* cidades só de referência (17/12/2026: Prado e Caravelas saíram das distâncias): ponto menor e nome mais apagado */
+.onde__lugar.is-ref circle { fill: #4F6B70; }
+.onde__lugar.is-ref:not(.is-sea) text { fill: #4F6B70; font-weight: 400; }
+.onde__lugar.is-ref.is-sea text { fill: rgba(252, 240, 218, .82); font-weight: 400; }
 .onde__lugar.is-act circle { fill: var(--coral); }
 .onde__lugar.is-act text { font-weight: 600; }
 .onde__aqui { transform: translate(var(--x), var(--y)) scale(var(--k)); }
@@ -1439,6 +1448,9 @@ html.reduce .stop[data-stop="p4"] .stop__dot { animation: none; }
 .onde.is-on .onde__onda:nth-child(3) { animation-delay: 4s; }
 @keyframes onda { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(5.5); opacity: 0; } }
 .onde__nome { font-family: var(--display); font-size: 27px; fill: var(--areia); paint-order: stroke; stroke: var(--mar-600); stroke-width: 6px; stroke-linejoin: round; }
+@media (max-width: 380px) { .onde__nome { font-size: 22px; } }   /* abaixo de ~357 px o nome passava da borda do mapa */
+/* abaixo de 360 px, "← Belo Horizonte" (embaixo, à esquerda) encostava no crédito: o crédito fica mais curto e menor */
+@media (max-width: 359px) { .onde__credit { font-size: .625rem; } .onde__credit-pre { display: none; } }
 .onde__cidade { font: 500 14px/1 var(--text); fill: var(--noite); paint-order: stroke; stroke: var(--areia); stroke-width: 4px; stroke-linejoin: round; }
 
 @media (max-width: 1100px) {
@@ -1458,8 +1470,10 @@ html.reduce .stop[data-stop="p4"] .stop__dot { animation: none; }
   .quem__text, .quem__ficha { grid-column: 1 / -1; }
   .quem__ficha > div { grid-template-columns: 1fr; gap: 6px; padding: 16px 0 14px; }
   .onde__row { gap: 14px; }
-  /* no celular o mapa é pequeno: alguns nomes só aparecem quando a distância deles é escolhida */
-  .onde__lugar[data-r="aeroTXF"]:not(.is-act) text, .onde__lugar.is-hint text { display: none; }
+  /* no celular o mapa é pequeno: alguns nomes só aparecem quando a distância deles é escolhida (as setas das capitais
+     também: juntas, uma caía sobre a BR-101); Itamaraju some inteira, porque o ponto sozinho grudava nas setas */
+  .onde__lugar[data-r="aeroTXF"]:not(.is-act) text, .onde__lugar.is-far:not(.is-act) text { display: none; }
+  .onde__lugar.is-hint { display: none; }
   .onde__svg.has-act .onde__cidade { opacity: 0; }
   .ruas__fact .song { margin: 10px 0 0; }
 }

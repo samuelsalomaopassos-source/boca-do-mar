@@ -27,12 +27,12 @@ const roda = circle(2038.6, 982.4, 170.7);
 // o texto só diz o que está na planta e nos renders do cliente
 const LUGARES = {
   piscinas: {
-    title: 'Piscinas e prainha', num: '2', numText: 'piscinas e uma prainha',
-    line: 'A prainha desce para a água como uma praia, com a piscina adulto e a infantil no mesmo conjunto.',
-    facts: [['Piscinas', 'adulto e infantil'], ['Prainha', 'entrada rasa, como na praia'], ['Em volta', 'espreguiçadeiras, guarda-sóis e coqueiros']],
+    title: 'Piscinas', num: '2', numText: 'piscinas: a lago, com prainha, e a infantil',
+    line: 'Na piscina lago, a prainha desce para a água como uma praia. A infantil fica no mesmo conjunto.',
+    facts: [['Piscinas', 'a lago e a infantil'], ['Prainha', 'entrada rasa, como na praia'], ['Em volta', 'espreguiçadeiras, guarda-sóis e coqueiros']],
     media: [
       { kind: 'img', alt: 'A prainha: a areia desce até a água', pos: '42% 62%', posM: '66% 72%' },
-      { kind: 'vid', alt: 'A piscina adulto, com guarda-sóis e coqueiros', pos: '45% 55%', posM: '52% 60%' },
+      { kind: 'vid', alt: 'A piscina lago, com guarda-sóis e coqueiros', pos: '45% 55%', posM: '52% 60%' },
       { kind: 'vid', alt: 'A prainha', pos: '45% 62%', posM: '56% 72%' },
       { kind: 'img', alt: 'As piscinas vistas de cima', pos: '35% 55%', posM: '30% 62%' },
     ],

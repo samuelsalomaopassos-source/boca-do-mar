@@ -5,7 +5,7 @@
 //  gate    "Um arco na chegada": o título corre por fora do arco, seguindo a linha dele, e as letras saem de trás do arco
 //  sprout  "A rosácea virou jardim": as letras brotam do anel da rotatória como plantas, verdes, e ficam da cor do texto
 //  drive   "19.475 m² de lazer": o texto chega andando pela estrada e freia no lugar
-//  ripple  "A piscina tem prainha": as letras sobem da água e boiam até parar
+//  ripple  "Piscina lago": as letras sobem da água e boiam até parar
 //  climb   "Agora, de cima": a câmera sobe, e as letras encolhem e ganham foco, como o chão visto do drone
 //  survey  "A vista de cima" (as quadras): o contorno de cada letra é riscado como um lote na planta, depois preenchido
 //  speech  as falas do passeio: palavra por palavra, no ritmo de quem fala
