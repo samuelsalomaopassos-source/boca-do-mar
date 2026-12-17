@@ -73,7 +73,7 @@ function css2d(H) {
 const asM = (v) => [[v.s, 0, v.tx], [0, v.s, v.ty], [0, 0, 1]];
 const isProj = (M) => Math.abs(M[2][0]) > 1e-12 || Math.abs(M[2][1]) > 1e-12;
 
-export async function initMap({ lead }) {
+export async function initMap({ lead, lenis }) {
   const root = document.getElementById('escolha');
   const stage = root.querySelector('.esc__stage');
   const pan = document.getElementById('mapa-pan');
@@ -865,6 +865,18 @@ export async function initMap({ lead }) {
   const lotOf = (el) => (el && el.classList && el.classList.contains('lot') ? byId.get(el.dataset.id) : null);
   const pointers = new Map();
   let drag = null, moved = 0, downAt = null;
+  // toque: o mapa fica com o gesto inteiro (touch-action: none). Antes, sem zoom, o navegador assumia o arrasto
+  // vertical e, se um dedo se mexia antes do outro, a pinça virava rolagem e a página descia para a próxima seção.
+  // Agora dois dedos sempre aproximam; um dedo sem zoom rola a página por aqui (para dar para sair do mapa);
+  // e depois de uma pinça a página não anda até todos os dedos saírem (17/12/2026)
+  let pinched = false, page = null;
+  const pageY = () => (lenis ? lenis.targetScroll : window.scrollY);
+  const pageTo = (y, fling) => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    y = Math.max(0, Math.min(max, y));
+    if (lenis) lenis.scrollTo(y, fling ? { duration: 0.9, force: true } : { immediate: true, force: true });
+    else window.scrollTo({ top: y, behavior: fling ? 'smooth' : 'auto' });
+  };
   const live = () => root.classList.contains('is-live');
   stage.addEventListener('pointerdown', (e) => {
     if (!live()) return;
@@ -872,13 +884,13 @@ export async function initMap({ lead }) {
     downAt = { t: e.target };
     moved = 0;
     const v = state.v || base;
-    if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, v: { ...v } };
+    if (pointers.size === 1) { drag = { x: e.clientX, y: e.clientY, v: { ...v }, t0: performance.now() }; pinched = false; page = null; }
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       drag = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, v: { ...v } };
+      pinched = true; page = null;
     }
-    const canPan = e.pointerType === 'mouse' || pointers.size === 2 || v.s > base.s * 1.03;
-    if (canPan) { try { stage.setPointerCapture(e.pointerId); } catch (er) { /* nada */ } }
+    try { stage.setPointerCapture(e.pointerId); } catch (er) { /* nada */ }
   });
   stage.addEventListener('pointermove', (e) => {
     if (pointers.has(e.pointerId)) {
@@ -891,6 +903,15 @@ export async function initMap({ lead }) {
         if (canPan && moved > 3) {
           stage.classList.add('is-dragging');
           setView({ s: drag.v.s, tx: drag.v.tx + dx, ty: drag.v.ty + dy }, false);
+          tip.classList.remove('is-on');
+        } else if (!canPan && !pinched && (page || (moved > 14 && performance.now() - drag.t0 > 140))) {
+          // (espera ~0,14 s: na pinça, o 2º dedo costuma encostar logo depois do 1º)
+          // um dedo, sem zoom: a página segue o dedo
+          const t = performance.now();
+          if (!page) page = { y0: pageY(), fy: e.clientY, t, v: 0 };
+          else { const dt = Math.max(1, t - page.t); page.v = 0.7 * page.v + 0.3 * ((e.clientY - page.ly) / dt); page.t = t; }
+          page.ly = e.clientY;
+          pageTo(page.y0 - (e.clientY - page.fy), false);
           tip.classList.remove('is-on');
         }
       } else if (pointers.size === 2 && drag && drag.d) {
@@ -911,7 +932,9 @@ export async function initMap({ lead }) {
     stage.classList.remove('is-dragging');
     if (pointers.size === 0) {
       if (moved < 8 && downAt && e.type === 'pointerup') tap(downAt.t, e);
-      drag = null;
+      // soltou o dedo rolando a página: ela continua um pouco, como na rolagem normal
+      if (page && performance.now() - page.t < 120 && Math.abs(page.v) > 0.2) pageTo(pageY() - page.v * 380, true);
+      drag = null; page = null; pinched = false;
     } else if (pointers.size === 1) {
       const [p] = [...pointers.values()];
       drag = { x: p.x, y: p.y, v: { ...(state.v || base) } };
