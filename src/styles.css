@@ -710,7 +710,8 @@ a.contato__row { transition: color .25s; }
 .painel.is-in .painel__hist i { transform: none; }
 .painel__hist span { font-size: .75rem; margin-top: 8px; opacity: .72; white-space: nowrap; }
 /* lazer: foto num recorte diagonal */
-.painel__foto { margin: 0; clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%); }
+/* overflow: a foto entra ampliada (scale 1.08) e o clip-path não segura a sobra; no tablet em pé a página corria 11 px de lado (17/12/2026) */
+.painel__foto { margin: 0; clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%); overflow: hidden; }
 .painel__foto img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; transform: scale(1.08); transition: transform 1.6s var(--ease-out); }
 .painel.is-in .painel__foto img { transform: none; }
 .painel__amen { margin-top: 22px; columns: 2; column-gap: 28px; font-size: .9375rem; line-height: 1.35; }
