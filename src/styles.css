@@ -568,7 +568,7 @@ a.contato__row { transition: color .25s; }
 /* taste-skill-ignore: dialog floats over the page */
 .leadbox { border: 0; padding: 0; width: min(520px, calc(100vw - 32px)); background: var(--areia); color: var(--noite); box-shadow: 0 30px 80px rgba(6, 26, 31, .45); } /* taste-skill-ignore */
 .leadbox::backdrop { background: rgba(6, 26, 31, .66); }
-.lead__form, .lead__done { padding: 32px; display: grid; gap: 10px; }
+.lead__form { padding: 32px; display: grid; gap: 10px; }
 .lead__title { font-family: var(--display); font-size: 2.25rem; line-height: 1; letter-spacing: -0.02em; margin-bottom: 4px; }
 .lead__lot { font-weight: 500; margin-bottom: 8px; }
 .leadbox label { font-size: .9375rem; font-weight: 500; }

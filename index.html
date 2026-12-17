@@ -9,7 +9,7 @@
   <meta name="robots" content="noindex, nofollow">
   <!-- CSP aberta para o Google Tag Manager do tráfego pago (GTM-NQGBV2NH): as tags que ele carrega (GA4, Google Ads,
        pixel da Meta) injetam scripts em linha e falam com servidores que mudam (AWS, Cloud Run, jsdelivr), por isso a política libera https: em geral. A mesma política está no netlify.toml -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https:; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https:; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self' https://www.facebook.com; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <!-- Google Tag Manager -->
   <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
@@ -756,11 +756,6 @@
         <button class="btn btn--ghost" type="button" data-action="lead-close">Cancelar</button>
       </div>
     </form>
-    <div class="lead__done" id="lead-done" hidden>
-      <h2 class="lead__title">Tudo certo</h2>
-      <p id="lead-done-text"></p>
-      <button class="btn btn--sol" type="button" data-action="lead-close">Fechar</button>
-    </div>
   </dialog>
 
   <script type="module" src="src/main.js"></script>

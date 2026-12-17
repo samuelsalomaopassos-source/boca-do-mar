@@ -1,11 +1,14 @@
 // Pedido de contato: nome + WhatsApp + aceite, antes de abrir a conversa.
-// Nesta prévia, o envio não chama nenhum corretor: mostra a mensagem que seria enviada.
+// O envio abre o WhatsApp numa aba nova, com a mensagem pronta, e leva esta aba para a página de obrigado (sucesso/),
+// que é onde o gestor de tráfego conta o lead. O link da conversa vai pela sessão, nunca no endereço.
+// Todos os contatos (a visita e a escolha do lote) vão para o WhatsApp do Thiago Côrtes, da Pajé (pedido do Samuel em 17/12/2026).
+// Quando chegarem os 5 vendedores, o rodízio entra aqui. O número fica como o WhatsApp mostra (sem o 9 a mais).
+const ZAP = '557399846990';   // (73) 9984-6990, Thiago Côrtes
 const fmt = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function initLead() {
   const dlg = document.getElementById('lead');
   const form = document.getElementById('lead-form');
-  const done = document.getElementById('lead-done');
   const lotLine = document.getElementById('lead-lot');
   const err = document.getElementById('lead-err');
   const zap = document.getElementById('lead-zap');
@@ -22,7 +25,6 @@ export function initLead() {
   function open(c = {}) {
     ctx = c;
     err.textContent = '';
-    form.hidden = false; done.hidden = true;
     if (c.lot) {
       lotLine.textContent = `Quadra ${c.lot.q} · Lote ${c.lot.n} · ${fmt.format(c.lot.area)} m²`;
       document.getElementById('lead-title').textContent = 'Quero este lote';
@@ -43,11 +45,18 @@ export function initLead() {
     if (digits.length < 10) { err.textContent = 'Confira o WhatsApp: são o DDD e o número, 10 ou 11 dígitos.'; form.zap.focus(); return; }
     if (!form.lgpd.checked) { err.textContent = 'Para continuar, marque a autorização de contato.'; return; }
     const msg = ctx && ctx.lot
-      ? `Olá! Sou ${nome}. Tenho interesse no lote ${ctx.lot.n} da quadra ${ctx.lot.q} (${fmt.format(ctx.lot.area)} m²) do Boca do Mar.`
-      : `Olá! Sou ${nome}. Quero visitar o Boca do Mar.`;
-    document.getElementById('lead-done-text').textContent = `Na versão publicada, este botão abre o WhatsApp do corretor da vez, já com a mensagem: “${msg}”`;
-    form.hidden = true; done.hidden = false;
-    done.querySelector('button').focus();
+      ? `Olá! Sou ${nome}. Tenho interesse no lote ${ctx.lot.n} da quadra ${ctx.lot.q} (${fmt.format(ctx.lot.area)} m²) do Boca do Mar. Meu WhatsApp: ${form.zap.value}.`
+      : `Olá! Sou ${nome}. Quero visitar o Boca do Mar. Meu WhatsApp: ${form.zap.value}.`;
+    const url = `https://wa.me/${ZAP}?text=${encodeURIComponent(msg)}`;
+    // a aba nova sai do clique (não é bloqueada); se o navegador bloquear, a página de obrigado tem o botão
+    const aba = window.open(url, '_blank');
+    if (aba) aba.opener = null;
+    try {
+      sessionStorage.setItem('bdmLead', url);
+      sessionStorage.setItem('bdmLeadAberto', aba ? '1' : '0');
+    } catch (e2) { /* sem sessão, a página de obrigado mostra o WhatsApp sem a mensagem */ }
+    close();
+    location.assign(new URL('sucesso/', document.baseURI).href);
   });
   dlg.querySelectorAll('[data-action="lead-close"]').forEach((b) => b.addEventListener('click', close));
   dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
