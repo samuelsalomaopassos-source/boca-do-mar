@@ -1,12 +1,50 @@
 // Pedido de contato: nome + WhatsApp + aceite, antes de abrir a conversa.
-// O envio abre o WhatsApp numa aba nova, com a mensagem pronta, e leva esta aba para a página de obrigado (sucesso/),
+// O envio grava o lead no CRM Facilita e depois abre o WhatsApp numa aba nova, com a mensagem pronta, e leva esta aba para a página de obrigado (sucesso/),
 // que é onde o gestor de tráfego conta o lead. O link da conversa vai pela sessão, nunca no endereço.
 // Todos os contatos (a visita e a escolha do lote) vão para o WhatsApp do Thiago Côrtes, da Pajé (pedido do Samuel em 17/12/2026).
 // Quando chegarem os 5 vendedores, o rodízio entra aqui. O número fica como o WhatsApp mostra (sem o 9 a mais).
 const ZAP = '557399846990';   // (73) 9984-6990, Thiago Côrtes
 const fmt = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+// CRM Facilita da Pajé (dados do Jônatas, 18/12/2026): o lead entra no CRM antes de abrir o WhatsApp.
+// Endereço público, sem token, que aceita o envio vindo de bocadomarba.com.br. A página e o seletor são fixos:
+// é por eles que o Facilita reconhece este formulário, então não mudar.
+const FACILITA = 'https://pajeempreend.api.facilitavendas.com/public/trackerform';
+const FACILITA_PAGINA = 'Boca do Mar | Escolher lote';
+const FACILITA_SELETOR = '#lead-form';
+const UTMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+
+// as UTMs da chegada ficam na sessão: valem mesmo se a pessoa for à página de obrigado e voltar
+function guardaUtms() {
+  try {
+    const q = new URLSearchParams(location.search);
+    if (UTMS.some((k) => q.get(k))) sessionStorage.setItem('bdmUtm', location.origin + location.pathname + location.search);
+  } catch (e) { /* sem sessão, vale o endereço atual */ }
+}
+function urlComUtms() {
+  const atual = location.origin + location.pathname + location.search;
+  if (UTMS.some((k) => new URLSearchParams(location.search).get(k))) return atual;
+  try { return sessionStorage.getItem('bdmUtm') || atual; } catch (e) { return atual; }
+}
+function textoUtms(url) {
+  const q = new URL(url).searchParams;
+  return UTMS.filter((k) => q.get(k)).map((k) => `${k}=${q.get(k)}`);
+}
+
+// manda ao Facilita e espera no máximo 2,5 s; o pedido segue mesmo se a página sair (keepalive)
+function enviaFacilita(dados) {
+  const envio = fetch(FACILITA, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(dados),
+    keepalive: true,
+    credentials: 'omit',
+  }).then((r) => (r.ok ? 'ok' : `erro ${r.status}`), () => 'erro de rede');
+  return Promise.race([envio, new Promise((fim) => setTimeout(() => fim('demorou'), 2500))]);
+}
+
 export function initLead() {
+  guardaUtms();
   const dlg = document.getElementById('lead');
   const form = document.getElementById('lead-form');
   const lotLine = document.getElementById('lead-lot');
@@ -37,8 +75,12 @@ export function initLead() {
   }
   function close() { if (dlg.open) dlg.close(); }
 
-  form.addEventListener('submit', (e) => {
+  const enviar = form.querySelector('[type=submit]');
+  let enviando = false;
+
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (enviando) return;
     const nome = form.nome.value.trim();
     const digits = form.zap.value.replace(/\D/g, '');
     if (nome.length < 2) { err.textContent = 'Escreva o seu nome.'; form.nome.focus(); return; }
@@ -48,12 +90,34 @@ export function initLead() {
       ? `Olá! Sou ${nome}. Tenho interesse no lote ${ctx.lot.n} da quadra ${ctx.lot.q} (${fmt.format(ctx.lot.area)} m²) do Boca do Mar. Meu WhatsApp: ${form.zap.value}.`
       : `Olá! Sou ${nome}. Quero visitar o Boca do Mar. Meu WhatsApp: ${form.zap.value}.`;
     const url = `https://wa.me/${ZAP}?text=${encodeURIComponent(msg)}`;
-    // a aba nova sai do clique (não é bloqueada); se o navegador bloquear, a página de obrigado tem o botão
+
+    // 1º o CRM: nome, celular e, nas observações, o lote (ou a visita) e as UTMs
+    enviando = true;
+    enviar.disabled = true;
+    const rotulo = enviar.textContent;
+    enviar.textContent = 'Enviando…';
+    const pagUrl = urlComUtms();
+    const obs = [ctx && ctx.lot ? `Lote: Quadra ${ctx.lot.q}, Lote ${ctx.lot.n}, ${fmt.format(ctx.lot.area)} m²` : 'Visita ao Boca do Mar', ...textoUtms(pagUrl)].join(' | ');
+    const crm = await enviaFacilita({
+      name: nome,
+      mobile: digits,
+      obs,
+      facilita_custom_page: FACILITA_PAGINA,
+      facilita_custom_url: pagUrl,
+      facilita_custom_selector: FACILITA_SELETOR,
+    });
+    enviar.textContent = rotulo;
+    enviar.disabled = false;
+    enviando = false;
+
+    // 2º o WhatsApp. Depois da espera, alguns navegadores (o Safari do iPhone) bloqueiam a aba nova:
+    // aí a página de obrigado pede para tocar no botão, que já leva a mensagem
     const aba = window.open(url, '_blank');
     if (aba) aba.opener = null;
     try {
       sessionStorage.setItem('bdmLead', url);
       sessionStorage.setItem('bdmLeadAberto', aba ? '1' : '0');
+      sessionStorage.setItem('bdmLeadCrm', crm);   // para conferir o envio ao Facilita (sem dado pessoal)
     } catch (e2) { /* sem sessão, a página de obrigado mostra o WhatsApp sem a mensagem */ }
     close();
     location.assign(new URL('sucesso/', document.baseURI).href);
