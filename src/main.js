@@ -16,6 +16,7 @@ import { initLugares } from './modules/lugares.js';
 import { initMenu } from './modules/menu.js';
 import { initApp } from './modules/app.js';
 import { initOnde } from './modules/onde.js';
+import { initZap } from './modules/zap.js';
 
 const root = document.documentElement;
 root.classList.add('js');
@@ -45,6 +46,8 @@ const lugares = initLugares({ tour, reduce });
 initMenu({ tour });
 // o app na tela de início: funciona sem internet (sw.js) e, aberto pelo ícone, guarda o passeio deste aparelho
 initApp({ tour });
+// o WhatsApp fixo (etapa 3): o endereço sai do lead.js; some na abertura, na capa, no menu, nas fichas, no formulário e no mapa
+initZap({ tour });
 // gancho para os testes (?film): só existe quando pedido
 const film = new URLSearchParams(location.search).has('film');
 if (film) window.__bdm = { tour, lenis, lugares, planta: null, write: (el, o) => writeOn(el, o) };

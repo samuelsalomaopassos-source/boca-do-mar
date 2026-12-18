@@ -43,6 +43,14 @@ function enviaFacilita(dados) {
   return Promise.race([envio, new Promise((fim) => setTimeout(() => fim('demorou'), 2500))]);
 }
 
+// O endereço do WhatsApp do site inteiro (o formulário e o botão fixo, zap.js) sai daqui: o número fica num lugar só.
+// Rodízio dos 5 vendedores (quando chegar): sortear o vendedor uma vez, na abertura da página, guardar na sessão
+// (sessionStorage) e usar o número dele aqui. Nunca sortear na hora do clique: o botão grava o endereço uma vez, e quem
+// volta na mesma sessão fala com a mesma pessoa. A página /sucesso/ tem o número fixo de reserva (public/sucesso/index.html).
+export function zapLink(texto = '') {
+  return `https://wa.me/${ZAP}` + (texto ? `?text=${encodeURIComponent(texto)}` : '');
+}
+
 export function initLead() {
   guardaUtms();
   const dlg = document.getElementById('lead');
@@ -89,7 +97,7 @@ export function initLead() {
     const msg = ctx && ctx.lot
       ? `Olá! Sou ${nome}. Tenho interesse no lote ${ctx.lot.n} da quadra ${ctx.lot.q} (${fmt.format(ctx.lot.area)} m²) do Boca do Mar. Meu WhatsApp: ${form.zap.value}.`
       : `Olá! Sou ${nome}. Quero visitar o Boca do Mar. Meu WhatsApp: ${form.zap.value}.`;
-    const url = `https://wa.me/${ZAP}?text=${encodeURIComponent(msg)}`;
+    const url = zapLink(msg);
 
     // 1º o CRM: nome, celular e, nas observações, o lote (ou a visita) e as UTMs
     enviando = true;

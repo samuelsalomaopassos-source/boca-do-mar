@@ -198,9 +198,38 @@ export function initTour({ reduce, lenis, capa, barH }) {
     const f = r.stops[id].querySelector('.stop__front');
     if (f && f.dataset.want && f.dataset.src !== f.dataset.want) { f.dataset.src = f.dataset.want; f.src = f.dataset.want; }
   }
+  // o canto do WhatsApp fixo (zap.js), em coordenadas da cena: o botão no canto (lo, sem som) e erguido pelo tocador
+  // (hi, com som: sobe --zap-sobe). As etiquetas saem da coluna do botão erguido (de hi até o pé da tela, onde fica o
+  // tocador), com e sem som, para não pularem quando o som liga; só saem para um lugar livre de outra etiqueta.
+  // O que ficar embaixo do botão (a etiqueta sem lugar livre, a escrita na areia, que não muda de lugar) marca a
+  // parada: is-dock (embaixo do botão erguido) e is-dock-baixo (embaixo do botão no canto). O zap.js esconde o botão
+  // na parada marcada para o estado do som
+  function dockRect(W) {
+    const z = document.getElementById('zap-fixo');
+    if (!z) return null;
+    const cs = getComputedStyle(z);
+    const right = parseFloat(cs.right), bottom = parseFloat(cs.bottom);
+    if (!Number.isFinite(right) || !Number.isFinite(bottom)) return null;
+    const size = z.offsetHeight || 46, sobe = parseFloat(cs.getPropertyValue('--zap-sobe')) || 56;
+    const x0 = W - right - size, x1 = W - right, yb = window.innerHeight - bottom;
+    return { x0, lo: { x0, x1, y0: yb - size, y1: yb }, hi: { x0, x1, y0: yb - sobe - size, y1: yb - sobe } };
+  }
+  // a parada à vista no passeio estacionado tem algo embaixo do botão: o html ganha o tour-dock e o tour-dock-baixo
+  // (o zap.js observa as classes do html). Só o passeio estacionado conta: a última parada do outro pode ter ficado ligada
+  function syncDock() {
+    const on = active ? Object.values(active.stops).filter((s) => s.classList.contains('is-on')) : [];
+    root.classList.toggle('tour-dock', on.some((s) => s.classList.contains('is-dock')));
+    root.classList.toggle('tour-dock-baixo', on.some((s) => s.classList.contains('is-dock-baixo')));
+  }
+  // folga entre o texto e o botão (a sombra de leitura que passa disso fica embaixo do disco, que é opaco)
+  const DOCK_F = 4;
+  // a caixa encosta no retângulo do botão (com a folga)?
+  const dockHit = (bx, r) => bx[2] + DOCK_F > r.x0 && bx[0] - DOCK_F < r.x1 && bx[3] + DOCK_F > r.y0 && bx[1] - DOCK_F < r.y1;
   function layoutStops(r) {
     const fr = frameRect(r);
     const ids = Object.keys(r.stops);
+    // lido junto com as outras medidas, antes de mexer em qualquer coisa
+    const dock = dockRect(fr.W);
     // as medidas primeiro, todas de uma vez: ler o tamanho de uma etiqueta logo depois de mexer em outra obrigava o
     // navegador a refazer a página inteira a cada etiqueta (0,1 a 0,2 s travados ao abrir e a cada mudança de tela)
     // (a largura e a altura delas não dependem do lado nem da posição)
@@ -277,7 +306,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
       // o olho e o título que anda com ele descem juntos. Título preso à cena (o anel da rotatória) não se mexe;
       // se o título tiver de descer muito atrás de algo (o arco), o olho sai e a camada da frente também.
       const f = el.querySelector('.stop__front');
-      let kickOff = false, frontOff = false;
+      let kickOff = false, frontOff = false, tdt = 0;
       {
         const hasT = t && L.title;
         const quad = hasT && L.title.quad ? L.title.quad.map(P) : null;
@@ -300,11 +329,27 @@ export function initTour({ reduce, lenis, capa, barH }) {
           }
         }
         if (movable && !grouped && ty < top0) dt = top0 - ty;
+        tdt = dt;
         if (dk && !kickOff) k.style.top = (ky + dk).toFixed(1) + 'px';
         if (quad) t.style.transform = quadMatrix(parseFloat(t.style.width), parseFloat(t.style.height), quad.map((q) => [q[0], q[1] + dt]));
         else if (hasT && dt) t.style.top = (ty + dt).toFixed(1) + 'px';
       }
       if (k) k.classList.toggle('is-off', kickOff);
+      // o título escrito na cena (com span: a areia; no celular a escrita da p1 desce até o pé) fica embaixo do botão?
+      // conta pela caixa dos 4 cantos da escrita dentro da caixa no chão (span = onde ela começa e termina)
+      let hitHi = false, hitLo = false;
+      if (dock && t && L.title && L.title.quad && L.title.span) {
+        const q = L.title.quad.map((p) => { const v = P(p); v[1] += tdt; return v; }), [s0, s1] = L.title.span;
+        const at = (u, v) => {
+          const tx = q[0][0] + (q[1][0] - q[0][0]) * u, ty = q[0][1] + (q[1][1] - q[0][1]) * u;
+          const bx = q[3][0] + (q[2][0] - q[3][0]) * u, by = q[3][1] + (q[2][1] - q[3][1]) * u;
+          return [tx + (bx - tx) * v, ty + (by - ty) * v];
+        };
+        const pts = [at(s0, 0), at(s1, 0), at(s1, 1), at(s0, 1)];
+        const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+        const bx = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+        hitHi = dockHit(bx, dock.hi); hitLo = dockHit(bx, dock.lo);
+      }
       if (f) f.style.visibility = frontOff ? 'hidden' : '';
       if (f && !L.front) { f.dataset.want = ''; if (f.hasAttribute('src')) { f.removeAttribute('src'); f.dataset.src = ''; } }
       if (f && L.front) {
@@ -318,6 +363,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
       const svg = el.querySelector('.stop__lines');
       const labs = [...el.querySelectorAll('.stop__lab')];
       let lines = '';
+      const E = [];
       labs.forEach((lab, i) => {
         const g = (L.labs || [])[i];
         if (!g) { lab.hidden = true; return; }
@@ -338,6 +384,39 @@ export function initTour({ reduce, lenis, capa, barH }) {
         const room = side === 'below' ? b[1] - a[1] : a[1] - b[1];
         const onScreen = a[0] > 4 && a[0] < fr.W - 4 && a[1] > top0 - 20 && a[1] < bot0 + 20;
         if (room < 18 || !onScreen) { lab.hidden = true; return; }
+        E.push({ lab, i, a, b, side, align, lw, lh, m });
+      });
+      // a caixa do texto da etiqueta (sem o recuo de 8 px do lado da linha): [x0, y0, x1, y1]
+      const box = (e, al, by) => {
+        const x = al === 'r' ? [e.b[0] - e.lw, e.b[0] - 8] : [e.b[0] + 8, e.b[0] + e.lw];
+        const y = e.side === 'below' ? [by + 8, by + e.lh] : [by - e.lh, by - 8];
+        return [x[0], y[0], x[1], y[1]];
+      };
+      const cross = (p, q) => p[0] < q[2] + 2 && p[2] + 2 > q[0] && p[1] < q[3] + 2 && p[3] + 2 > q[1];
+      // o canto do WhatsApp fixo: a etiqueta que cair na coluna do botão erguido troca para o lado esquerdo da linha;
+      // se não der, sobe até o pé do texto ficar acima dele (com a linha ainda de pelo menos 18 px); se não der, as
+      // duas coisas. Cada saída só vale se a etiqueta não cair em cima de outra; se nenhuma servir, fica como está
+      if (dock) {
+        const inCol = (bx) => bx[2] + DOCK_F > dock.x0 && bx[3] + DOCK_F > dock.hi.y0;
+        E.forEach((e) => {
+          if (!inCol(box(e, e.align, e.b[1]))) return;
+          const free = (bx) => !inCol(bx) && E.every((o) => o === e || !cross(bx, box(o, o.align, o.b[1])));
+          const flipOK = e.align === 'l' && e.b[0] - e.lw >= e.m;
+          const up = e.side === 'below' ? dock.hi.y0 - DOCK_F - e.lh : dock.hi.y0 - DOCK_F + 8;
+          const upOK = e.side === 'below' ? up - e.a[1] >= 18 && up >= top0 : e.a[1] - up >= 18 && up - e.lh >= top0;
+          if (flipOK && free(box(e, 'r', e.b[1]))) e.align = 'r';
+          else if (upOK && free(box(e, e.align, up))) e.b[1] = up;
+          else if (flipOK && upOK && free(box(e, 'r', up))) { e.align = 'r'; e.b[1] = up; }
+        });
+      }
+      E.forEach((e) => {
+        const { lab, i, a, b, align } = e;
+        lab.dataset.align = align;
+        if (dock) {
+          const bx = box(e, align, b[1]);
+          if (dockHit(bx, dock.hi)) hitHi = true;
+          if (dockHit(bx, dock.lo)) hitLo = true;
+        }
         const xy = `x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"`;
         // a linha leva um contorno suave por baixo, para aparecer tanto no claro quanto no escuro da cena
         lines += `<line class="stop__line is-halo" style="--i:${i}" ${xy} pathLength="1"/><line class="stop__line" style="--i:${i}" ${xy} pathLength="1"/>`
@@ -346,7 +425,10 @@ export function initTour({ reduce, lenis, capa, barH }) {
         lab.style.left = b[0].toFixed(1) + 'px'; lab.style.top = b[1].toFixed(1) + 'px';
       });
       if (svg) { svg.setAttribute('viewBox', `0 0 ${fr.W} ${fr.H}`); svg.innerHTML = lines; }
+      el.classList.toggle('is-dock', hitHi);
+      el.classList.toggle('is-dock-baixo', hitLo);
     }
+    syncDock();
   }
 
   // ---------- imagens das paradas (4K) ----------
@@ -484,6 +566,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
     const was = el.classList.contains('is-on');
     el.classList.toggle('is-on', on);
     el.setAttribute('aria-hidden', on ? 'false' : 'true');
+    if (on !== was) syncDock();
     const t = el.querySelector('.stop__title');
     clearTimeout(el._wt); clearTimeout(el._bt);
     if (on && !was) {
@@ -759,6 +842,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
     root.classList.add('tour-on');
     root.classList.toggle('tour-a', r === A);
     root.classList.toggle('tour-b', r === B);
+    syncDock();
     emit();
   }
   function release(r, dir) {
@@ -767,6 +851,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
     r.active = false;
     if (r.busy && r.playing && !r.playing.paused) { try { r.playing.currentTime = r.playing.duration || 0; } catch (e) { /* segue */ } }
     root.classList.remove('tour-on', 'tour-a', 'tour-b');
+    syncDock();
     if (lenis) lenis.start();
     if (dir) {
       const y = dir > 0 ? r.top + r.sec.offsetHeight : Math.max(0, r.top - window.innerHeight);
