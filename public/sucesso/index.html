@@ -28,7 +28,7 @@
     @font-face { font-family: "General Sans"; src: url("../fonts/general-sans-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
     @font-face { font-family: "General Sans"; src: url("../fonts/general-sans-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
     :root {
-      --noite: #0A2E36; --mar: #0090AE; --sol: #FCCE58; --areia: #FCF0DA;
+      --noite: #0A2E36; --noite-2: #0F3A44; --mar: #0090AE; --sol: #FCCE58; --areia: #FCF0DA;
       --display: "Gambarino", "Iowan Old Style", Georgia, serif;
       --text: "General Sans", "Helvetica Neue", Arial, sans-serif;
       --m: clamp(20px, 4vw, 48px);
@@ -65,7 +65,7 @@
 
     /* o mesmo gesto da capa: a rosácea nasce no mar como o sol em Alcobaça */
     .ok__mar { position: absolute; left: 0; right: 0; bottom: 0; height: 26vh; z-index: 1; pointer-events: none;
-      background: linear-gradient(180deg, var(--mar) 0%, #00708a 40%, #0b4450 100%); }
+      background: linear-gradient(180deg, var(--mar) 0%, var(--noite-2) 45%, var(--noite) 100%); }
     .ok__mar::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(252, 240, 218, .55); }
     .ok__mar::after { content: ""; position: absolute; inset: 0; opacity: .35;
       background: repeating-linear-gradient(180deg, transparent 0 9px, rgba(252, 240, 218, .18) 9px 10px); }
@@ -76,7 +76,7 @@
     .ok__sol svg { display: block; width: 100%; height: auto; }
     .ok__sol path { fill: currentColor; }
     .ok__brilho { position: absolute; right: clamp(-40px, 6vw, 12vw); top: 0; width: clamp(180px, 34vw, 420px); height: 100%;
-      background: linear-gradient(180deg, rgba(252, 206, 88, .45), transparent 70%); clip-path: polygon(38% 0, 62% 0, 74% 100%, 26% 100%);
+      background: linear-gradient(180deg, rgba(252, 240, 218, .4), transparent 70%); clip-path: polygon(38% 0, 62% 0, 74% 100%, 26% 100%);
       animation: brilha 2.4s .6s var(--ease-out) both; }
     @keyframes nasce { from { transform: translateY(100%); } to { transform: translateY(44%); } }
     @keyframes brilha { from { opacity: 0; } to { opacity: 1; } }

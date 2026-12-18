@@ -116,7 +116,7 @@ export function initPlanta3D({ lenis, reduce }) {
     view.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const HORIZ = new THREE.Color(0xf0b285);
+    const HORIZ = new THREE.Color(0xe9c27e);
     scene.fog = new THREE.Fog(HORIZ, 1300, 4600);
     const camera = new THREE.PerspectiveCamera(30, 1, 10, 12000);   // nada chega a 10 m da câmera: mais precisão de profundidade no horizonte
 
@@ -135,7 +135,7 @@ export function initPlanta3D({ lenis, reduce }) {
     const sky = new THREE.Mesh(new THREE.SphereGeometry(9000, 32, 16), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
       uniforms: { uSun: { value: new THREE.Vector3(1, 0.06, 0.3).normalize() }, uZen: { value: new THREE.Color(0x0a2e36) }, uMid: { value: new THREE.Color(0x3b6f78) },
-        uHor: { value: HORIZ }, uGlow: { value: new THREE.Color(0xffd9a3) } },
+        uHor: { value: HORIZ }, uGlow: { value: new THREE.Color(0xffe9a8) } },
       vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader: `uniform vec3 uSun, uZen, uMid, uHor, uGlow; varying vec3 vDir;
         void main(){ float h = vDir.y; vec3 c = mix(uHor, uMid, smoothstep(0.0, 0.18, h)); c = mix(c, uZen, smoothstep(0.18, 0.62, h));
@@ -281,7 +281,7 @@ export function initPlanta3D({ lenis, reduce }) {
     const rnd = (n) => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
     d.lotes.forEach((l, n) => {
       const g = withDelay(slab([shrink(l.p, 0.92)], 1.6, 3.0), (lxMax - l.c[0]) / (lxMax - lxMin));
-      const tone = l.k ? new THREE.Color(0xf4b896) : l.m ? new THREE.Color(0xffe7b0) : new THREE.Color(0xfffaf0).multiplyScalar(0.93 + rnd(n) * 0.07);
+      const tone = l.k ? new THREE.Color(0xb9ab8f) : l.m ? new THREE.Color(0xffe7b0) : new THREE.Color(0xfffaf0).multiplyScalar(0.93 + rnd(n) * 0.07);
       const col = new Float32Array(g.attributes.position.count * 3);
       for (let i = 0; i < col.length; i += 3) { col[i] = tone.r; col[i + 1] = tone.g; col[i + 2] = tone.b; }
       g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));

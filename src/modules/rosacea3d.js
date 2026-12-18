@@ -33,7 +33,7 @@ export function initRosacea({ canvas, getLevel = () => 0, reduce = false, formed
   camera.position.set(0, 0, 7.2);
 
   const key = new THREE.DirectionalLight(0xfff1d6, 2.4); key.position.set(-3, 4, 6); scene.add(key);
-  const rim = new THREE.DirectionalLight(0xf69868, 2.0); rim.position.set(4, -2, -3); scene.add(rim);
+  const rim = new THREE.DirectionalLight(0xf2b437, 2.0); rim.position.set(4, -2, -3); scene.add(rim);
   const fill = new THREE.HemisphereLight(0xbfe8f0, 0x0a2e36, 0.6); scene.add(fill);
 
   // geometria a partir do SVG da marca
@@ -42,8 +42,8 @@ export function initRosacea({ canvas, getLevel = () => 0, reduce = false, formed
   const tilt = new THREE.Group();
   tilt.add(group); scene.add(tilt);
 
-  const matA = new THREE.MeshPhysicalMaterial({ color: 0xf8c03a, roughness: 0.3, metalness: 0.35, clearcoat: 0.9, clearcoatRoughness: 0.18, sheen: 0.5, sheenColor: new THREE.Color(0xf69868), side: THREE.DoubleSide });
-  const matB = matA.clone(); matB.color = new THREE.Color(0xf6a04e);
+  const matA = new THREE.MeshPhysicalMaterial({ color: 0xf8c03a, roughness: 0.3, metalness: 0.35, clearcoat: 0.9, clearcoatRoughness: 0.18, sheen: 0.5, sheenColor: new THREE.Color(0xfcce58), side: THREE.DoubleSide });
+  const matB = matA.clone(); matB.color = new THREE.Color(0xf2b437);
 
   const geos = [];
   data.paths.forEach((p) => {
