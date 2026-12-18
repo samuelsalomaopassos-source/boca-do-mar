@@ -642,7 +642,7 @@ a.contato__row:focus-visible { outline-color: var(--breu); outline-offset: -6px;
   .planta__bar { margin-top: 16px; height: 10px; }
   .planta__legend { gap: 4px 12px; font-size: .75rem; }
   .planta__src { display: none; }
-  .planta__rail { left: 22px; right: calc(var(--dock-r) + 58px); bottom: calc(18px + env(safe-area-inset-bottom)); justify-content: space-between; gap: 6px; font-size: .75rem; }
+  .planta__rail { left: 22px; right: calc(var(--dock-r) + 58px); padding: 0; bottom: calc(18px + env(safe-area-inset-bottom)); justify-content: space-between; gap: 6px; font-size: .75rem; }
   .planta__rail li { flex: 1; }
 }
 /* em 320 px os 5 nomes da régua só cabem ao lado do botão do WhatsApp em 11 px */
