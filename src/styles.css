@@ -1680,3 +1680,15 @@ main[tabindex="-1"]:focus { outline: none; }
   .video:hover .video__capa, .video:hover .video__play { transform: none; }
 }
 @media print { .videobox { display: none !important; } }
+
+/* ---------- a espinha de peixe da parada 7 (espinha.js, etapa 8) ---------- */
+/* o traço no quadro da imagem; onde a câmera anda (celular em pé), a camada leva a imagem inteira junto */
+.stop__peixe { position: absolute; z-index: 0; opacity: 0; pointer-events: none; will-change: transform; }
+.stop__peixe > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.stop__peixe-img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; display: none; }
+.stop__peixe.is-pan .stop__peixe-img { display: block; }
+/* enquanto o peixe está na tela, ele é a composição: o título deitado na avenida e as etiquetas saem (o título segue
+   para leitores de tela) */
+.stop.is-peixe .stop__title, .stop.is-peixe .stop__labs, .stop.is-peixe .stop__lines { opacity: 0 !important; transition: opacity .4s ease !important; }
+/* com a câmera andando, o olho da parada (preso à imagem parada) também sai */
+.stop.is-peixe.peixe-pan .stop__kick { opacity: 0 !important; transition: opacity .4s ease !important; }

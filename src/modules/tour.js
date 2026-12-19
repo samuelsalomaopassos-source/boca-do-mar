@@ -7,6 +7,7 @@
 // a página segue para a frase; o passeio B termina no mapa, que solta a rolagem.
 
 import { writeOn, writeOff } from './write.js';
+import { initEspinha } from './espinha.js';
 
 const BASE = 'media/tour/';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -167,6 +168,14 @@ export function initTour({ reduce, lenis, capa, barH }) {
       active: false, top: 0, travelT: 0, travelDur: 0, playing: null, stillFront: 0, done: false };
   }
   const A = R.a, B = R.b;
+  // a espinha de peixe da parada 7 (espinha.js): a imagem inteira do computador vai junto quando a câmera precisa andar
+  const peixe = B && B.stops.p7 ? initEspinha({ stop: B.stops.p7, reduce, stillD: () => {
+    const ext = avif ? 'avif' : 'webp';
+    const h = B.stage.clientHeight || window.innerHeight;
+    // a 4K onde a tela pede (como na parada); se ela não vier (o app do celular sem internet só guarda a menor), a menor
+    const d = `${BASE}stops/p7-d.${ext}`;
+    return window.devicePixelRatio * h > 1500 ? [`${BASE}stops/p7-d2.${ext}`, d] : [d];
+  } }) : null;
   let active = null;          // o passeio estacionado agora
   let auto = false, autoTimer = 0;
   // uma ficha aberta por cima da parada (lugares.js) recebe os gestos no lugar do passeio
@@ -425,6 +434,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
         lab.style.left = b[0].toFixed(1) + 'px'; lab.style.top = b[1].toFixed(1) + 'px';
       });
       if (svg) { svg.setAttribute('viewBox', `0 0 ${fr.W} ${fr.H}`); svg.innerHTML = lines; }
+      if (peixe && r === B && id === 'p7') peixe.layout(fr, V, top0);
       el.classList.toggle('is-dock', hitHi);
       el.classList.toggle('is-dock-baixo', hitLo);
     }
@@ -567,6 +577,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
     el.classList.toggle('is-on', on);
     el.setAttribute('aria-hidden', on ? 'false' : 'true');
     if (on !== was) syncDock();
+    if (peixe && r === B && id === 'p7') { if (on && !was) peixe.show(); else if (!on && was) peixe.hide(); }
     const t = el.querySelector('.stop__title');
     clearTimeout(el._wt); clearTimeout(el._bt);
     if (on && !was) {

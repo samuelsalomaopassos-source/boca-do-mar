@@ -48,7 +48,9 @@ export function initApp({ tour }) {
       let k = VID.exec(p);
       if (k) return k[1] === pf.v && k[2] === (p.startsWith('media/lugares/') ? pf.lug : pf.tour);
       k = IMG.exec(p);
-      if (k) return k[1] === pf.v && (k[2] === pf.img || !tem.has(p.replace(/\.(avif|webp)$/, '.' + pf.img)));
+      // a espinha da parada 7 no celular anda sobre a imagem inteira do computador (espinha.js): ela vai junto
+      const peixe = pf.v === 'm' && /stops\/p7-d\.(avif|webp)$/.test(p);
+      if (k) return (k[1] === pf.v || peixe) && (k[2] === pf.img || !tem.has(p.replace(/\.(avif|webp)$/, '.' + pf.img)));
       return true;
     });
   }
