@@ -95,8 +95,8 @@ export function initLead() {
     if (digits.length < 10) { err.textContent = 'Confira o WhatsApp: são o DDD e o número, 10 ou 11 dígitos.'; form.zap.focus(); return; }
     if (!form.lgpd.checked) { err.textContent = 'Para continuar, marque a autorização de contato.'; return; }
     const msg = ctx && ctx.lot
-      ? `Olá! Sou ${nome}. Tenho interesse no lote ${ctx.lot.n} da quadra ${ctx.lot.q} (${fmt.format(ctx.lot.area)} m²) do Boca do Mar. Meu WhatsApp: ${form.zap.value}.`
-      : `Olá! Sou ${nome}. Quero visitar o Boca do Mar. Meu WhatsApp: ${form.zap.value}.`;
+      ? `Olá! Vim pelo site do Boca do Mar. Sou ${nome}. Tenho interesse no lote ${ctx.lot.n} da quadra ${ctx.lot.q} (${fmt.format(ctx.lot.area)} m²). Meu WhatsApp: ${form.zap.value}.`
+      : `Olá! Vim pelo site do Boca do Mar. Sou ${nome}. Quero fazer uma visita. Meu WhatsApp: ${form.zap.value}.`;
     const url = zapLink(msg);
 
     // 1º o CRM: nome, celular e, nas observações, o lote (ou a visita) e as UTMs
