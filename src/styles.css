@@ -1395,7 +1395,7 @@ html.reduce .stop[data-stop="p4"] .stop__dot { animation: none; }
 .quem__name { display: block; width: max-content; font-size: clamp(7.5rem, 2rem + 20vw, 22rem); line-height: .82; color: var(--sol); margin: .04em 0 0 -.05em; }
 /* o logo da Pajé no lugar da palavra (19/12/2026): mesma largura que o "Pajé" tinha (~1,8 vez o corpo), do celular ao computador.
    184 px no mínimo (320 a ~350 px), para caber ao lado do selo de 96 px; 632 px no máximo, a largura da palavra no corpo máximo */
-.quem__name.quem__logo { width: clamp(11.5rem, 4.5rem + 34vw, 39.5rem); max-width: 100%; margin: clamp(14px, 1.6vw, 26px) 0 0; font-size: 1rem; line-height: 0; }
+.quem__name.quem__logo { color: #B89061; width: clamp(11.5rem, 4.5rem + 34vw, 39.5rem); max-width: 100%; margin: clamp(14px, 1.6vw, 26px) 0 0; font-size: 1rem; line-height: 0; }
 .quem__logo svg { display: block; width: 100%; height: auto; overflow: visible; }
 .quem__logo .wl { transform-box: fill-box; }
 .quem__seal { grid-column: 9 / 13; align-self: center; justify-self: end; width: clamp(170px, 21vw, 330px); aspect-ratio: 1; }
@@ -1482,7 +1482,7 @@ html.reduce .stop[data-stop="p4"] .stop__dot { animation: none; }
 /* abaixo de 360 px, o logo (184 px) e o selo (96 px) se tocavam (em 320, 8 px por cima do "É"): os dois encolhem um pouco */
 /* abaixo de 375 px, "poliesportiva" em 22 px passava da ficha do lazer (137 px num espaço de 116 a 136) e era cortada */
 @media (max-width: 374px) { .lazer .tile__name { font-size: 1.125rem; } }
-@media (max-width: 359px) { .quem .quem__name.quem__logo { width: 11rem; } .quem .quem__seal { width: 84px; } }
+@media (max-width: 359px) { .quem .quem__name.quem__logo { color: #B89061; width: 11rem; } .quem .quem__seal { width: 84px; } }
 @media (max-width: 440px) { .onde__nome { font-size: 24px; } }   /* até 440 px (19/12: na Montserrat, em 27 px o nome passava 13 px da borda em 390 e 412); 24 px: o creme na turquesa só vale como texto grande; com o halo, o nome cabe a partir de ~331 px, e abaixo disso a regra seguinte aperta as letras */
 @media (max-width: 330px) { .onde__nome { letter-spacing: -.025em; } }
 /* abaixo de 360 px, "← Belo Horizonte" (embaixo, à esquerda) encostava no crédito: o crédito fica mais curto e menor */
