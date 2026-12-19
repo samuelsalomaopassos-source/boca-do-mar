@@ -14,6 +14,33 @@ const M_X0 = (3840 - 1215) / 4, M_W = 1215 / 2;
 const FIM = Math.max(...ESPINHA.map((e) => e.t1));
 // onde a câmera passa (no quadro): a cauda e a cabeça
 const CAUDA = [1340, 190], CABECA = [500, 700];
+// espessura no quadro (o dono, 19/12/2026: "engrossar para ficar mais cara de espinha de peixe").
+// Os ossos afinam como os de um peixe: cada espinha (rua) nasce grossa na coluna e termina em ponta, e a coluna
+// engrossa da cauda para a cabeça. AFINA: [largura no começo do traço, no fim].
+const AFINA = (e) => e.id === 'coluna' ? [7, 15] : e.id.startsWith('espinha-') ? [11, 2.5] : null;
+const PESO = (e) => e.id.startsWith('cauda') ? 7 : e.id === 'rabo-de-sereia' ? 5 : e.id === 'guelra-2' ? 5 : e.w * 2;
+let uid = 0;
+// o contorno de um traço que afina (pontos do caminho M/L, largura de w0 a w1, pontas redondas), engordado por mais
+function osso(d, [w0, w1], mais = 0) {
+  const n = d.match(/-?\d+(\.\d+)?/g).map(Number), P = [];
+  for (let i = 0; i < n.length; i += 2) P.push([n[i], n[i + 1]]);
+  const L = [0];
+  for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  const T = L[L.length - 1] || 1, esq = [], dir = [];
+  const half = (i) => (w0 + (w1 - w0) * Math.pow(L[i] / T, 0.8)) / 2 + mais;
+  P.forEach((p, i) => {
+    const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)];
+    let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const k = Math.hypot(nx, ny) || 1; nx /= k; ny /= k;
+    const h = half(i);
+    esq.push([p[0] + nx * h, p[1] + ny * h]); dir.push([p[0] - nx * h, p[1] - ny * h]);
+  });
+  // meia-volta nas pontas, por fora (do lado esquerdo para o direito na ponta final, e ao contrário no começo)
+  const tampa = (c, from, h) => { const a0 = Math.atan2(from[1] - c[1], from[0] - c[0]), out = [];
+    for (let j = 1; j < 8; j++) { const t = a0 - Math.PI * j / 8; out.push([c[0] + Math.cos(t) * h, c[1] + Math.sin(t) * h]); } return out; };
+  const k = P.length - 1;
+  const pts = [...esq, ...tampa(P[k], esq[k], half(k)), ...dir.slice().reverse(), ...tampa(P[0], dir[0], half(0))];
+  return 'M' + pts.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L') + 'Z';
+}
 
 export function initEspinha({ stop, reduce, stillD }) {
   // a caixa que cobre o desenho (do traço mais grosso, com folga)
@@ -23,7 +50,7 @@ export function initEspinha({ stop, reduce, stillD }) {
     if (e.d) { const n = e.d.match(/-?\d+(\.\d+)?/g).map(Number); for (let i = 0; i < n.length; i += 2) grow(n[i], n[i + 1]); }
     else { grow(e.cx - e.r, e.cy - e.r); grow(e.cx + e.r, e.cy + e.r); }
   });
-  box[0] -= 16; box[1] -= 16; box[2] += 16; box[3] += 16;
+  box[0] -= 24; box[1] -= 24; box[2] += 24; box[3] += 24;
 
   const wrap = document.createElement('div');
   wrap.className = 'stop__peixe';
@@ -40,26 +67,46 @@ export function initEspinha({ stop, reduce, stillD }) {
   const veu = document.createElementNS(NS, 'rect');
   veu.setAttribute('width', '1920'); veu.setAttribute('height', '1080'); veu.setAttribute('fill', '#0A2E36');
   svg.appendChild(veu);
-  // cada traço: um brilho largo e fraco por baixo e a linha por cima, desenhados juntos
+  // cada traço, de baixo para cima: um contorno noite (separa o osso da foto), um brilho largo e fraco e a linha.
   const tracos = [];
   let pupila = null;
+  const ossos = document.createElementNS(NS, 'g'), luz = document.createElementNS(NS, 'g'), linhas = document.createElementNS(NS, 'g');
+  ossos.setAttribute('stroke', '#0A2E36'); ossos.setAttribute('opacity', '0.5');
+  const defs = document.createElementNS(NS, 'defs');
+  svg.append(defs, ossos, luz, linhas);
   ESPINHA.forEach((e) => {
-    const mk = (glow) => {
+    const w = PESO(e);
+    const mk = (cor, width, op, dash = '1 1') => {
       const el = document.createElementNS(NS, e.d ? 'path' : 'circle');
       if (e.d) el.setAttribute('d', e.d);
       else { el.setAttribute('cx', e.cx); el.setAttribute('cy', e.cy); el.setAttribute('r', e.r); }
-      if (e.fill) { el.setAttribute('fill', COR.sol); el.style.transformOrigin = `${e.cx}px ${e.cy}px`; return el; }
-      el.setAttribute('stroke', COR[e.c]);
-      el.setAttribute('stroke-width', glow ? (e.c === 'areia' ? 8 : 11) : e.w);
-      el.setAttribute('opacity', glow ? 0.16 : (e.o || 1));
+      if (e.fill) { el.setAttribute('fill', COR.sol); el.setAttribute('r', e.r * 1.5); el.style.transformOrigin = `${e.cx}px ${e.cy}px`; return el; }
+      if (cor) el.setAttribute('stroke', cor);
+      el.setAttribute('stroke-width', width);
+      if (op !== 1) el.setAttribute('opacity', op);
       el.setAttribute('pathLength', '1');
-      el.setAttribute('stroke-dasharray', '1 1');
+      el.setAttribute('stroke-dasharray', dash);
       return el;
     };
-    if (e.fill) { pupila = mk(false); svg.appendChild(pupila); pupila._e = e; return; }
-    const g = mk(true), l = mk(false);
-    svg.appendChild(g); svg.appendChild(l);
-    tracos.push({ e, els: [g, l] });
+    if (e.fill) { pupila = mk(); linhas.appendChild(pupila); pupila._e = e; return; }
+    const af = e.d && AFINA(e);
+    if (af) {
+      // o osso que afina: a linha larga se desenha como as outras, recortada no contorno afinado
+      const W = Math.max(...af);
+      const clip = (mais) => {
+        const c = document.createElementNS(NS, 'clipPath'), id = 'bdm-osso-' + (++uid);
+        c.id = id; const p = document.createElementNS(NS, 'path'); p.setAttribute('d', osso(e.d, af, mais)); c.appendChild(p); defs.appendChild(c);
+        return `url(#${id})`;
+      };
+      const o = mk(null, W + 6, 1), g = mk(COR[e.c], W * 1.9, 0.14), l = mk(COR[e.c], W + 2, 1);
+      o.setAttribute('clip-path', clip(2.5)); l.setAttribute('clip-path', clip(0));
+      ossos.appendChild(o); luz.appendChild(g); linhas.appendChild(l);
+      tracos.push({ e, els: [o, g, l] });
+      return;
+    }
+    const o = mk(null, w + 5, 1), g = mk(COR[e.c], w * 2.6, 0.14), l = mk(COR[e.c], w, e.o || 1);
+    ossos.appendChild(o); luz.appendChild(g); linhas.appendChild(l);
+    tracos.push({ e, els: [o, g, l] });
   });
   wrap.appendChild(img);
   wrap.appendChild(svg);
