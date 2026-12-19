@@ -1390,7 +1390,12 @@ html.reduce .stop[data-stop="p4"] .stop__dot { animation: none; }
 .quem__kicker, .onde__kicker { font-size: .75rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--sol); margin-bottom: 18px; }
 .quem__h { font-family: var(--display); font-weight: 300; letter-spacing: -0.02em; }
 .quem__pre { display: block; font-size: var(--step-head); line-height: 1; }
-.quem__name { display: block; font-weight: 800; width: max-content; font-size: clamp(7.5rem, 2rem + 20vw, 22rem); line-height: .82; color: var(--sol); margin: .1em 0 0 -.05em; }   /* .1em: o acento e o pingo do j sobem acima da linha e encostavam em "Uma realização" */
+.quem__name { display: block; width: max-content; font-size: clamp(7.5rem, 2rem + 20vw, 22rem); line-height: .82; color: var(--sol); margin: .04em 0 0 -.05em; }
+/* o logo da Pajé no lugar da palavra (19/12/2026): mesma largura que o "Pajé" tinha (~1,8 vez o corpo), do celular ao computador.
+   184 px no mínimo (320 a ~350 px), para caber ao lado do selo de 96 px; 632 px no máximo, a largura da palavra no corpo máximo */
+.quem__name.quem__logo { width: clamp(11.5rem, 4.5rem + 34vw, 39.5rem); max-width: 100%; margin: clamp(14px, 1.6vw, 26px) 0 0; font-size: 1rem; line-height: 0; }
+.quem__logo svg { display: block; width: 100%; height: auto; overflow: visible; }
+.quem__logo .wl { transform-box: fill-box; }
 .quem__seal { grid-column: 9 / 13; align-self: center; justify-self: end; width: clamp(170px, 21vw, 330px); aspect-ratio: 1; }
 .quem__seal svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .quem__spin { transform-box: view-box; transform-origin: 100px 100px; animation: giro 48s linear infinite; }

@@ -14,6 +14,7 @@
 //  build   "A obra já começou": cada letra sobe em fiadas, como parede
 //  street  "As ruas": a faixa da rua é pintada embaixo e as letras sobem quando ela passa
 //  stamp   "Pajé" (quem faz): as letras descem como um carimbo, a assinatura de quem faz a obra
+//          desde 19/12/2026 o "Pajé" é o logo em SVG: descem as peças dele (<g class="wl">), sem o desfoque
 //  write   o padrão: a tinta corre da esquerda para a direita, palavra por palavra
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -196,6 +197,17 @@ function road(el, m, delay) {
   r.style.top = bottom.toFixed(1) + 'px';
   return r.animate([{ clipPath: 'inset(0 100% 0 0)', webkitClipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', webkitClipPath: 'inset(0 0% 0 0)' }],
     { duration: 1100, delay: delay + 80, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' });
+}
+
+// um logo em SVG (o da Pajé): as peças (<g class="wl">) entram como as letras, na ordem do desenho. O desfoque sai,
+// porque filtro do CSS em peça de SVG não vale em todo navegador
+function perPiece(el, style, delay) {
+  return [...el.querySelectorAll('svg .wl')].map((it, i) => {
+    const k = KF[style]({}, i, {});
+    if (k.origin) it.style.transformOrigin = k.origin;
+    const frames = k.frames.map(({ filter, ...f }) => f);
+    return it.animate(frames, { duration: k.dur, delay: delay + k.delay, easing: k.ease, fill: 'both' });
+  });
 }
 
 // palavra por palavra: a fala (ritmo de quem fala, pausa nas vírgulas) e a canção (no compasso, em alturas de nota)
@@ -421,6 +433,7 @@ export function writeOn(el, { delay = 0, total = 0, span = null, style = '' } = 
   if (im) anims = carve(el, im, delay, total, span);
   else if (tp) anims = SVG[st] ? SVG[st](tp, delay) : svgWrite(tp, delay, total);
   else if (st === 'speech' || st === 'song') anims = perWord(el, st, delay, total);
+  else if (KF[st] && el.querySelector('svg .wl')) anims = perPiece(el, st, delay);
   else if (KF[st]) anims = perLetter(el, st, delay);
   else anims = write(el, delay, total);
   live.set(el, anims);
