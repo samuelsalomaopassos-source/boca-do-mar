@@ -17,6 +17,7 @@ import { initMenu } from './modules/menu.js';
 import { initApp } from './modules/app.js';
 import { initOnde } from './modules/onde.js';
 import { initZap } from './modules/zap.js';
+import { initVideo } from './modules/video.js';
 
 const root = document.documentElement;
 root.classList.add('js');
@@ -48,6 +49,8 @@ initMenu({ tour });
 initApp({ tour });
 // o WhatsApp fixo (etapa 3): o endereço sai do lead.js; some na abertura, na capa, no menu, nas fichas, no formulário e no mapa
 initZap({ tour });
+// o clipe e o filme do lançamento (etapa 6): uma janela só, com o YouTube carregado só no clique
+initVideo({ player, tour });
 // gancho para os testes (?film): só existe quando pedido
 const film = new URLSearchParams(location.search).has('film');
 if (film) window.__bdm = { tour, lenis, lugares, planta: null, write: (el, o) => writeOn(el, o) };

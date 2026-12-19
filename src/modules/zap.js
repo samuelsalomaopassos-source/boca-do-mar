@@ -4,7 +4,7 @@
 //
 // Ele some quando atrapalha:
 // - na abertura e com a capa na tela (os botões de entrar ocupam o pé da tela);
-// - com o menu, a ficha de um lugar ou o formulário abertos;
+// - com o menu, a ficha de um lugar, o formulário ou a janela do vídeo abertos;
 // - no passeio com o celular deitado (as etiquetas e os controles ocupam os cantos);
 // - no passeio, numa parada com algo embaixo do botão (a escrita na areia da p1, que não muda de lugar, ou uma
 //   etiqueta sem lugar livre para sair do canto): o tour.js mede e liga o tour-dock (embaixo do botão erguido, vale
@@ -31,6 +31,7 @@ export function initZap({ tour } = {}) {
   const stageB = vista && vista.querySelector('.reel__stage');
   const go = document.querySelector('.contato__go');
   const dlg = document.getElementById('lead');
+  const vdl = document.getElementById('video');   // a janela do clipe e do filme (video.js)
   const ruas = document.querySelector('.ruas');
   const main = document.getElementById('conteudo');
   const deitado = window.matchMedia('(pointer: coarse) and (max-height: 500px) and (orientation: landscape)');
@@ -72,7 +73,7 @@ export function initZap({ tour } = {}) {
     const som = has('is-som') && !has('esc-live');
     const fora = has('is-loading') || has('is-opening') || has('capa-on')
       || has('menu-on') || has('lugar-on')
-      || !!(dlg && dlg.hasAttribute('open'))
+      || !!(dlg && dlg.hasAttribute('open')) || !!(vdl && vdl.hasAttribute('open'))
       || (has('tour-on') && (deitado.matches || has(som ? 'tour-dock' : 'tour-dock-baixo')));
     const cede = !teclado() && ((vistaOn && (escLive || noMapa)) || goOn);
     const off = fora || cede;
@@ -97,6 +98,7 @@ export function initZap({ tour } = {}) {
   const mo = new MutationObserver(decide);
   mo.observe(root, { attributes: true, attributeFilter: ['class'] });
   if (dlg) mo.observe(dlg, { attributes: true, attributeFilter: ['open'] });
+  if (vdl) mo.observe(vdl, { attributes: true, attributeFilter: ['open'] });
   // o mapa mexe nas classes do #escolha e do palco a cada quadro enquanto monta: só decide quando o estado muda
   const moMapa = new MutationObserver(() => {
     const l = !!(esc && esc.classList.contains('is-live'));

@@ -1607,3 +1607,66 @@ main[tabindex="-1"]:focus { outline: none; }
   .bar__cta-l { display: none; }
   .bar__cta-s { display: inline; }
 }
+
+/* ---------- o clipe e o filme do lançamento (video.js; etapa 6, 19/12/2026) ----------
+   Cartão: a capa local em 16:9, o degradê breu embaixo, o play no sol e a duração. Cantos retos, como as fotos do site.
+   A janela: uma só, no fundo breu, com o player do YouTube criado no clique; no celular ela ocupa a largura toda. */
+.video { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 0; overflow: hidden; cursor: pointer;
+  background: var(--breu); color: var(--areia); font: 600 1rem/1.2 var(--text); letter-spacing: 0; text-align: left;
+  box-shadow: 0 14px 34px rgba(6, 26, 31, .28); -webkit-tap-highlight-color: transparent; }
+.video__capa { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--ease-out); }
+.video__pe { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 12px; padding: 48px 14px 14px;
+  background: linear-gradient(to top, rgba(6, 27, 32, .9), rgba(6, 27, 32, .55) 55%, rgba(6, 27, 32, 0)); }
+.video__play { position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--sol); transition: transform .3s var(--ease-out); }
+.video__play::before { content: ""; position: absolute; left: 15px; top: 12px; border-left: 14px solid var(--noite); border-top: 8px solid transparent; border-bottom: 8px solid transparent; }
+.video__txt { flex: 1; min-width: 0; font-size: .9375rem; }
+.video__dur { flex: none; padding: 6px 10px; border-radius: 999px; background: rgba(6, 27, 32, .75); font: 500 .8125rem/1 var(--text); font-variant-numeric: tabular-nums; }
+@media (hover: hover) { .video:hover .video__capa { transform: scale(1.04); } .video:hover .video__play { transform: scale(1.08); } }
+.video:focus-visible { outline: 3px solid var(--sol); outline-offset: 3px; }
+.frase .video:focus-visible { outline-color: var(--breu); }   /* o sol some na turquesa */
+
+/* A: na frase, ao lado da nota com o "Ouvir Verão 073" (embaixo dela no celular) */
+.frase__clipe { grid-column: 1 / -1; align-self: end; }
+@media (min-width: 721px) {
+  .frase__note { grid-column: 1 / 7; }
+  .frase__clipe { grid-column: 7 / 13; }
+}
+@media (min-width: 1101px) {
+  .frase__note { grid-column: 1 / 5; }
+  .frase__clipe { grid-column: 5 / 9; max-width: 400px; }
+}
+
+/* C: uma linha da ficha de "Quem faz"; o rótulo fica no alto do cartão (a linha de base de um botão sem texto é a borda de baixo) */
+.quem__ficha > .quem__filme { align-items: start; }
+.quem__filme dt { padding-top: 2px; }
+.quem__filme .video { max-width: 440px; }
+
+/* a janela */
+.videobox { width: min(1040px, calc(100vw - 2 * var(--m)), calc((100svh - 150px) * 16 / 9)); max-width: 100vw; max-height: 100svh;
+  margin: auto; padding: 0; border: 0; overflow: visible; background: transparent; color: var(--areia); }
+.videobox::backdrop { background: rgba(6, 27, 32, .92); }
+.videobox[open] { animation: videoIn .35s var(--ease-out); }
+@keyframes videoIn { from { opacity: 0; transform: translateY(12px) scale(.985); } }
+.videobox__top { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+.videobox__x { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 6px 0 14px; border: 0; background: none; color: var(--areia);
+  font: 600 1rem/1 var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.videobox__x span { font-size: 1.625rem; font-weight: 400; line-height: 1; }
+@media (hover: hover) { .videobox__x:hover { color: var(--sol); } }
+.videobox__x:focus-visible { outline: 3px solid var(--sol); outline-offset: 2px; }
+.videobox__frame { position: relative; aspect-ratio: 16 / 9; background: #000; box-shadow: 0 30px 80px rgba(0, 0, 0, .5); }
+.videobox__frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.videobox__off { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; background: var(--noite); color: var(--areia); text-align: center; font: 500 1rem/1.5 var(--text); }
+.videobox__note { margin-top: 14px; text-align: center; font-size: .9375rem; color: rgba(252, 240, 218, .72); }
+@media (max-width: 720px) {
+  .videobox { width: 100vw; }
+  .videobox__top, .videobox__note { padding: 0 var(--m); }
+}
+/* movimento reduzido: nada anima */
+.reduce .videobox[open] { animation: none; }
+.reduce .video__capa, .reduce .video__play { transition: none; }
+.reduce .video:hover .video__capa, .reduce .video:hover .video__play { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .videobox[open] { animation: none; }
+  .video:hover .video__capa, .video:hover .video__play { transform: none; }
+}
+@media print { .videobox { display: none !important; } }

@@ -277,6 +277,9 @@
       </div>
       <dl class="quem__ficha">
         <div data-reveal><dt>Já fez</dt><dd>Reserva da Barra <small>Prado, Bahia</small></dd></div>
+        <!-- etapa 6 (19/12/2026): o filme do lançamento (YouTube dxhprTtLNi0, canal Pajé Empreend, 3:00). Texto neutro: o local,
+             a data e os nomes do lançamento ainda não foram confirmados com o cliente -->
+        <div class="quem__filme" data-reveal><dt>O lançamento</dt><dd><button class="video" type="button" data-video="dxhprTtLNi0" data-video-nome="lancamento" aria-haspopup="dialog" aria-controls="video" aria-label="Assista ao filme do lançamento (3:00), no YouTube"><img class="video__capa" src="media/img/lancamento-capa-640.webp" srcset="media/img/lancamento-capa-640.webp 640w, media/img/lancamento-capa-1280.webp 1280w" sizes="(max-width: 720px) calc(100vw - 32px), 440px" width="640" height="360" alt="" loading="lazy" decoding="async"><span class="video__pe" aria-hidden="true"><span class="video__play"></span><span class="video__txt">Assista ao filme</span><span class="video__dur">3:00</span></span></button></dd></div>
         <!-- escondidas até a Pajé mandar os números (17/12/2026, antes de uma apresentação):
         <div data-reveal><dt>No mercado há</dt><dd class="tbc">[A CONFIRMAR]</dd></div>
         <div data-reveal><dt>Loteamentos</dt><dd class="tbc">[A CONFIRMAR]</dd></div>
@@ -369,6 +372,9 @@
         </figure>
       </div>
       <p class="frase__note" data-reveal>“Verão 073” é a música que a Pajé lançou para o Boca do Mar. No mapa, ela também virou nome de rua. <button class="song" type="button" data-action="song" aria-pressed="false" data-on="Ouvir Verão 073" data-off="Voltar ao som do mar"><span class="song__icon" aria-hidden="true"></span><span class="song__label">Ouvir Verão 073</span></button></p>
+      <!-- etapa 6 (19/12/2026): o clipe "Verão 073 | Boca do Mar" (YouTube 7QE6k9APfQw, canal Pajé Play, 3:20). A capa é local;
+           o player do YouTube (youtube-nocookie) só carrega no clique, numa janela (video.js) -->
+      <div class="frase__clipe" data-reveal><button class="video" type="button" data-video="7QE6k9APfQw" data-video-nome="clipe" aria-haspopup="dialog" aria-controls="video" aria-label="Assista ao clipe Verão 073 (3:20), no YouTube"><img class="video__capa" src="media/img/clipe-capa-640.webp" srcset="media/img/clipe-capa-640.webp 640w, media/img/clipe-capa-1280.webp 1280w" sizes="(max-width: 720px) calc(100vw - 32px), 380px" width="640" height="360" alt="" loading="lazy" decoding="async"><span class="video__pe" aria-hidden="true"><span class="video__play"></span><span class="video__txt">Assista ao clipe</span><span class="video__dur">3:20</span></span></button></div>
     </section>
 
     <!-- 4. O lazer -->
@@ -749,6 +755,13 @@
   </div>
 
   <!-- Pedido pelo WhatsApp -->
+  <!-- a janela do vídeo (video.js, etapa 6): o iframe do YouTube só é criado no clique e sai ao fechar -->
+  <dialog class="videobox" id="video" aria-label="Vídeo" data-lenis-prevent>
+    <div class="videobox__top"><button class="videobox__x" type="button" data-action="video-close">Fechar <span aria-hidden="true">×</span></button></div>
+    <div class="videobox__frame"></div>
+    <p class="videobox__note">O som do site pausa enquanto o vídeo toca.</p>
+  </dialog>
+
   <dialog class="leadbox" id="lead" aria-labelledby="lead-title">
     <form method="dialog" class="lead__form" id="lead-form" novalidate>
       <h2 class="lead__title" id="lead-title">Falar com um corretor</h2>

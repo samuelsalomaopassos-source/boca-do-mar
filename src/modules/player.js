@@ -126,6 +126,18 @@ export function initPlayer({ reduce }) {
     playing = false;
     render();
   }
+  // a janela do vídeo (video.js): pausa o que toca e, ao fechar, volta só se estava tocando (e a pessoa não escolheu "Sem som")
+  let held = false;
+  function hold() {
+    held = !!(ctx && playing);
+    if (held) pause();
+    return held;
+  }
+  function release() {
+    if (!held) return;
+    held = false;
+    if (choice === 'on' && !playing) soundOn();
+  }
   // "Ouvir Verão 073" / "Voltar ao mar"
   function toggleSong() {
     const wasOn = playing;
@@ -212,7 +224,7 @@ export function initPlayer({ reduce }) {
 
   render();
   return {
-    soundOn, noMusic, getLevel, stopTour, bindTour,
+    soundOn, noMusic, getLevel, stopTour, bindTour, hold, release,
     isTouring: () => touring,
   };
 }
