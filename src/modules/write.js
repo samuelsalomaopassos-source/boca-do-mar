@@ -1,7 +1,7 @@
 // A entrada de cada título tem a cara do lugar onde ele está (pedido do Samuel em 04/12: "deixe uma diferente da
 // outra, mas com sentido de estar ali"). O estilo vem do data-anim do título. Tudo com a Web Animations API (o filme
 // pausa e avança document.getAnimations); com "reduzir movimento" o título aparece inteiro, sem animação.
-//  sand    "O mar na porta": escrito com o dedo na areia molhada (a imagem do sulco é revelada no plano do chão)
+//  sand    "Onde o mar beija a cidade": escrito com o dedo na areia molhada (a imagem do sulco é revelada no plano do chão)
 //  gate    "Um arco na chegada": o título corre por fora do arco, seguindo a linha dele, e as letras saem de trás do arco
 //  sprout  "A rosácea virou jardim": as letras brotam do anel da rotatória como plantas, verdes, e ficam da cor do texto
 //  drive   "19.475 m² de lazer": o texto chega andando pela estrada e freia no lugar

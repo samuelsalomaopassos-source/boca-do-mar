@@ -14,11 +14,13 @@ export const LAYOUT = {
     // a beira d'água (04/12, noite): em cima o render da capa (marca nítida), embaixo a areia molhada espelhando o céu
     // e a espuma chegando (vídeo em laço só nessa faixa). O título foi escrito com o dedo na areia molhada (imagem
     // pronta, no plano do chão); span = onde a escrita começa e termina na caixa (a animação de escrita corre só ali)
-    d: { ink: ['labs', 'kick'], kick: { x: 0.5, y: 0.722 },
-      title: { cls: 'is-sand', img: 'sand', quad: [[0.30, 0.742], [0.70, 0.742], [0.81, 0.852], [0.19, 0.852]], w: 1000, h: 215, fs: 160, span: [0.098, 0.906] },
+    // "Onde o mar beija a cidade" (19/12): numa linha no computador e em duas no celular ("Onde o mar / beija a cidade"),
+    // na mesma caixa em perspectiva em que a frase está gravada nos vídeos da faixa; o olho subiu para não encostar nela
+    d: { ink: ['labs', 'kick'], kick: { x: 0.5, y: 0.700 },
+      title: { cls: 'is-sand', img: 'sand', quad: [[0.160, 0.7177], [0.840, 0.7177], [0.960, 0.8721], [0.040, 0.8721]], w: 1000, h: 215, fs: 120, span: [0.038, 0.966] },
       labs: [{ at: [0.79, 0.585], to: [0.79, 0.4], side: 'above', align: 'r' }, { at: [0.496, 0.46], to: [0.496, 0.29], side: 'above' }] },
-    m: { ink: ['labs', 'kick'], kick: { x: 0.5, y: 0.742 },
-      title: { cls: 'is-sand', img: 'sand', quad: [[0.06, 0.758], [0.94, 0.758], [1.0, 0.845], [0.0, 0.845]], w: 1000, h: 250, fs: 168, span: [0.078, 0.926] },
+    m: { ink: ['labs', 'kick'], kick: { x: 0.5, y: 0.712 },
+      title: { cls: 'is-sand', img: 'sand', quad: [[0.0796, 0.7257], [0.9204, 0.7257], [1.0102, 0.8610], [-0.0102, 0.8610]], w: 1000, h: 500, fs: 168, span: [0.115, 0.888] },
       labs: [{ at: [0.88, 0.588], to: [0.88, 0.4], side: 'above', align: 'r' }, null] },
   },
   // a chegada: o título no céu, atrás do arco (o ensaio aprovado)

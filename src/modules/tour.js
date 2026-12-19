@@ -475,7 +475,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
 
   // ---------- o mar na parada: vídeos só na faixa de baixo do quadro, fundidos à imagem 4K pelo alto ----------
   // Na p1 o mar escreve e apaga o nome (pedido do Samuel em 04/12, 23:53): chegando pelo trecho, uma onda sobe e,
-  // quando ela recua, "O mar na porta" vai sendo desenhado na areia molhada ("in"); depois o mar calmo em laço, com o
+  // quando ela recua, "Onde o mar beija a cidade" vai sendo desenhado na areia molhada ("in"); depois o mar calmo em laço, com o
   // nome ("idle"); ao seguir, a onda volta, cobre o nome e leva embora ("out"), e só então o trecho seguinte começa.
   // O nome e a água estão dentro dos próprios vídeos; o título da página fica só para leitores de tela.
   const bandURL = (id, kind) => `${BASE}loops/${id}${kind === 'idle' ? '' : '-' + kind}-${V}.${codec.id}.mp4`;
