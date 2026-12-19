@@ -398,7 +398,7 @@ export async function initMap({ lead, lenis }) {
     g.lineJoin = 'round';
     g.strokeStyle = AREIA; g.globalAlpha = alpha; g.lineWidth = lw; g.stroke(allLots);
     g.globalAlpha = 1;
-    g.font = `132px ${font}`;
+    g.font = `300 132px ${font}`;   // 300, o peso do .quadra__lbl do SVG (sem isso o canvas desenha em 400 e a letra emagrece na troca)
     g.textAlign = 'center';
     g.lineWidth = 14; g.lineJoin = 'round'; g.strokeStyle = 'rgba(10,46,54,.55)'; g.fillStyle = AREIA;
     // a letra no mesmo lugar do SVG: a base calculada pela caixa do <text> (o "central" do SVG e o "middle"

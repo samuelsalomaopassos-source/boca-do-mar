@@ -86,8 +86,10 @@
       .ok__btns .btn { width: 100%; }
       .ok__mar { height: 20vh; }
       .ok__ceu { bottom: 20vh; }
-      .ok__sol, .ok__brilho { right: -8vw; width: 46vw; }
+      .ok__sol, .ok__brilho { right: -6vw; width: 38vw; }
     }
+    /* em 320×700 a rosácea subia 31 px por cima do "Voltar ao Boca do Mar" */
+    @media (max-width: 560px) and (min-height: 640px) { .ok__texto { padding-bottom: calc(20vh + 1.5rem); } }
     @media (prefers-reduced-motion: reduce) { .ok__sol, .ok__brilho { animation: none; } }
   </style>
 </head>

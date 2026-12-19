@@ -149,7 +149,7 @@ figure { margin: 0; }
 .bar__nav a.is-current::after { transform: scaleX(1); }
 @media (hover: hover) { .bar__nav a:hover::after { transform: scaleX(1); } }
 .bar__cta { min-height: 42px; padding: 0 18px; font-size: .9375rem; }
-.bar__cta-s { display: none; }   /* "Escolher lote": só abaixo de 375 px, onde "Escolher meu lote" não cabe ao lado do logo e do menu */
+.bar__cta-s { display: none; }   /* "Escolher lote": só abaixo de 400 px, onde "Escolher meu lote" não cabe ao lado do logo e do menu */
 
 /* ---------- 1. a capa (primeiro quadro do passeio, em camadas) ----------
    O quadro (.capa__frame) tem o tamanho da imagem cobrindo a cena, como o canvas do passeio desenha o 1º quadro:
@@ -1065,6 +1065,8 @@ a.contato__row:focus-visible { outline-color: var(--breu); outline-offset: -6px;
 
 .esc__head { position: absolute; left: var(--m); top: calc(var(--bar-h) + 4px); max-width: min(46vw, 620px); }
 .esc__title { font-family: var(--display); font-weight: 300; font-size: clamp(2rem, 1rem + 1.9vw, 3rem); line-height: .95; letter-spacing: -0.02em; transform-origin: 0 0; opacity: 0; will-change: transform; text-shadow: 0 2px 24px rgba(6, 26, 31, .55); }
+/* a Montserrat é mais larga: em 320 px o título quebrava em "Agora, escolha o / seu" */
+.esc__title { text-wrap: balance; }
 .esc__hint { margin-top: 12px; font-size: 1.0625rem; font-weight: 500; opacity: var(--ui, 0); max-width: 34ch; text-shadow: 0 1px 12px rgba(6, 26, 31, .8); }
 .esc__back {
   margin-top: 14px; min-height: 40px; padding: 0 16px; border: 0; cursor: pointer;
@@ -1477,7 +1479,11 @@ html.reduce .stop[data-stop="p4"] .stop__dot { animation: none; }
 .onde.is-on .onde__onda:nth-child(3) { animation-delay: 4s; }
 @keyframes onda { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(5.5); opacity: 0; } }
 .onde__nome { font-family: var(--display); font-weight: 300; font-size: 27px; fill: var(--areia); paint-order: stroke; stroke: var(--mar); stroke-width: 6px; stroke-linejoin: round; }
-@media (max-width: 380px) { .onde__nome { font-size: 24px; } }   /* 24 px: o creme na turquesa só vale como texto grande; com o halo, o nome cabe a partir de ~331 px, e abaixo disso a regra seguinte aperta as letras */
+/* abaixo de 360 px, o logo (184 px) e o selo (96 px) se tocavam (em 320, 8 px por cima do "É"): os dois encolhem um pouco */
+/* abaixo de 375 px, "poliesportiva" em 22 px passava da ficha do lazer (137 px num espaço de 116 a 136) e era cortada */
+@media (max-width: 374px) { .lazer .tile__name { font-size: 1.125rem; } }
+@media (max-width: 359px) { .quem .quem__name.quem__logo { width: 11rem; } .quem .quem__seal { width: 84px; } }
+@media (max-width: 440px) { .onde__nome { font-size: 24px; } }   /* até 440 px (19/12: na Montserrat, em 27 px o nome passava 13 px da borda em 390 e 412); 24 px: o creme na turquesa só vale como texto grande; com o halo, o nome cabe a partir de ~331 px, e abaixo disso a regra seguinte aperta as letras */
 @media (max-width: 330px) { .onde__nome { letter-spacing: -.025em; } }
 /* abaixo de 360 px, "← Belo Horizonte" (embaixo, à esquerda) encostava no crédito: o crédito fica mais curto e menor */
 @media (max-width: 359px) { .onde__credit { font-size: .625rem; } .onde__credit-pre { display: none; } }
@@ -1589,8 +1595,10 @@ main[tabindex="-1"]:focus { outline: none; }
 @media (max-width: 480px) {
   /* a Montserrat é mais larga: logo, menu e botão juntos passavam da margem em 390 px */
   .bar { gap: 10px; }
-  .bar__cta { padding: 0 12px; font-size: .8125rem; }
+  .bar__cta { padding: 0 12px; font-size: .875rem; }   /* 14 px: a fonte do menu não fica pequena (regra da agência) */
 }
+/* em 14 px, "Escolher meu lote" só cabe a partir de 400 px; abaixo disso entra o "Escolher lote" */
+@media (max-width: 399px) { .bar__cta-l { display: none; } .bar__cta-s { display: inline; } }
 @media (max-width: 374px) {
   .bar { gap: 8px; }
   .bar__word { width: 88px; }
