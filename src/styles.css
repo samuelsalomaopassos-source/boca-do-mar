@@ -426,6 +426,17 @@ figure { margin: 0; }
 .obra__text .lead { margin-top: 24px; }
 .obra__text p + p { margin-top: 18px; font-size: 1rem; }
 .obra__text a { color: var(--sol); text-underline-offset: 4px; }
+/* o diário da obra (etapa 9): imagem real com selo e legenda de registro; os renders levam "Perspectiva ilustrativa" */
+.obra__kicker { font-size: .75rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--sol); margin-bottom: 18px; }
+.diario__reg { margin: 0; }
+.diario__quadro { position: relative; }
+.selo-real { position: absolute; left: 12px; top: 12px; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 10px;
+  border-radius: 999px; background: rgba(6, 27, 32, .72); color: var(--areia); font-size: .75rem; font-weight: 600; letter-spacing: .08em;
+  text-transform: uppercase; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); pointer-events: none; }
+.selo-real::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--sol); box-shadow: 0 0 0 3px rgba(252, 206, 88, .25); }
+.diario__cap { margin-top: 14px; font-size: .9375rem; line-height: 1.45; color: rgba(252, 240, 218, .78); }
+.diario__n { font-weight: 600; color: var(--sol); margin-right: 6px; }
+.frase__src { grid-column: 1 / -1; font-size: .75rem; letter-spacing: .04em; opacity: .7; margin: 0; }
 
 /* ---------- 9. ruas ---------- */
 .ruas { background: var(--sol); color: var(--noite); padding: var(--gap-section) var(--m) clamp(80px, 9vw, 140px); }
