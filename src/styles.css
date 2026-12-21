@@ -1538,6 +1538,7 @@ html.reduce .stop[data-stop="p4"] .stop__dot { animation: none; }
   --zap-y: 0px;
   position: fixed; right: var(--dock-r); bottom: var(--dock-b); z-index: 48;
   width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  padding: 0; border: 0; background: none; cursor: pointer;
   text-decoration: none; -webkit-tap-highlight-color: transparent;
   transform: translateY(var(--zap-y));
   transition: opacity .35s var(--ease-out), transform .45s var(--ease-out), visibility 0s;

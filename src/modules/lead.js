@@ -1,4 +1,5 @@
-// Pedido de contato: nome + WhatsApp + aceite, antes de abrir a conversa.
+// Pedido de contato: nome + WhatsApp + aceite, antes de abrir a conversa. Abre pela visita, pela escolha do lote e pelo
+// botão fixo do WhatsApp (zap.js; pedido de 21/12/2026: o botão levava direto ao WhatsApp, sem passar pelo CRM).
 // O envio grava o lead no CRM Facilita e depois abre o WhatsApp numa aba nova, com a mensagem pronta, e leva esta aba para a página de obrigado (sucesso/),
 // que é onde o gestor de tráfego conta o lead. O link da conversa vai pela sessão, nunca no endereço.
 // Todos os contatos (a visita e a escolha do lote) vão para o WhatsApp do Thiago Côrtes, da Pajé (pedido do Samuel em 17/12/2026).
@@ -74,6 +75,9 @@ export function initLead() {
     if (c.lot) {
       lotLine.textContent = `Quadra ${c.lot.q} · Lote ${c.lot.n} · ${fmt.format(c.lot.area)} m²`;
       document.getElementById('lead-title').textContent = 'Quero este lote';
+    } else if (c.zap) {
+      lotLine.textContent = 'A conversa abre no WhatsApp';
+      document.getElementById('lead-title').textContent = 'Falar com a Pajé';
     } else {
       lotLine.textContent = 'Visita ao Boca do Mar';
       document.getElementById('lead-title').textContent = 'Falar com um corretor';
@@ -94,9 +98,12 @@ export function initLead() {
     if (nome.length < 2) { err.textContent = 'Escreva o seu nome.'; form.nome.focus(); return; }
     if (digits.length < 10) { err.textContent = 'Confira o WhatsApp: são o DDD e o número, 10 ou 11 dígitos.'; form.zap.focus(); return; }
     if (!form.lgpd.checked) { err.textContent = 'Para continuar, marque a autorização de contato.'; return; }
-    const msg = ctx && ctx.lot
-      ? `Olá! Vim pelo site do Boca do Mar. Sou ${nome}. Tenho interesse no lote ${ctx.lot.n} da quadra ${ctx.lot.q} (${fmt.format(ctx.lot.area)} m²). Meu WhatsApp: ${form.zap.value}.`
-      : `Olá! Vim pelo site do Boca do Mar. Sou ${nome}. Quero fazer uma visita. Meu WhatsApp: ${form.zap.value}.`;
+    const lot = ctx && ctx.lot, peloZap = !!(ctx && ctx.zap);
+    const msg = lot
+      ? `Olá! Vim pelo site do Boca do Mar. Sou ${nome}. Tenho interesse no lote ${lot.n} da quadra ${lot.q} (${fmt.format(lot.area)} m²). Meu WhatsApp: ${form.zap.value}.`
+      : peloZap
+        ? `Olá! Vim pelo site do Boca do Mar. Sou ${nome}. Quero saber mais sobre o Boca do Mar. Meu WhatsApp: ${form.zap.value}.`
+        : `Olá! Vim pelo site do Boca do Mar. Sou ${nome}. Quero fazer uma visita. Meu WhatsApp: ${form.zap.value}.`;
     const url = zapLink(msg);
 
     // 1º o CRM: nome, celular e, nas observações, o lote (ou a visita) e as UTMs
@@ -105,7 +112,8 @@ export function initLead() {
     const rotulo = enviar.textContent;
     enviar.textContent = 'Enviando…';
     const pagUrl = urlComUtms();
-    const obs = [ctx && ctx.lot ? `Lote: Quadra ${ctx.lot.q}, Lote ${ctx.lot.n}, ${fmt.format(ctx.lot.area)} m²` : 'Visita ao Boca do Mar', ...textoUtms(pagUrl)].join(' | ');
+    const assunto = lot ? `Lote: Quadra ${lot.q}, Lote ${lot.n}, ${fmt.format(lot.area)} m²` : peloZap ? 'Botão do WhatsApp' : 'Visita ao Boca do Mar';
+    const obs = [assunto, ...textoUtms(pagUrl)].join(' | ');
     const crm = await enviaFacilita({
       name: nome,
       mobile: digits,

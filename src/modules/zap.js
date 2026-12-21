@@ -1,6 +1,6 @@
 // O WhatsApp fixo (etapa 3 dos pedidos do dono, 17/12/2026): o botão redondo do canto de baixo, no eixo do tocador,
-// que abre a conversa direto, sem formulário, com uma mensagem curta e sem preço.
-// O endereço sai do lead.js (zapLink): o número fica num lugar só, e o rodízio dos 5 vendedores entra lá.
+// Desde 21/12/2026 ele abre o mesmo formulário do contato (lead.js, título "Falar com a Pajé"): o lead entra no
+// CRM Facilita, o WhatsApp abre com a mensagem pronta e a aba vai para a /sucesso, como nos outros contatos.
 //
 // Ele some quando atrapalha:
 // - na abertura e com a capa na tela (os botões de entrar ocupam o pé da tela);
@@ -17,11 +17,7 @@
 // A região do botão (aside) some junto com ele: o leitor de tela não acha uma região vazia.
 // Sobre "As ruas" (fundo sol), as cores invertem. Tudo sai de uma função só (decide), chamada pelos observadores
 // e só quando algum estado muda: nada roda a cada quadro.
-import { zapLink } from './lead.js';
-
-const MSG = 'Olá! Vim pelo site do Boca do Mar.';
-
-export function initZap({ tour } = {}) {
+export function initZap({ tour, lead } = {}) {
   const el = document.getElementById('zap-fixo');
   if (!el) return null;
   const dock = el.parentElement && el.parentElement.classList.contains('zap-dock') ? el.parentElement : null;
@@ -39,8 +35,6 @@ export function initZap({ tour } = {}) {
   const has = (c) => root.classList.contains(c);
   // quanto o botão sobe com o tocador à vista: 46 do tocador + 10 (--zap-sobe, no styles.css; o tour.js lê o mesmo)
   const sobe = () => parseFloat(getComputedStyle(el).getPropertyValue('--zap-sobe')) || 56;
-
-  el.href = zapLink(MSG);
 
   let vistaOn = false, goOn = false, born = false, subiu = null, pronto = false;
   let escLive = !!(esc && esc.classList.contains('is-live'));
@@ -118,15 +112,14 @@ export function initZap({ tour } = {}) {
   let rz = 0;
   window.addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(faixa); }, { passive: true });
 
-  // para o gestor de tráfego separar este botão dos outros cliques de WhatsApp (sem nenhum dado pessoal).
-  // O GTM conta também o clique do botão do meio (auxclick): o evento sai nos dois
-  const conta = () => { (window.dataLayer = window.dataLayer || []).push({ event: 'bdm_whatsapp', whatsapp_origem: 'botao_fixo' }); };
+  // o clique abre o formulário. O evento diz só que o botão foi tocado (sem nenhum dado pessoal): o lead é contado
+  // na /sucesso, depois do envio
   el.addEventListener('click', () => {
     // a pessoa volta para o mesmo lugar: o passeio automático para
     if (tour && tour.stopAuto) tour.stopAuto();
-    conta();
+    (window.dataLayer = window.dataLayer || []).push({ event: 'bdm_whatsapp', whatsapp_origem: 'botao_fixo' });
+    if (lead) lead.open({ zap: true });
   });
-  el.addEventListener('auxclick', (e) => { if (e.button === 1) conta(); });
 
   // a 1ª decisão espera dois quadros: no 1º, a capa, o passeio e o menu ligam as classes deles
   requestAnimationFrame(() => requestAnimationFrame(() => { pronto = true; decide(); }));

@@ -47,8 +47,8 @@ const lugares = initLugares({ tour, reduce });
 initMenu({ tour });
 // o app na tela de início: funciona sem internet (sw.js) e, aberto pelo ícone, guarda o passeio deste aparelho
 initApp({ tour });
-// o WhatsApp fixo (etapa 3): o endereço sai do lead.js; some na abertura, na capa, no menu, nas fichas, no formulário e no mapa
-initZap({ tour });
+// o WhatsApp fixo (etapa 3): abre o formulário do lead.js; some na abertura, na capa, no menu, nas fichas, no formulário e no mapa
+initZap({ tour, lead });
 // o clipe e o filme do lançamento (etapa 6): uma janela só, com o YouTube carregado só no clique
 initVideo({ player, tour });
 // gancho para os testes (?film): só existe quando pedido
