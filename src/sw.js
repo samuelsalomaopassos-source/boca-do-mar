@@ -42,11 +42,14 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(casca(req));
 });
 
-// a página: da rede (para pegar a versão nova); sem rede, ou se demorar, a guardada
+// a página: da rede (para pegar a versão nova); sem rede, ou se demorar, a guardada. Cada endereço com a página dele:
+// a /sucesso lenta recebia a página inicial, que ali fica sem imagens e sem código (os caminhos são relativos)
 async function pagina(req) {
   const c = await caches.open(APP);
   const inicio = new URL('./', ESCOPO).href;
-  const raiz = rel(new URL(req.url)) === '' || rel(new URL(req.url)) === 'index.html';
+  const p = rel(new URL(req.url));
+  const raiz = p === '' || p === 'index.html';
+  const guardada = raiz ? inicio : new URL(p.replace(/\/?(index\.html)?$/, '/index.html'), ESCOPO).href;
   const rede = fetch(req, { cache: 'no-cache' }).then((r) => {
     if (raiz && r.ok) c.put(inicio, r.clone()).catch(() => {});
     return r;
@@ -54,9 +57,10 @@ async function pagina(req) {
   try {
     return await Promise.race([rede, new Promise((_, nao) => setTimeout(nao, 3500))]);
   } catch (err) {
-    const g = await c.match(inicio, { ignoreVary: true });
+    const g = await c.match(guardada, { ignoreVary: true });
     if (g) return g;
-    return rede;
+    // endereço que não existe no site: espera a rede; sem ela, vai para o início
+    return rede.catch(() => Response.redirect(inicio, 302));
   }
 }
 
