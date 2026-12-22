@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 // Casca: tudo fora de media/, mais a capa, o roteiro do passeio e a maquete (o que a 1ª tela precisa).
 // Mídia: o resto de media/, com a marca do conteúdo de cada arquivo (o aparelho só baixa de novo o que mudou).
 const NA_CASCA = [/^media\/capa\//, /^media\/tour\/manifest\.json$/, /^media\/planta\//];
-const FORA = [/^sw\.js$/, /^offline\.json$/, /^og-/, /\.map$/];
+const FORA = [/^sw\.js$/, /^offline\.json$/, /^og-/, /\.map$/, /^_headers$/, /^404\.html$/];
 
 function appOffline() {
   let outDir = 'dist';
