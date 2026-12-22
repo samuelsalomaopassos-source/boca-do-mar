@@ -141,7 +141,7 @@
             <div class="capa__word" aria-hidden="true"><span class="capa__w capa__w--line" data-svg="wordmark-line"></span><span class="capa__w capa__w--stack" data-svg="wordmark-stack"></span></div>
             <picture class="capa__land" aria-hidden="true">
               <source media="(max-aspect-ratio: 9/10)" srcset="media/capa/terra-m.webp">
-              <img src="media/capa/terra-d.webp" srcset="media/capa/terra-d1920.webp 1920w, media/capa/terra-d.webp 2880w" sizes="max(100vw, 178vh)" width="2880" height="1620" alt="" decoding="async">
+              <img fetchpriority="low" src="media/capa/terra-d.webp" srcset="media/capa/terra-d1920.webp 1920w, media/capa/terra-d.webp 2880w" sizes="max(100vw, 178vh)" width="2880" height="1620" alt="" decoding="async">
             </picture>
             <div class="capa__refl" aria-hidden="true"><div class="capa__word capa__word--refl"><span class="capa__w capa__w--line" data-svg="wordmark-line"></span><span class="capa__w capa__w--stack" data-svg="wordmark-stack"></span></div></div>
           </div>
@@ -277,7 +277,7 @@
         <div data-reveal><dt>Já fez</dt><dd>Reserva da Barra <small>Prado, Bahia</small></dd></div>
         <!-- etapa 6 (19/12/2026): o filme do lançamento (YouTube dxhprTtLNi0, canal Pajé Empreend, 3:00). Texto neutro: o local,
              a data e os nomes do lançamento ainda não foram confirmados com o cliente -->
-        <div class="quem__filme" data-reveal><dt>O lançamento</dt><dd><button class="video" type="button" data-video="dxhprTtLNi0" data-video-nome="lancamento" aria-haspopup="dialog" aria-controls="video" aria-label="Assista ao filme do lançamento (3:00), no YouTube"><img class="video__capa" src="media/img/lancamento-capa-640.webp" srcset="media/img/lancamento-capa-640.webp 640w, media/img/lancamento-capa-1280.webp 1280w" sizes="(max-width: 720px) calc(100vw - 32px), 440px" width="640" height="360" alt="" loading="lazy" decoding="async"><span class="video__pe" aria-hidden="true"><span class="video__play"></span><span class="video__txt">Assista ao filme</span><span class="video__dur">3:00</span></span></button></dd></div>
+        <div class="quem__filme" data-reveal><dt>O lançamento</dt><dd><button class="video" type="button" data-video="dxhprTtLNi0" data-video-nome="lancamento" aria-haspopup="dialog" aria-controls="video" aria-label="Assista ao filme do lançamento (3:00), no YouTube"><img class="video__capa" data-src="media/img/lancamento-capa-640.webp" data-srcset="media/img/lancamento-capa-640.webp 640w, media/img/lancamento-capa-1280.webp 1280w" sizes="(max-width: 720px) calc(100vw - 32px), 440px" width="640" height="360" alt="" loading="lazy" decoding="async"><span class="video__pe" aria-hidden="true"><span class="video__play"></span><span class="video__txt">Assista ao filme</span><span class="video__dur">3:00</span></span></button></dd></div>
         <!-- escondidas até a Pajé mandar os números (17/12/2026, antes de uma apresentação):
         <div data-reveal><dt>No mercado há</dt><dd class="tbc">[A CONFIRMAR]</dd></div>
         <div data-reveal><dt>Loteamentos</dt><dd class="tbc">[A CONFIRMAR]</dd></div>
@@ -669,7 +669,7 @@
       <div class="obra__media diario" data-reveal>
         <figure class="diario__reg">
           <div class="diario__quadro">
-            <video class="obra__video" src="media/video/obra-1.mp4" poster="media/video/obra-1-capa.webp" muted loop playsinline preload="none" width="832" height="464" aria-label="Voo de drone sobre o terreno do condomínio, com as ruas abertas na terra"></video>
+            <video class="obra__video" src="media/video/obra-1.mp4" data-poster="media/video/obra-1-capa.webp" muted loop playsinline preload="none" width="832" height="464" aria-label="Voo de drone sobre o terreno do condomínio, com as ruas abertas na terra"></video>
             <span class="selo-real">Imagem real</span>
           </div>
           <figcaption class="diario__cap"><span class="diario__n">Registro 01</span> Voo de drone sobre o terreno, com as ruas abertas.</figcaption>
@@ -779,7 +779,7 @@
       <input id="lead-nome" name="nome" autocomplete="name" required maxlength="80">
       <label for="lead-zap">Seu WhatsApp com DDD</label>
       <input id="lead-zap" name="zap" type="tel" inputmode="tel" autocomplete="tel" placeholder="(73) 99999-9999" required maxlength="20" aria-describedby="lead-zap-help">
-      <p class="lead__help" id="lead-zap-help">Só números com DDD.</p>
+      <p class="lead__help" id="lead-zap-help">Só números, com DDD.</p>
       <label class="lead__check"><input type="checkbox" name="lgpd" required> <span>Autorizo a equipe do Boca do Mar a falar comigo pelo WhatsApp sobre este contato.</span></label>
       <p class="lead__err" id="lead-err" role="alert"></p>
       <div class="lead__btns">

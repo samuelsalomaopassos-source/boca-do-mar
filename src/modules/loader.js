@@ -27,7 +27,9 @@ export function initLoader({ rosacea, lenis, reels }) {
   window.scrollTo(0, 0);
   if (lenis) lenis.stop();
   if (rosacea && rosacea.resize) rosacea.resize();
-  // a rosácea começa a subir junto com as pétalas (que começam a chegar agora)
+  // o céu clareia e o nome sobe já; as pétalas chegam quando o arquivo da rosácea (à parte) chegar
+  const rosa = (rosacea && rosacea.ready) || Promise.resolve();
+  const wait = (ms) => new Promise((res) => setTimeout(res, ms));
   root.classList.add('is-sol');
 
   const load = hero.querySelector('.hero__load');
@@ -59,11 +61,22 @@ export function initLoader({ rosacea, lenis, reels }) {
   // a primeira cena do passeio, byte a byte
   const scene = (reels && reels.firstScene ? reels.firstScene((f) => { got.scene = Math.max(got.scene, f); }) : Promise.resolve())
     .then(() => { got.scene = 1; }, () => { got.scene = 1; });
-  const ready = Promise.all([fonts, page, photos, scene]);
+  // as pétalas levam ~2,4 s para montar o símbolo: a capa pode abrir com as últimas chegando
+  const montada = rosa.then(() => wait(quick ? 0 : 1600));
 
   // ---------- a barra, a porcentagem e as frases ----------
   const MIN = quick ? 700 : 3800, LIMIT = quick ? 3000 : 7600;
   const t0 = performance.now();
+  // rede lenta: se, no ritmo de agora, o 1º trecho não chega a tempo, não adianta segurar a pessoa aqui. A capa abre no
+  // tempo mínimo e o trecho segue baixando por trás
+  const semEspera = new Promise((res) => {
+    const id = setInterval(() => {
+      const t = performance.now() - t0;
+      if (got.scene >= 1) { clearInterval(id); return; }
+      if (t >= MIN - 300 && (got.scene / t) * LIMIT < 1) { clearInterval(id); res(); }
+    }, 200);
+  });
+  const ready = Promise.all([fonts, page, photos, montada, Promise.race([scene, semEspera])]);
   let shown = 0, line = -1, finished = false, lastP = -1;
   (function tick() {
     if (finished) return;
@@ -84,7 +97,6 @@ export function initLoader({ rosacea, lenis, reels }) {
     requestAnimationFrame(tick);
   })();
 
-  const wait = (ms) => new Promise((res) => setTimeout(res, ms));
   let opened = false;
   function open() {
     if (opened) return;

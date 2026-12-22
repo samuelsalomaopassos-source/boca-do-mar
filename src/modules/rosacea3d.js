@@ -25,8 +25,10 @@ export function initRosacea({ canvas, getLevel = () => 0, reduce = false, formed
   renderer.toneMappingExposure = 0.92;
 
   const scene = new THREE.Scene();
+  // no celular ela aparece pequena: metade do reflexo e menos recortes na curva não se notam, e a montagem trava menos
+  const leve = Math.min(window.innerWidth, window.innerHeight) < 600;
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04, 0.1, 100, { size: leve ? 128 : 256 }).texture;
   scene.environmentIntensity = 0.55;
 
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
@@ -48,7 +50,7 @@ export function initRosacea({ canvas, getLevel = () => 0, reduce = false, formed
   const geos = [];
   data.paths.forEach((p) => {
     p.toShapes().forEach((shape) => {
-      const g = new THREE.ExtrudeGeometry(shape, { depth: 26, bevelEnabled: true, bevelThickness: 7, bevelSize: 5, bevelSegments: 6, curveSegments: 32 });
+      const g = new THREE.ExtrudeGeometry(shape, { depth: 26, bevelEnabled: true, bevelThickness: 7, bevelSize: 5, bevelSegments: leve ? 4 : 6, curveSegments: leve ? 14 : 32 });
       g.scale(1, -1, 1);
       geos.push(g);
     });

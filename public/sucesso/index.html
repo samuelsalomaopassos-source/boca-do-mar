@@ -119,7 +119,13 @@
       try { url = sessionStorage.getItem('bdmLead'); } catch (e) {}
       // só aceita o link do WhatsApp que o próprio formulário guardou
       if (url && /^https:\/\/wa\.me\/\d+\?text=/.test(url)) {
-        document.getElementById('ok-zap').href = url;
+        // o endereço do botão fica sem a mensagem, que tem o nome e o telefone da pessoa: as tags de anúncio gravam o
+        // endereço de cada link clicado. A conversa com a mensagem pronta abre por aqui
+        document.getElementById('ok-zap').addEventListener('click', function (e) {
+          e.preventDefault();
+          var aba = window.open(url, '_blank');
+          if (aba) aba.opener = null; else location.href = url;
+        });
         try { if (sessionStorage.getItem('bdmLeadAberto') !== '1') {
           document.getElementById('ok-texto').textContent = 'Toque no botão para abrir o WhatsApp com a sua mensagem pronta. É só enviar, e a equipe do Boca do Mar continua a conversa com você.';
         } } catch (e) {}

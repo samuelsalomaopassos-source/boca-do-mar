@@ -44,6 +44,25 @@ function enviaFacilita(dados) {
   return Promise.race([envio, new Promise((fim) => setTimeout(() => fim('demorou'), 2500))]);
 }
 
+// a internet está de pé? Um arquivo pequeno do próprio site, sem cache (HEAD não passa pelo service worker)
+async function temInternet() {
+  if (navigator.onLine === false) return false;
+  try {
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort(), 3000);
+    await fetch(new URL('favicon.svg', document.baseURI), { method: 'HEAD', cache: 'no-store', signal: c.signal });
+    clearTimeout(t);
+    return true;
+  } catch (e) { return false; }
+}
+
+// celular ou fixo do Brasil: DDD sem zero; com 11 dígitos começa em 9, com 10 (WhatsApp antigo ou fixo) de 2 a 9;
+// e nada de um algarismo só repetido
+export function telefoneOk(d) {
+  if (!/^[1-9][1-9](9\d{8}|[2-9]\d{7})$/.test(d)) return false;
+  return !/^(\d)\1+$/.test(d.slice(2));
+}
+
 // O endereço do WhatsApp do site inteiro (o formulário e o botão fixo, zap.js) sai daqui: o número fica num lugar só.
 // Rodízio dos 5 vendedores (quando chegar): sortear o vendedor uma vez, na abertura da página, guardar na sessão
 // (sessionStorage) e usar o número dele aqui. Nunca sortear na hora do clique: o botão grava o endereço uma vez, e quem
@@ -62,7 +81,10 @@ export function initLead() {
   let ctx = null;
 
   zap.addEventListener('input', () => {
-    const d = zap.value.replace(/\D/g, '').slice(0, 11);
+    // o preenchimento automático e o colar trazem o +55 (ou o 0 da operadora): sem tirar, os últimos dígitos se perdiam
+    let d = zap.value.replace(/\D/g, '').replace(/^0+/, '');
+    if (/^\s*(\+|00)\s*55/.test(zap.value) || (d.length === 13 && d.startsWith('55'))) d = d.replace(/^55/, '');
+    d = d.slice(0, 11);
     let v = d;
     if (d.length > 2) v = `(${d.slice(0, 2)}) ${d.slice(2)}`;
     if (d.length > 7) v = `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`;
@@ -93,10 +115,11 @@ export function initLead() {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (enviando) return;
+    err.textContent = '';
     const nome = form.nome.value.trim();
     const digits = form.zap.value.replace(/\D/g, '');
     if (nome.length < 2) { err.textContent = 'Escreva o seu nome.'; form.nome.focus(); return; }
-    if (digits.length < 10) { err.textContent = 'Confira o WhatsApp: são o DDD e o número, 10 ou 11 dígitos.'; form.zap.focus(); return; }
+    if (!telefoneOk(digits)) { err.textContent = 'Confira o WhatsApp: DDD e número, como (73) 99999-9999.'; form.zap.focus(); return; }
     if (!form.lgpd.checked) { err.textContent = 'Para continuar, marque a autorização de contato.'; return; }
     const lot = ctx && ctx.lot, peloZap = !!(ctx && ctx.zap);
     const msg = lot
@@ -114,6 +137,9 @@ export function initLead() {
     const pagUrl = urlComUtms();
     const assunto = lot ? `Lote: Quadra ${lot.q}, Lote ${lot.n}, ${fmt.format(lot.area)} m²` : peloZap ? 'Botão do WhatsApp' : 'Visita ao Boca do Mar';
     const obs = [assunto, ...textoUtms(pagUrl)].join(' | ');
+    const solta = () => { enviar.textContent = rotulo; enviar.disabled = false; enviando = false; };
+    const semRede = () => { solta(); err.textContent = 'Você está sem internet. Os seus dados continuam aqui: é só tentar de novo quando ela voltar.'; };
+    if (navigator.onLine === false) { semRede(); return; }
     const crm = await enviaFacilita({
       name: nome,
       mobile: digits,
@@ -122,9 +148,10 @@ export function initLead() {
       facilita_custom_url: pagUrl,
       facilita_custom_selector: FACILITA_SELETOR,
     });
-    enviar.textContent = rotulo;
-    enviar.disabled = false;
-    enviando = false;
+    // o CRM não respondeu: se foi a internet da pessoa que caiu, ela fica no formulário, com tudo preenchido
+    // (antes ia para uma página de erro e o contato se perdia). Se foi o CRM, segue para o WhatsApp
+    if ((crm === 'erro de rede' || crm === 'demorou') && !(await temInternet())) { semRede(); return; }
+    solta();
 
     // 2º o WhatsApp. Depois da espera, alguns navegadores (o Safari do iPhone) bloqueiam a aba nova:
     // aí a página de obrigado pede para tocar no botão, que já leva a mensagem

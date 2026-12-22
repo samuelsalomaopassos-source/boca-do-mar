@@ -1,6 +1,5 @@
 import Lenis from 'lenis';
 import { initSvgs } from './modules/svgs.js';
-import { initRosacea } from './modules/rosacea3d.js';
 import { initTour } from './modules/tour.js';
 import { initPlayer } from './modules/player.js';
 import { initMap } from './modules/map.js';
@@ -32,7 +31,21 @@ const barH = () => barEl.getBoundingClientRect().height;
 
 const player = initPlayer({ lenis, reduce, barH });
 const lead = initLead();
-const rosacea = initRosacea({ canvas: document.getElementById('rosacea-canvas'), getLevel: player.getLevel, reduce, formed: root.classList.contains('intro-visto') });
+// a rosácea em 3D (Three.js) vem num arquivo à parte: junto com o resto, ela segurava o 1º desenho da página no celular.
+// Quem usa a rosácea (capa e tela de carregamento) fala com este intermediário, que passa o recado quando ela chega.
+const rosacea = (() => {
+  let r3d = null, coberta = false;
+  const doisQuadros = new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+  const ready = Promise.all([import('./modules/rosacea3d.js'), doisQuadros]).then(([m]) => {
+    r3d = m.initRosacea({ canvas: document.getElementById('rosacea-canvas'), getLevel: player.getLevel, reduce, formed: root.classList.contains('intro-visto') });
+    if (coberta && r3d.cover) r3d.cover(true);
+  }).catch(() => { root.classList.add('no-webgl'); });   // sem ela, fica o símbolo desenhado
+  return {
+    ready,
+    resize() { if (r3d && r3d.resize) r3d.resize(); },
+    cover(v) { coberta = !!v; if (r3d && r3d.cover) r3d.cover(v); },
+  };
+})();
 const capa = initCapa({ reduce, rosacea });
 // o dossiê muda a altura da página (faixa presa no computador)
 const dossie = initDossie({ reduce });
@@ -127,6 +140,20 @@ document.querySelector('[data-action="enter-silent"]').addEventListener('click',
 
 // contato geral
 document.querySelector('[data-action="visita"]').addEventListener('click', () => lead.open({}));
+
+// as capas dos vídeos (obra e lançamento) só baixam perto da vez delas: antes disputavam a rede com a abertura
+const poe = (el) => {
+  if (el.dataset.poster) { el.poster = el.dataset.poster; delete el.dataset.poster; }
+  if (el.dataset.srcset) { el.srcset = el.dataset.srcset; delete el.dataset.srcset; }
+  if (el.dataset.src) { el.src = el.dataset.src; delete el.dataset.src; }
+};
+const tardias = document.querySelectorAll('[data-poster], .video__capa[data-src]');
+if ('IntersectionObserver' in window) {
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); poe(e.target); } }), { rootMargin: '150% 0px' });
+  // o passeio preso na capa deixa a página parada: só observa depois que ela abre
+  const observa = () => tardias.forEach((el) => io.observe(el));
+  if (root.classList.contains('is-loading')) window.addEventListener('bdm:capa', observa, { once: true }); else observa();
+} else tardias.forEach(poe);
 
 // vídeo da obra só toca quando aparece
 const vid = document.querySelector('.obra__video');

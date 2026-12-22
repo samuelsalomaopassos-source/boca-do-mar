@@ -41,9 +41,35 @@ function appOffline() {
   };
 }
 
+// o CSS vai dentro da página: num arquivo à parte, a tela ficava em branco até ele chegar (no 4G fraco, ~3 s a mais)
+function cssNaPagina() {
+  return {
+    name: 'bdm-css-na-pagina',
+    apply: 'build',
+    enforce: 'post',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { bundle }) {
+        return html.replace(/<link rel="stylesheet"[^>]*href="\.\/([^"]+\.css)"[^>]*>/g, (tag, nome) => {
+          const css = bundle && bundle[nome];
+          if (!css) throw new Error('CSS não achado: ' + nome);
+          const txt = String(css.source).replace(/url\((['"]?)\.\.\//g, 'url($1./');
+          if (/<\/style/i.test(txt)) throw new Error('CSS com </style');
+          delete bundle[nome];
+          // a rosácea em 3D é pedida pelo código: avisada aqui, ela já vem baixando junto
+          const rosa = Object.values(bundle).find((c) => c.type === 'chunk' && c.name === 'rosacea3d');
+          if (!rosa) throw new Error('arquivo da rosácea não achado');
+          const antes = [rosa.fileName, ...rosa.imports.filter((f) => !bundle[f].isEntry)].map((f) => `<link rel="modulepreload" crossorigin href="./${f}">`).join('\n  ');
+          return `${antes}\n  <style>${txt}</style>`;
+        });
+      },
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
   build: { target: 'es2020', assetsInlineLimit: 0, chunkSizeWarningLimit: 900 },
   server: { host: true },
-  plugins: [appOffline()],
+  plugins: [cssNaPagina(), appOffline()],
 });
