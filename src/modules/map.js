@@ -315,7 +315,7 @@ export async function initMap({ lead, lenis }) {
   veil.before(fxc);
   const fctx = fxc.getContext('2d');
   const extImg = document.getElementById('mapa-ext');
-  const AREIA = '#FCF0DA', NOITE = '#0A2E36';
+  const AREIA = '#FFF0DA', NOITE = '#0A2E36';
   let fxOn = false, fxOp = '';
   const allLots = new Path2D(), comLots = new Path2D(), resLots = new Path2D();
   lots.forEach((l) => {

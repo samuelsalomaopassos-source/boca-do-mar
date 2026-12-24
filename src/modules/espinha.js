@@ -8,7 +8,7 @@ import { gsap } from 'gsap';
 import { ESPINHA } from './espinha-dados.js';
 
 const NS = 'http://www.w3.org/2000/svg';
-const COR = { sol: '#FCCE58', areia: '#FCF0DA' };
+const COR = { sol: '#FFCE58', areia: '#FFF0DA' };
 // o recorte do celular (p7-m): o meio da imagem 4K, 1215 de 3840 px de largura, no quadro de 1920
 const M_X0 = (3840 - 1215) / 4, M_W = 1215 / 2;
 const FIM = Math.max(...ESPINHA.map((e) => e.t1));

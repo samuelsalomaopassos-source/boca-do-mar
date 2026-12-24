@@ -44,7 +44,7 @@ export function initRosacea({ canvas, getLevel = () => 0, reduce = false, formed
   const tilt = new THREE.Group();
   tilt.add(group); scene.add(tilt);
 
-  const matA = new THREE.MeshPhysicalMaterial({ color: 0xf8c03a, roughness: 0.3, metalness: 0.35, clearcoat: 0.9, clearcoatRoughness: 0.18, sheen: 0.5, sheenColor: new THREE.Color(0xfcce58), side: THREE.DoubleSide });
+  const matA = new THREE.MeshPhysicalMaterial({ color: 0xf8c03a, roughness: 0.3, metalness: 0.35, clearcoat: 0.9, clearcoatRoughness: 0.18, sheen: 0.5, sheenColor: new THREE.Color(0xFFCE58), side: THREE.DoubleSide });
   const matB = matA.clone(); matB.color = new THREE.Color(0xf2b437);
 
   const geos = [];

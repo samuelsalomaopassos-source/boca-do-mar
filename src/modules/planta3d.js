@@ -245,7 +245,7 @@ export function initPlanta3D({ lenis, reduce }) {
       const bb = g.boundingBox; g.translate(-(bb.min.x + bb.max.x) / 2, -(bb.min.y + bb.max.y) / 2, 0);
       const [rx, ry, rr] = d.rot[d.rosa]; const k = (rr / PXM) * 1.5 / (bb.max.x - bb.min.x);
       g.scale(k, -k, k); g.rotateX(-Math.PI / 2);
-      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xfcce58, metalness: 0.55, roughness: 0.32, emissive: 0x3a2500, emissiveIntensity: 0.4 }));
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xFFCE58, metalness: 0.55, roughness: 0.32, emissive: 0x3a2500, emissiveIntensity: 0.4 }));
       m.castShadow = true;
       rosa.add(m); rosa.position.set(X([rx, ry]), 2.6, Z([rx, ry])); rosa.scale.setScalar(0.001); scene.add(rosa);
     }
@@ -294,7 +294,7 @@ export function initPlanta3D({ lenis, reduce }) {
     const lotsPast = (front) => { let lo = 0, hi = lotsX.length; while (lo < hi) { const m = (lo + hi) >> 1; if (lotsX[m] < front) lo = m + 1; else hi = m; } return lotsX.length - lo; };
 
     // ---------- o lazer e o verde ----------
-    const lazer = mesh(slab(d.lazer[0] ? [d.lazer[0]] : [], 2.2, 0.5), std(0xfcce58, { roughness: 0.6 }));
+    const lazer = mesh(slab(d.lazer[0] ? [d.lazer[0]] : [], 2.2, 0.5), std(0xFFCE58, { roughness: 0.6 }));
     lazer.scale.y = 0.001;
     const verde = d.verde.map((p) => { const me = mesh(slab([p], 1.6, 0.5), std(0x6fa66f)); me.scale.y = 0.001; return me; });
 
