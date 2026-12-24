@@ -645,13 +645,24 @@
                   <p class="lote__q" id="lote-q"></p>
                   <button type="button" class="lote__step" data-step="1" aria-label="Próximo lote">›</button>
                 </div>
-                <p class="lote__area"><span id="lote-area"></span><small> m²</small></p>
+                <!-- valor de tabela da Pajé (src/data/precos.json), 24/12/2026 -->
+                <div class="lote__valor" id="lote-valor">
+                  <p class="lote__area"><small>R$ </small><span id="lote-preco"></span><small id="lote-cents"></small></p>
+                  <p class="lote__m2" id="lote-m2"></p>
+                  <p class="lote__tab" id="lote-tabela"></p>
+                </div>
+                <button type="button" class="btn btn--sol btn--wide" data-action="quero">Quero este lote</button>
                 <dl class="lote__dl">
+                  <div><dt>Área</dt><dd id="lote-area"></dd></div>
                   <div><dt>Medidas</dt><dd id="lote-med"></dd></div>
                   <div><dt>Situação</dt><dd id="lote-st">Disponível</dd></div>
                   <div><dt>Na quadra</dt><dd id="lote-onde"></dd></div>
                 </dl>
-                <button type="button" class="btn btn--sol btn--wide" data-action="quero">Quero este lote</button>
+                <details class="lote__pag" id="lote-pag">
+                  <summary>Formas de pagamento</summary>
+                  <ul class="lote__planos" id="lote-planos" role="list"></ul>
+                  <p class="lote__tab">Parcelas calculadas a partir da tabela, sem descontos. Valores, condições e disponibilidade sujeitos a confirmação pela equipe comercial.</p>
+                </details>
                 <button type="button" class="lote__close" data-action="fechar">Ver os lotes da quadra</button>
               </div>
             </div>

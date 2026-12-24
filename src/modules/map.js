@@ -5,6 +5,7 @@
 // lote abre a ficha. A rolagem normal continua descendo a página.
 
 import { VP, measureViewport } from './viewport.js';
+import { EMITIDA, precoDe, planosDe, reais, reaisCurto } from './precos.js';
 
 const MAP_W = 5458, MAP_H = 4426;
 const BOX_W = 2048, K = BOX_W / MAP_W;
@@ -124,13 +125,15 @@ export async function initMap({ lead, lenis }) {
     l.p.forEach(([x, y]) => { LB.x0 = Math.min(LB.x0, x); LB.y0 = Math.min(LB.y0, y); LB.x1 = Math.max(LB.x1, x); LB.y1 = Math.max(LB.y1, y); });
   });
   lots.forEach((l) => {
-    const q = quadras[l.q] || (quadras[l.q] = { q: l.q, lots: [], x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, n: 0, amin: Infinity, amax: 0, mar: false });
+    const q = quadras[l.q] || (quadras[l.q] = { q: l.q, lots: [], x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, n: 0, amin: Infinity, amax: 0, vmin: Infinity, mar: false });
+    l.v = precoDe(l);
     q.lots.push(l);
     l.p.forEach(([x, y]) => { q.x0 = Math.min(q.x0, x); q.y0 = Math.min(q.y0, y); q.x1 = Math.max(q.x1, x); q.y1 = Math.max(q.y1, y); });
-    if (!l.comercial) { q.n++; q.amin = Math.min(q.amin, l.area); q.amax = Math.max(q.amax, l.area); }
+    if (!l.comercial) { q.n++; q.amin = Math.min(q.amin, l.area); q.amax = Math.max(q.amax, l.area); if (l.v) q.vmin = Math.min(q.vmin, l.v); }
     if (l.frenteMar) q.mar = true;
     byId.set(l.id, l);
   });
+  const desde = (Q) => (Q.vmin < Infinity ? ` · a partir de ${reaisCurto(Q.vmin)}` : '');
   const residential = lots.filter((l) => !l.comercial).length;
   const narrowOf = (l) => {
     const p = l.p, d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -1015,10 +1018,10 @@ export async function initMap({ lead, lenis }) {
       const Q = quadras[l.q];
       svg.querySelectorAll('.quadra.is-hover').forEach((g) => { if (g !== Q.g) g.classList.remove('is-hover'); });
       Q.g.classList.add('is-hover');
-      showTip(e, `Quadra ${l.q} · ${Q.n} lotes · ${fmt0.format(Q.amin)} a ${fmt0.format(Q.amax)} m²${Q.mar ? ' · beira-mar' : ''}`);
+      showTip(e, `Quadra ${l.q} · ${Q.n} lotes · ${fmt0.format(Q.amin)} a ${fmt0.format(Q.amax)} m²${Q.mar ? ' · beira-mar' : ''}${desde(Q)}`);
     } else {
       clearHover();
-      showTip(e, l.comercial ? `Quadra ${l.q} · lote comercial` : `Quadra ${l.q} · Lote ${l.n} · ${fmt.format(l.area)} m²`);
+      showTip(e, l.comercial ? `Quadra ${l.q} · lote comercial` : `Quadra ${l.q} · Lote ${l.n} · ${fmt.format(l.area)} m²${l.v ? ` · ${reaisCurto(l.v)}` : ''}`);
     }
   }
 
@@ -1086,7 +1089,8 @@ export async function initMap({ lead, lenis }) {
     renderList(l.q);
     // espaço que não quebra: a linha só quebra no ponto ("Quadra A ·" / "Lote 02"), nunca deixa o número sozinho
     $('lote-q').textContent = `Quadra\u00a0${l.q}\u00a0· Lote\u00a0${l.n}`;
-    $('lote-area').textContent = fmt.format(l.area);
+    renderPreco(l);
+    $('lote-area').textContent = `${fmt.format(l.area)} m²`;
     $('lote-med').textContent = `aprox. ${fmt1.format(l.w)} × ${fmt1.format(l.l)} m`;
     $('lote-st').textContent = l.comercial ? 'Lote comercial' : 'Disponível';
     $('lote-onde').textContent = `${l.q}${l.frenteMar ? ', na beira-mar' : ''} · ${quadras[l.q].n} lotes`;
@@ -1094,6 +1098,27 @@ export async function initMap({ lead, lenis }) {
     updateSteps();
     reveal(l);
   }
+  // o valor de tabela e os planos de pagamento do lote
+  const pag = $('lote-pag');
+  $('lote-tabela').textContent = `Tabela de ${EMITIDA}, sujeita a confirmação.`;
+  function renderPreco(l) {
+    $('lote-valor').hidden = pag.hidden = !l.v;
+    if (!l.v) return;
+    const [int, cents] = reais(l.v).slice(3).split(',');
+    $('lote-preco').textContent = int;
+    $('lote-cents').textContent = `,${cents}`;
+    $('lote-m2').textContent = `${reais(l.v / l.area)} por m²`;
+    $('lote-planos').replaceChildren(...planosDe(l.v).map((p) => {
+      const li = document.createElement('li');
+      const linha = (tag, txt) => { const e = document.createElement(tag); e.textContent = txt; li.appendChild(e); };
+      linha('b', `${p.vezes}× de ${reais(p.parcela)}`);
+      linha('span', `Entrada de ${p.entrada}%: ${reais(p.valorEntrada)}`);
+      linha('span', p.juros ? `Juros de ${p.juros}% ao mês · total ${reais(p.total)}` : 'Sem juros');
+      return li;
+    }));
+  }
+  // no celular a folha muda de altura ao abrir os planos: o mapa se ajusta ao espaço que sobra
+  pag.addEventListener('toggle', () => { if (state.lot) reveal(state.lot); });
   // o lote escolhido fica na área livre do mapa (no celular, acima da folha)
   function reveal(l) {
     requestAnimationFrame(() => {
@@ -1151,7 +1176,7 @@ export async function initMap({ lead, lenis }) {
     if (q !== listQ) { rowsEl.scrollTop = 0; listQ = q; }
     const nOk = Q.lots.filter(lotOk).length;
     document.getElementById('lote-qh').textContent = `Quadra ${q}`;
-    document.getElementById('lote-qs').textContent = `${Q.n} lotes · ${fmt0.format(Q.amin)} a ${fmt0.format(Q.amax)} m²${Q.mar ? ' · beira-mar' : ''}`
+    document.getElementById('lote-qs').textContent = `${Q.n} lotes · ${fmt0.format(Q.amin)} a ${fmt0.format(Q.amax)} m²${Q.mar ? ' · beira-mar' : ''}${desde(Q)}`
       + (fkey !== 'todos' ? ` · ${nOk} ${nOk === 1 ? 'entra' : 'entram'} no filtro` : '');
     const span = (cls, txt) => { const e = document.createElement('span'); e.className = cls; e.textContent = txt; return e; };
     const frag = document.createDocumentFragment();
@@ -1162,9 +1187,10 @@ export async function initMap({ lead, lenis }) {
       b.className = 'lrow' + (l.comercial ? ' is-com' : '') + (fkey !== 'todos' && !lotOk(l) ? ' is-dim' : '') + (state.lot === l ? ' is-sel' : '');
       b.dataset.id = l.id;
       b.disabled = !!l.comercial;
-      b.append(span('lrow__n', l.n), span('lrow__a', `${fmt0.format(l.area)} m²`), span('lrow__m', l.comercial ? 'comercial' : `${fmt1.format(l.w)} × ${fmt1.format(l.l)} m`));
+      b.append(span('lrow__n', l.n), span('lrow__a', `${fmt0.format(l.area)} m²`), span('lrow__v', l.v ? reaisCurto(l.v) : ''),
+        span('lrow__m', l.comercial ? 'comercial' : `${fmt1.format(l.w)} × ${fmt1.format(l.l)} m`));
       if (l.frenteMar && !l.comercial) b.append(span('lrow__t', 'beira-mar'));
-      b.setAttribute('aria-label', l.comercial ? `Lote ${l.n}, comercial` : `Lote ${l.n}, ${fmt0.format(l.area)} metros quadrados${l.frenteMar ? ', beira-mar' : ''}`);
+      b.setAttribute('aria-label', l.comercial ? `Lote ${l.n}, comercial` : `Lote ${l.n}, ${fmt0.format(l.area)} metros quadrados${l.frenteMar ? ', beira-mar' : ''}${l.v ? `, ${reaisCurto(l.v)}` : ''}`);
       li.appendChild(b); frag.appendChild(li);
     });
     rowsEl.replaceChildren(frag);
