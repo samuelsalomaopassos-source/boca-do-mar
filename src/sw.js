@@ -13,9 +13,18 @@ const irma = (p) => (p.includes('-ml.') ? p.replace('-ml.', '-m.') : p.replace(/
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(APP)
-    .then((c) => c.addAll(CASCA.map((p) => new Request(new URL(p, ESCOPO), { cache: 'no-cache' }))))
+    .then((c) => c.addAll(CASCA.map((p) => new Request(new URL(p, ESCOPO), { cache: 'no-cache' }))).then(() => limpa(c)))
     .then(() => self.skipWaiting()));
 });
+
+// a Cloudflare redireciona /sucesso/index.html para /sucesso/, e o navegador recusa abrir uma página guardada que veio de
+// redirecionamento: guarda de novo só o conteúdo dela
+async function limpa(c) {
+  for (const p of CASCA) {
+    const u = new URL(p, ESCOPO).href, r = await c.match(u, { ignoreVary: true });
+    if (r && r.redirected) await c.put(u, new Response(await r.blob(), { status: r.status, headers: r.headers }));
+  }
+}
 
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
