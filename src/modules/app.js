@@ -3,10 +3,11 @@
 // do computador, o vídeo que ele toca e as imagens que ele lê), para funcionar sem internet. Começa depois que a capa
 // abre, um arquivo por vez, e para se a economia de dados estiver ligada.
 import { avifOK } from './tour.js';
+import { LEVE } from './leve.js';
 import { LUGAR_FORMATOS } from './lugares.js';
 
 const MED = 'bdm-midia';
-const VID = /-(d|m|ml)2?\.(av1|hevc|h264)\.mp4$/;
+const VID = /-(d|m|ml|mt|dt)2?\.(av1|hevc|h264)\.mp4$/;
 const IMG = /-(d|m)2?\.(avif|webp)$/;
 
 export function initApp({ tour }) {
@@ -36,8 +37,8 @@ export function initApp({ tour }) {
   async function perfil() {
     const [m, avif] = await Promise.all([tour.media(), avifOK]);
     const v = document.createElement('video');
-    const lug = (LUGAR_FORMATOS.find(([, type]) => v.canPlayType(type)) || [])[0] || null;
-    return { v: m.v, tour: m.codec, lug, img: avif ? 'avif' : 'webp' };
+    const lug = ((LEVE.on ? LUGAR_FORMATOS.slice(-1) : LUGAR_FORMATOS).find(([, type]) => v.canPlayType(type)) || [])[0] || null;
+    return { v: m.v, tour: m.codec, leve: LEVE.on, lug, img: avif ? 'avif' : 'webp' };
   }
 
   // o que este aparelho usa: os vídeos do seu recorte e formato, as imagens no formato que ele lê, e tudo o que não
@@ -46,7 +47,9 @@ export function initApp({ tour }) {
     const tem = new Set(itens.map(([p]) => p));
     return itens.filter(([p]) => {
       let k = VID.exec(p);
-      if (k) return k[1] === pf.v && k[2] === (p.startsWith('media/lugares/') ? pf.lug : pf.tour);
+      // no modo leve os vídeos do passeio têm versão própria; os do lazer são os mesmos
+      const trecho = p.startsWith('media/tour/');
+      if (k) return k[1] === pf.v + (trecho && pf.leve ? 't' : '') && k[2] === (p.startsWith('media/lugares/') ? pf.lug : pf.tour);
       k = IMG.exec(p);
       // a espinha da parada 7 no celular anda sobre a imagem inteira do computador (espinha.js): ela vai junto
       const peixe = pf.v === 'm' && /stops\/p7-d\.(avif|webp)$/.test(p);

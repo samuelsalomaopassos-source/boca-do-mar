@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { LEVE } from './leve.js';
 import svgText from '../assets/svg/rosacea.svg?raw';
 
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
@@ -19,14 +20,14 @@ export function initRosacea({ canvas, getLevel = () => 0, reduce = false, formed
   }
   if (reduce) { document.documentElement.classList.add('reduce'); }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LEVE.on ? 1.25 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
 
   const scene = new THREE.Scene();
   // no celular ela aparece pequena: metade do reflexo e menos recortes na curva não se notam, e a montagem trava menos
-  const leve = Math.min(window.innerWidth, window.innerHeight) < 600;
+  const leve = Math.min(window.innerWidth, window.innerHeight) < 600 || LEVE.on;
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04, 0.1, 100, { size: leve ? 128 : 256 }).texture;
   scene.environmentIntensity = 0.55;

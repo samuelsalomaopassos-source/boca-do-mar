@@ -1,4 +1,5 @@
 import Lenis from 'lenis';
+import { LEVE } from './modules/leve.js';
 import { initSvgs } from './modules/svgs.js';
 import { initTour } from './modules/tour.js';
 import { initPlayer } from './modules/player.js';
@@ -121,7 +122,7 @@ document.querySelectorAll('a[href^="#"]').forEach((a) => {
     if (id === 'lotes') { tour.goMap(); history.replaceState(null, '', '#lotes'); return; }
     // as outras seções param logo abaixo da barra; a barra fica à vista durante o salto
     holdBar = performance.now() + 2200;
-    tour.leaveFor(el.getBoundingClientRect().top + window.scrollY - barH());
+    tour.leaveFor(el.getBoundingClientRect().top + window.scrollY - barH(), 1.6, el);
     history.replaceState(null, '', `#${id}`);
   });
 });

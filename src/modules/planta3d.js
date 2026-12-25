@@ -8,6 +8,7 @@
 //   05 o lazer e o verde, e a divisão da área total
 // A seção é alta e a cena fica presa (sticky); uma linha do tempo com rótulos anda presa à rolagem (scrub). As subidas
 // são feitas na placa de vídeo (shader), então a rolagem só muda números: leve até no celular.
+import { LEVE } from './leve.js';
 import * as THREE from 'three';
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -65,7 +66,16 @@ export function initPlanta3D({ lenis, reduce }) {
     return api.ready;
   };
   if (film) start();
-  else new IntersectionObserver((es, io) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); start(); } }, { rootMargin: '250% 0px' }).observe(sec);
+  else {
+    // chegou perto rolando: monta já. Chegou por um salto direto (tour.js) numa seção vizinha: a montagem travaria a
+    // tela que a pessoa acabou de abrir; só monta se ela vier mesmo até a maquete
+    const vigia = (margem, salto) => new IntersectionObserver((es, io) => {
+      if (!es.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      if (salto && performance.now() - (+document.documentElement.dataset.salto || -1e6) < 5000) vigia('-1% 0px', false); else start();
+    }, { rootMargin: margem }).observe(sec);
+    vigia('250% 0px', true);
+  }
   api.start = start;
 
   async function build(d) {
@@ -104,7 +114,7 @@ export function initPlanta3D({ lenis, reduce }) {
       preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
     if (!gl) throw new Error('sem WebGL2');
     const renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile() ? 1.75 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LEVE.on ? 1 : mobile() ? 1.75 : 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -125,7 +135,7 @@ export function initPlanta3D({ lenis, reduce }) {
     const sun = new THREE.DirectionalLight(0xffe0b8, 3.4);
     sun.position.copy(sunDir).multiplyScalar(900);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(mobile() ? 1024 : 2048, mobile() ? 1024 : 2048);
+    sun.shadow.mapSize.set(mobile() || LEVE.on ? 1024 : 2048, mobile() || LEVE.on ? 1024 : 2048);
     Object.assign(sun.shadow.camera, { left: -470, right: 470, top: 470, bottom: -470, near: 100, far: 2200 });
     sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.6;
     scene.add(sun, sun.target);

@@ -528,20 +528,37 @@ a.contato__row:focus-visible { outline-color: var(--breu); outline-offset: -6px;
 .som__btn:focus-visible { outline-offset: -3px; }
 .som__more {
   display: flex; align-items: center; gap: 16px; white-space: nowrap;
-  max-width: 0; overflow: hidden; opacity: 0; padding-left: 0;
-  transition: max-width .5s var(--ease-out), opacity .3s, padding .5s var(--ease-out);
+  max-width: 0; overflow: hidden; opacity: 0; visibility: hidden; padding-left: 0;
+  transition: max-width .5s var(--ease-out), opacity .3s, padding .5s var(--ease-out), visibility 0s linear .3s;
 }
-.som:focus-within .som__more, .som.is-open .som__more { max-width: 360px; opacity: 1; padding-left: 20px; }
-@media (hover: hover) { .som:hover .som__more { max-width: 360px; opacity: 1; padding-left: 20px; } }
-.som__song { font-family: var(--display); font-weight: 300; font-size: 1.0625rem; }
-.som__vol { display: flex; align-items: center; }
-.som__vol input { -webkit-appearance: none; appearance: none; width: 84px; height: 18px; background: none; cursor: pointer; }
-.som__vol input::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--sol) var(--v, 80%), rgba(255, 240, 218, .25) var(--v, 80%)); }
-.som__vol input::-moz-range-track { height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--sol) var(--v, 80%), rgba(255, 240, 218, .25) var(--v, 80%)); }
-.som__vol input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4.5px; border-radius: 50%; background: var(--areia); }
-.som__vol input::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--areia); }
-.som__off { border: 0; background: none; color: inherit; font-size: .8125rem; font-weight: 500; opacity: .8; cursor: pointer; padding: 6px 0; }
-@media (hover: hover) { .som__off:hover { opacity: 1; color: var(--sol); } }
+.som.is-open .som__more { max-width: 520px; opacity: 1; visibility: visible; padding-left: 20px; transition-delay: 0s; }
+@media (hover: hover) { .som:hover .som__more { max-width: 520px; opacity: 1; visibility: visible; padding-left: 20px; transition-delay: 0s; } }
+/* as três escolhas: a que está tocando fica em amarelo, com o ponto */
+.som__opt { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; border: 0; padding: 0; background: none; color: inherit;
+  font: 500 .875rem/1 var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.som__opt::before { content: ""; width: 7px; height: 7px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; opacity: .6; }
+.som__opt[aria-pressed="true"] { color: var(--sol); }
+.som__opt[aria-pressed="true"]::before { background: currentColor; opacity: 1; }
+@media (hover: hover) { .som__opt:hover { color: var(--sol); } }
+/* o volume: a faixa inteira segue o dedo (player.js), então a barra do navegador não recebe o toque */
+.som__vol { display: flex; align-items: center; height: 44px; cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; }
+.som__vol input { -webkit-appearance: none; appearance: none; width: 110px; height: 22px; margin: 0; background: none; pointer-events: none; }
+.som__vol input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--sol) var(--v, 80%), rgba(255, 240, 218, .25) var(--v, 80%)); }
+.som__vol input::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--sol) var(--v, 80%), rgba(255, 240, 218, .25) var(--v, 80%)); }
+.som__vol input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9px; border-radius: 50%; background: var(--areia); }
+.som__vol input::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: var(--areia); }
+/* celular: um cartão acima do botão, com alvos do tamanho do dedo */
+@media (max-width: 640px) {
+  .som .som__more { position: absolute; right: 0; bottom: calc(100% + 10px); width: min(248px, calc(100vw - 2 * var(--m))); max-width: none; box-sizing: border-box;
+    flex-direction: column; align-items: stretch; gap: 0; padding: 8px 20px 10px; border-radius: 20px; background: var(--noite);
+    box-shadow: 0 12px 32px rgba(6, 26, 31, .4); transform: translateY(8px); transition: opacity .25s, transform .35s var(--ease-out), visibility 0s linear .25s; }
+  .som.is-open .som__more { transform: none; transition-delay: 0s; }
+  .som__opt { min-height: 48px; gap: 12px; font-size: 1rem; border-bottom: 1px solid rgba(255, 240, 218, .14); }
+  .som__opt::before { width: 9px; height: 9px; }
+  .som__vol { height: 56px; }
+  .som__vol input { width: 100%; }
+}
+.reduce .som .som__more { transform: none; transition: opacity .2s; }
 
 /* passeio automático e som no cabeçalho */
 .bar__tour { display: inline-flex; align-items: center; gap: 10px; border: 0; background: none; color: var(--areia); cursor: pointer; padding: 0; font-size: .9375rem; font-weight: 500; }
@@ -963,6 +980,13 @@ a.contato__row:focus-visible { outline-color: var(--breu); outline-offset: -6px;
 .hero--m .hero__row .btn { grid-row: 4; grid-column: 1; width: auto; max-width: none; min-height: 50px; padding: 0 22px; font-size: clamp(1rem, .85rem + .4vw, 1.125rem); margin-top: 18px; }
 .hero--m .hero__mute { grid-row: 4; grid-column: 2; margin-top: 18px; }
 .hero--m .hero__by { grid-row: 5; grid-column: 1 / -1; margin-top: 16px; }
+.hero--m .hero__mute, .hero__row .btn { white-space: nowrap; }
+/* celular estreito: os dois botões não cabem lado a lado */
+@media (max-width: 413px) {
+  .hero--m .hero__row .btn { grid-column: 1 / -1; justify-self: center; min-width: 230px; }
+  .hero--m .hero__mute { grid-row: 5; grid-column: 1 / -1; justify-self: center; margin-top: 12px; }
+  .hero--m .hero__by { grid-row: 6; margin-top: 12px; }
+}
 /* a linha dos dados e o botão entram como o resto (a .hero__row não tem caixa no celular) */
 .hero--m .hero__row > * { animation: rise .8s var(--ease-out) .2s both; }
 .intro .hero--m .hero__row > * { animation: rise .8s var(--ease-out) 1.05s both; }
@@ -1394,14 +1418,7 @@ html.reduce .stop[data-stop="p4"] .stop__dot { animation: none; }
 }
 .reduce .app-off { transition: opacity .3s; }
 
-/* ---------- som: a troca entre o mar e a música (10/12/2026) ---------- */
-.som__more { gap: 16px; }
-.som:focus-within .som__more, .som.is-open .som__more { max-width: 480px; }
-@media (hover: hover) { .som:hover .som__more { max-width: 480px; } }
-.som__swap { border: 0; background: none; color: var(--sol); font-size: .8125rem; font-weight: 500; cursor: pointer; padding: 6px 0; }
-/* celular: o nome sai (o botão da troca já diz o que toca) para o tocador caber na tela */
-@media (max-width: 480px) { .som__song { display: none; } .som__more { gap: 12px; } .som:focus-within .som__more, .som.is-open .som__more { padding-left: 16px; } }
-@media (hover: hover) { .som__swap:hover { text-decoration: underline; text-underline-offset: 4px; } }
+/* ---------- som: os botões da música na página ---------- */
 /* "Ouvir Verão 073": na frase e na rua da música */
 .song { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; margin: 0 0 0 4px; padding: 0 16px 0 7px; vertical-align: middle;
   border: 1.5px solid currentColor; border-radius: 999px; background: none; color: inherit; font: 500 .875rem/1 var(--text); letter-spacing: 0; cursor: pointer;
@@ -1726,3 +1743,11 @@ main[tabindex="-1"]:focus { outline: none; }
 .stop.is-peixe .stop__title, .stop.is-peixe .stop__labs, .stop.is-peixe .stop__lines { opacity: 0 !important; transition: opacity .4s ease !important; }
 /* com a câmera andando, o olho da parada (preso à imagem parada) também sai */
 .stop.is-peixe.peixe-pan .stop__kick { opacity: 0 !important; transition: opacity .4s ease !important; }
+
+/* ---------- salto direto entre seções (tour.js, 25/12/2026): cobre, troca e descobre ---------- */
+.salto { position: fixed; inset: 0; z-index: 48; background: var(--noite); opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .35s var(--ease-out), visibility 0s linear .35s; }
+.is-salto .salto { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .2s linear, visibility 0s; }
+
+/* ---------- modo leve (leve.js): sem desfoque de fundo, que obriga a placa a redesenhar a tela ---------- */
+.is-leve * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

@@ -3,6 +3,7 @@
 // as quadras ficam fora do recorte da cena: entram atalhos embaixo e a ficha sobe por baixo, como a do lote.
 // Contornos em pixels do quadro 4K da parada (3840 x 2160); o celular mostra a faixa x 1312..2527 (bdm/compo/lugares_areas.json).
 
+import { LEVE } from './leve.js';
 import { avifOK } from './tour.js';
 
 const BASE = 'media/lugares/';
@@ -267,7 +268,7 @@ export function initLugares({ tour, reduce }) {
     } else {
       const n = i + 1, v = isM() ? 'm' : 'd';
       vid.pause();
-      vid.replaceChildren(...[SRC, SRC2, SRC3].map(([c, type]) => { const s = el('source'); s.src = `${BASE}${id}-${n}-${v}.${c}.mp4`; s.type = type; return s; }));
+      vid.replaceChildren(...(LEVE.on ? [SRC3] : LUGAR_FORMATOS).map(([c, type]) => { const s = el('source'); s.src = `${BASE}${id}-${n}-${v}.${c}.mp4`; s.type = type; return s; }));
       vid.poster = posterURL(id, n);
       vid.setAttribute('aria-label', m.alt);
       setPos(vid, m);

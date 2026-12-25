@@ -69,7 +69,7 @@
     <button class="bar__tour" type="button" data-action="tour" aria-pressed="false">
       <span class="bar__tour-icon" aria-hidden="true"></span><span class="bar__tour-label">Fazer o passeio</span>
     </button>
-    <button class="bar__som" type="button" data-action="sound-on" aria-label="Ligar o som do mar" title="Ligar o som do mar">
+    <button class="bar__som" type="button" data-action="sound-on" aria-label="Ligar o som" title="Ligar o som">
       <span class="bars bars--still" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
     </button>
     <button class="bar__menu" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir o menu"><i aria-hidden="true"></i><i aria-hidden="true"></i></button>
@@ -93,7 +93,7 @@
     </nav>
     <div class="menu__acts">
       <button class="menu__act" type="button" data-menu="tour"><span class="bar__tour-icon" aria-hidden="true"></span><span class="menu__tour-label">Fazer o passeio</span></button>
-      <button class="menu__act menu__act--som" type="button" data-menu="som"><span class="bars bars--still" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Ligar o som do mar</span></button>
+      <button class="menu__act menu__act--som" type="button" data-menu="som"><span class="bars bars--still" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Ligar o som</span></button>
     </div>
     <a class="btn btn--sol btn--big menu__cta" href="#lotes">Escolher meu lote</a>
   </div>
@@ -159,7 +159,7 @@
             <div class="hero__row">
               <p class="hero__spec">571 lotes, de 176 a 1.183 m²</p>
               <button class="btn btn--sol btn--big" type="button" data-action="enter-sound">
-                <span class="btn__play" aria-hidden="true"></span>Entrar com som
+                <span class="btn__play" aria-hidden="true"></span>Entrar com música
               </button>
               <p class="hero__spec">Avenida Atlântica, de frente para o mar</p>
             </div>
@@ -761,16 +761,16 @@
     <p class="foot__legal">© 2026 Boca do Mar Empreendimentos SPE Ltda. Incorporação Pajé Empreend. Site por OFFSET studio. <a href="privacidade/">Privacidade</a></p>
   </footer>
 
-  <!-- Tocador: o som do mar (padrão) ou a música "Verão 073" (escolha) -->
+  <!-- Tocador: a música "Verão 073" (padrão), o som do mar ou sem som, e o volume -->
   <div class="som" id="som" role="group" aria-label="Som do site">
     <button class="som__btn" type="button" data-action="sound" aria-pressed="false" aria-label="Tocar o som">
       <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
     </button>
-    <div class="som__more">
-      <p class="som__song" aria-live="polite">Som do mar</p>
-      <button class="som__swap" type="button" data-action="song" aria-pressed="false" data-on="Ouvir Verão 073" data-off="Voltar ao mar"><span class="song__label">Ouvir Verão 073</span></button>
+    <div class="som__more" data-lenis-prevent>
+      <button class="som__opt" type="button" data-som="song" aria-pressed="false">Verão 073</button>
+      <button class="som__opt" type="button" data-som="sea" aria-pressed="false">Som do mar</button>
+      <button class="som__opt" type="button" data-som="off" aria-pressed="false">Sem som</button>
       <label class="som__vol"><span class="sr-only">Volume</span><input type="range" id="som-vol" min="0" max="100" step="1" value="80"></label>
-      <button class="som__off" type="button" data-action="no-music">Sem som</button>
     </div>
   </div>
 

@@ -4,6 +4,7 @@
 // Depois: arrastar move, pinça ou Ctrl + rolagem aproxima, clique na quadra aproxima sozinho e clique no
 // lote abre a ficha. A rolagem normal continua descendo a página.
 
+import { LEVE } from './leve.js';
 import { VP, measureViewport } from './viewport.js';
 import { EMITIDA, precoDe, planosDe, reais, reaisCurto } from './precos.js';
 
@@ -268,7 +269,7 @@ export async function initMap({ lead, lenis }) {
   }
   // os canvases da montagem vão até 1,5x: as imagens de origem não têm mais detalhe que isso na tela
   // (e cada pixel a menos é tempo a menos no iPhone, que pinta canvas na CPU)
-  const dprOf = () => Math.min(window.devicePixelRatio || 1, 1.5);
+  const dprOf = () => Math.min(window.devicePixelRatio || 1, LEVE.on ? 1 : 1.5);
   function sizeCanvas(c, dpr) {
     const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
     if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
@@ -341,7 +342,7 @@ export async function initMap({ lead, lenis }) {
   function startSources() {
     attachSrc(img); attachSrc(extImg);
     if (!srcLo) { srcLo = new Image(); srcLo.decoding = 'async'; srcLo.src = img.getAttribute('src'); decode(srcLo).then(() => { loOk = true; refreshLayers(); }, () => {}); }
-    if (!srcHi && !mobile && img.dataset.hi) { srcHi = new Image(); srcHi.decoding = 'async'; srcHi.src = img.dataset.hi; decode(srcHi).then(() => { hiOk = true; refreshLayers(); }, () => {}); }
+    if (!srcHi && !mobile && !LEVE.on && img.dataset.hi) { srcHi = new Image(); srcHi.decoding = 'async'; srcHi.src = img.dataset.hi; decode(srcHi).then(() => { hiOk = true; refreshLayers(); }, () => {}); }
     if (extImg && !extOk) decode(extImg).then(() => { if (!extOk) { extOk = true; refreshLayers(); } }, () => {});
   }
   function mapSource() {
@@ -379,7 +380,7 @@ export async function initMap({ lead, lenis }) {
     return { src, sE, bs: base.s, key: `${src === srcHi ? 'hi' : 'lo'}|${qz(1.4 / sE)}|${qz(1 / base.s)}|${mobile}` };
   }
   function layerSize() {
-    const WL = mobile ? 2048 : 3072, kL = WL / MAP_W;
+    const WL = mobile || LEVE.on ? 2048 : 3072, kL = WL / MAP_W;
     return { WL, kL, HL: Math.round(MAP_H * kL) };
   }
   // os lotes pintados por cima da planta (preenchimento)
@@ -728,13 +729,19 @@ export async function initMap({ lead, lenis }) {
     return { s, tx: (free.x0 + free.x1) / 2 - c[0] * s, ty: (free.y0 + free.y1) / 2 - c[1] * s };
   }
 
+  // no celular, o mapa na tela esconde o botão do som (o painel do lote ocupa o pé). Só com o mapa mesmo na tela: quem
+  // saía dele rolando para baixo ficava sem o botão até o fim da página
+  let naTela = true;
+  const syncTela = () => document.documentElement.classList.toggle('esc-live', mobile && naTela && root.classList.contains('is-live'));
+  if ('IntersectionObserver' in window) new IntersectionObserver((es) => { naTela = es[es.length - 1].intersectionRatio >= 0.5; syncTela(); }, { threshold: [0, 0.5, 1] }).observe(root);
+
   // ---------- a montagem, presa à rolagem ----------
   // t: 0 a 1 ao longo do trecho final do passeio B (negativo = fora do trecho)
   // mode: 'top' (a cena "mapa" termina olhando reto para baixo) ou 'persp' (entrada sobre o voo, sem a cena)
   function frame(t, ps = 1, mode = 'persp', img = null) {
     if (!W) layout();
     if (t < 0) {
-      if (lastT !== -2) { root.style.visibility = 'hidden'; root.classList.remove('is-live'); document.documentElement.classList.remove('esc-live'); lastT = -2; hideVeil(); hideFx(); parked = false; }
+      if (lastT !== -2) { root.style.visibility = 'hidden'; root.classList.remove('is-live'); syncTela(); lastT = -2; hideVeil(); hideFx(); parked = false; }
       return;
     }
     // o véu só é redesenhado quando a posição ou o quadro mudam
@@ -748,7 +755,7 @@ export async function initMap({ lead, lenis }) {
     const live = t >= 0.82;
     root.classList.toggle('is-live', live);
     root.setAttribute('aria-hidden', live ? 'false' : 'true');
-    document.documentElement.classList.toggle('esc-live', live && mobile);
+    syncTela();
     if (!live) {
       if (state.view !== 'fx') { resetInteraction(); state.view = 'fx'; }
       let M;

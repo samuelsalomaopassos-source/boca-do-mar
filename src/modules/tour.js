@@ -7,6 +7,7 @@
 // a página segue para a frase; o passeio B termina no mapa, que solta a rolagem.
 
 import { writeOn, writeOff } from './write.js';
+import { LEVE } from './leve.js';
 import { initEspinha } from './espinha.js';
 
 const BASE = 'media/tour/';
@@ -488,7 +489,10 @@ export function initTour({ reduce, lenis, capa, barH }) {
   // quando ela recua, "Onde o mar beija a cidade" vai sendo desenhado na areia molhada ("in"); depois o mar calmo em laço, com o
   // nome ("idle"); ao seguir, a onda volta, cobre o nome e leva embora ("out"), e só então o trecho seguinte começa.
   // O nome e a água estão dentro dos próprios vídeos; o título da página fica só para leitores de tela.
-  const bandURL = (id, kind) => `${BASE}loops/${id}${kind === 'idle' ? '' : '-' + kind}-${V}.${codec.id}.mp4`;
+  // No modo leve, a faixa tem versão própria, em medidas múltiplas de 64 e com 64 px de sobra no alto, que a máscara
+  // esconde: o decodificador do totem (MediaTek) pintava uma tira verde no alto da faixa de 518 px (25/12/2026)
+  const bandLeve = () => LEVE.on && codec && codec.id === 'h264';
+  const bandURL = (id, kind) => `${BASE}loops/${id}${kind === 'idle' ? '' : '-' + kind}-${V}${bandLeve() ? 't' : ''}.${codec.id}.mp4`;
   const bandBlobs = new Map();
   function bandBlob(url) {
     if (!bandBlobs.has(url)) bandBlobs.set(url, fetchBlob(url).catch((e) => { bandBlobs.delete(url); throw e; }));
@@ -500,11 +504,13 @@ export function initTour({ reduce, lenis, capa, barH }) {
     const L = r.bandId && bandInfo(r.bandId);
     if (!L) return;
     const fr = frameRect(r);
-    const feather = (100 * (L.fe || 0.02) / (1 - L.y0)).toFixed(2);
+    const sobra = bandLeve() ? (V === 'm' ? 64 / 768 : 64 / 448) : 0;
+    const altura = ((1 - L.y0) * fr.h) / (1 - sobra);
+    const m0 = (100 * sobra).toFixed(2), m1 = (100 * (sobra + ((L.fe || 0.02) / (1 - L.y0)) * (1 - sobra))).toFixed(2);
     r.bands.forEach((lv) => {
       lv.style.left = fr.x.toFixed(1) + 'px'; lv.style.width = fr.w.toFixed(1) + 'px';
-      lv.style.top = (fr.y + L.y0 * fr.h).toFixed(1) + 'px'; lv.style.height = ((1 - L.y0) * fr.h).toFixed(1) + 'px';
-      lv.style.webkitMaskImage = lv.style.maskImage = `linear-gradient(180deg, transparent 0, #000 ${feather}%)`;
+      lv.style.top = (fr.y + fr.h - altura).toFixed(1) + 'px'; lv.style.height = altura.toFixed(1) + 'px';
+      lv.style.webkitMaskImage = lv.style.maskImage = `linear-gradient(180deg, transparent ${m0}%, #000 ${m1}%)`;
     });
   }
   // baixa já os vídeos da faixa de uma parada (o da chegada primeiro)
@@ -617,12 +623,13 @@ export function initTour({ reduce, lenis, capa, barH }) {
 
   // ---------- vídeos ----------
   // no celular, a versão leve do trecho quando a conexão está lenta (o recorte e a duração são os mesmos)
-  const tier = () => (V === 'm' && NET.lite && MAN && MAN.codecs.ml && MAN.codecs.ml[codec.id] ? 'ml' : V);
+  // no modo leve (leve.js), Full HD a 30 quadros, sempre em H.264
+  const tier = () => (LEVE.on && codec.id === 'h264' ? V + 't' : V === 'm' && NET.lite && MAN && MAN.codecs.ml && MAN.codecs.ml[codec.id] ? 'ml' : V);
   const urlOf = (t, q) => `${BASE}${t}-${q}.${codec.id}.mp4`;
   function travelURL(t) {
     // se uma das duas versões já está baixando (ou baixou), fica com ela
     const q = tier();
-    if (V === 'm') for (const k of [q, q === 'ml' ? 'm' : 'ml']) { const u = urlOf(t, k); if (blobs.has(u)) return u; }
+    if (V === 'm' && !LEVE.on) for (const k of [q, q === 'ml' ? 'm' : 'ml']) { const u = urlOf(t, k); if (blobs.has(u)) return u; }
     return urlOf(t, q);
   }
   function prepare(r, t) {
@@ -653,7 +660,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
   // espera o trecho acabar. Se o vídeo empacar (sem pausa, mas o tempo parado: a placa parou de entregar quadros),
   // ele volta à velocidade normal e pula um tico, o que reinicia o decodificador; se nem assim andar, o trecho termina
   // ali e a parada entra pela imagem dela. Assim o passeio nunca fica preso esperando um vídeo.
-  let rateCap = MAX_RATE;
+  let rateCap = LEVE.on ? 1 : MAX_RATE;
   function playThrough(r, v, gen) {
     return new Promise((res) => {
       let done = false, timer = 0, lastT = v.currentTime, still = 0, kicked = false;
@@ -1007,12 +1014,41 @@ export function initTour({ reduce, lenis, capa, barH }) {
     const id = r.steps[i].id;
     if (id !== 'map' && id !== 'capa') showStill(r, id, 0); else hideStills(r);
   }
+  // salto direto: a tela cobre, a página já aparece no destino e a tela descobre. Antes, a rolagem passava pelo site
+  // inteiro em 1,6 s: tudo entrava na tela ao mesmo tempo e o aparelho travava (pedido do Samuel, 25/12/2026)
+  let veu = null, saltoN = 0;
+  const pausa = (ms) => new Promise((res) => setTimeout(res, ms));
+  const quadro = () => new Promise((res) => { requestAnimationFrame(() => res()); setTimeout(res, 120); });
+  async function salto(alvo, chegou) {
+    const eu = ++saltoN;
+    if (!veu) { veu = document.createElement('div'); veu.className = 'salto'; veu.setAttribute('aria-hidden', 'true'); document.body.appendChild(veu); void veu.offsetWidth; }
+    jumping = true;
+    root.classList.add('is-salto');
+    root.dataset.salto = String(Math.round(performance.now()));   // a maquete (planta3d.js) não se monta por causa de um salto
+    await pausa(240);
+    // as alturas acima do destino podem mudar quando ele aparece: confere a posição por alguns quadros
+    for (let i = 0; i < 4; i++) {
+      if (eu !== saltoN) return;
+      const y = Math.max(0, alvo());
+      if (i && Math.abs(window.scrollY - y) < 2) break;
+      if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else window.scrollTo(0, y);
+      await quadro(); await quadro();
+    }
+    if (eu !== saltoN) return;
+    lastY = window.scrollY;
+    jumping = false;
+    try { await chegou(); } finally { if (eu === saltoN) root.classList.remove('is-salto'); }
+  }
+  const longe = (y) => Math.abs(y - window.scrollY) > window.innerHeight * 1.5;
+
   function goStart(play) {
     // a capa, no topo da página
     if (active && active !== A) release(active, 0);
     if (A.step !== 0) { resetReel(A, 0); capaC = 0; capaTween = null; hideStills(A); }
     jumping = true;
     const done = () => { jumping = false; park(A); if (play) forward(A); };
+    if (longe(0)) { salto(() => 0, done); return; }
+    saltoN++; root.classList.remove('is-salto');
     if (lenis) lenis.scrollTo(0, { duration: window.scrollY > window.innerHeight * 2 ? 1.6 : 0.8, force: true, onComplete: done }); else { window.scrollTo(0, 0); done(); }
   }
   function goMap() {
@@ -1022,13 +1058,28 @@ export function initTour({ reduce, lenis, capa, barH }) {
     const y = sectionTop(B);
     jumping = true;
     const done = () => { jumping = false; B.top = sectionTop(B); mapToEnd(B); };
+    // o véu só sai com o mapa montado e a planta pronta para aparecer (no máximo 6 s, na internet ruim)
+    if (longe(y)) {
+      salto(() => sectionTop(B), async () => {
+        const t0 = performance.now();
+        while (!map && performance.now() - t0 < 6000) await pausa(100);
+        done();
+        const im = document.getElementById('mapa-img');
+        while (im && !(im.complete && im.naturalWidth) && performance.now() - t0 < 6000) await pausa(60);
+        await quadro(); await quadro();
+      });
+      return;
+    }
+    saltoN++; root.classList.remove('is-salto');
     if (lenis) lenis.scrollTo(y, { duration: 1.6, force: true, onComplete: done }); else { window.scrollTo(0, y); done(); }
   }
-  function leaveFor(y, dur = 1.6) {
+  function leaveFor(y, dur = 1.6, el = null) {
     // âncora comum (lazer, projeto, obra, contato): solta o passeio e rola
     if (active) release(active, 0);
     jumping = true;
     const done = () => { jumping = false; };
+    if (el && longe(y)) { salto(() => el.getBoundingClientRect().top + window.scrollY - barH(), done); return; }
+    saltoN++; root.classList.remove('is-salto');
     if (lenis) lenis.scrollTo(y, { duration: dur, force: true, onComplete: done }); else { window.scrollTo({ top: y }); done(); }
   }
 
@@ -1094,7 +1145,7 @@ export function initTour({ reduce, lenis, capa, barH }) {
   }
   function codecList() {
     const C = MAN.codecs[V];
-    return ['av1', 'hevc', 'h264'].filter((k) => C[k]).map((k) => ({ id: k, type: `video/mp4; codecs="${C[k].codec}"`, w: C[k].w, h: C[k].h, br: C[k].br }));
+    return (LEVE.on ? ['h264'] : ['av1', 'hevc', 'h264']).filter((k) => C[k]).map((k) => ({ id: k, type: `video/mp4; codecs="${C[k].codec}"`, w: C[k].w, h: C[k].h, br: C[k].br }));
   }
   const ready = Promise.all([manP, avifOK]).then(async ([m]) => {
     MAN = m;
@@ -1104,6 +1155,12 @@ export function initTour({ reduce, lenis, capa, barH }) {
     // a imagem parada do 2º trecho (b0) fica bem abaixo da capa: baixa depois que ela abre
     if (B && B.step === 0) afterCapa(() => { if (B.step === 0) showStill(B, 'b0', 0); });
   }).catch(() => { root.classList.add('tour-novideo'); });
+
+  // o modo leve entrou depois da capa: os próximos trechos já vêm leves
+  window.addEventListener('bdm:leve', () => { rateCap = 1; if (MAN) pickCodec(codecList()).then((c) => {
+    codec = c;
+    Object.values(R).forEach((r) => { if (bandOn(r) && r.bandId) bandPlay(r, r.bandId, 'idle'); });
+  }); });
 
   window.addEventListener('resize', relayout, { passive: true });
   // as medidas das etiquetas dependem da fonte: refaz quando ela chegar
