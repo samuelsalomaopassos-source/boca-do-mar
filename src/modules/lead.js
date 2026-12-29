@@ -2,9 +2,9 @@
 // botão fixo do WhatsApp (zap.js; pedido de 21/12/2026: o botão levava direto ao WhatsApp, sem passar pelo CRM).
 // O envio grava o lead no CRM Facilita e depois abre o WhatsApp numa aba nova, com a mensagem pronta, e leva esta aba para a página de obrigado (sucesso/),
 // que é onde o gestor de tráfego conta o lead. O link da conversa vai pela sessão, nunca no endereço.
-// Todos os contatos (a visita e a escolha do lote) vão para o WhatsApp do Thiago Côrtes, da Pajé (pedido do Samuel em 17/12/2026).
-// Quando chegarem os 5 vendedores, o rodízio entra aqui. O número fica como o WhatsApp mostra (sem o 9 a mais).
-const ZAP = '557399846990';   // (73) 9984-6990, Thiago Côrtes
+// Todos os contatos (visita, lote e botão fixo) vão para um WhatsApp só (número trocado em 29/12/2026, a pedido do Samuel; antes era o (73) 9984-6990).
+// Quando chegarem os 5 vendedores, o rodízio entra aqui.
+const ZAP = '5573999066990';   // (73) 99906-6990
 const fmt = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // CRM Facilita da Pajé (dados do Jônatas, 18/12/2026): o lead entra no CRM antes de abrir o WhatsApp.
