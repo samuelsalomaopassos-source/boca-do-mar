@@ -1751,3 +1751,9 @@ main[tabindex="-1"]:focus { outline: none; }
 
 /* ---------- modo leve (leve.js): sem desfoque de fundo, que obriga a placa a redesenhar a tela ---------- */
 .is-leve * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* ---------- totem do stand (totem.js, 30/12/2026): "Registrar cliente" na barra, no lugar do WhatsApp fixo ---------- */
+.bar__reg { min-height: 42px; padding: 0 18px; font-size: .9375rem; color: var(--areia); box-shadow: inset 0 0 0 2px var(--areia); }
+.is-totem .zap-dock { display: none; }
+@media (max-width: 1699px) { .is-totem .bar__nav { display: none; } .is-totem .bar__menu { display: block; } .is-totem .menu { display: flex; } }
+@media (max-width: 599px) { .bar__reg { display: none; } }

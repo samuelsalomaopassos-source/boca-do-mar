@@ -18,6 +18,7 @@ import { initApp } from './modules/app.js';
 import { initOnde } from './modules/onde.js';
 import { initZap } from './modules/zap.js';
 import { initVideo } from './modules/video.js';
+import { initTotem } from './modules/totem.js';
 
 const root = document.documentElement;
 root.classList.add('js');
@@ -25,6 +26,8 @@ const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (reduce) root.classList.add('reduce');
 
 initSvgs();
+// no totem do stand: a barra ganha "Registrar cliente" e os contatos vão para a página totem/
+initTotem();
 
 const lenis = reduce ? null : new Lenis({ lerp: 0.08, smoothWheel: true, wheelMultiplier: 0.9 });
 const barEl = document.getElementById('topo');

@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Registrar cliente · Boca do Mar</title>
+  <meta name="theme-color" content="#0A2E36">
+  <meta name="robots" content="noindex, nofollow">
+  <!-- Página do totem do stand: o corretor registra o cliente. Sem GTM de propósito: o contato do stand não é
+       conversão de anúncio, e aqui se digitam dados de outra pessoa. Por isso a política também é mais fechada -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://pajeempreend.api.facilitavendas.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="preload" href="../fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    @font-face { font-family: "Montserrat"; src: url("../fonts/montserrat-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+    :root { --noite: #0A2E36; --noite-2: #0F3A44; --mar: #0093AF; --sol: #FFCE58; --areia: #FFF0DA;
+      /* tudo cresce com o lado menor da tela: o totem é lido em pé, a um braço de distância */
+      --u: clamp(8px, 1.39vmin, 17px); --m: calc(var(--u) * 5); --ease: cubic-bezier(.16,1,.3,1); }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    html { background: var(--areia); color: var(--noite); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+    body { font: 400 calc(var(--u) * 2)/1.45 "Montserrat", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+    button, input, a, label { touch-action: manipulation; }
+    button, input { font: inherit; color: inherit; }
+
+    .t { min-height: 100vh; min-height: 100svh; display: grid; grid-template-rows: 28vh auto; }
+    .t.fim { grid-template-rows: 50vh auto; }
+
+    /* a cena só com o material oficial: o logo como na prancheta do designer (sol e creme no turquesa) e as
+       perspectivas do projeto, sem nada desenhado por cima. No cadastro, a praia; registrado, a portaria */
+    .cena { display: grid; grid-template-rows: auto 1fr; background: var(--mar); min-height: 0; }
+    .topo { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--u) * 2.4 + env(safe-area-inset-top, 0px)) var(--m) calc(var(--u) * 2.4); }
+    .marca { display: block; flex: none; } .marca img { display: block; height: calc(var(--u) * 7.4); width: auto; }
+    .marca .em-pe { display: none; }
+    .volta { min-height: calc(var(--u) * 6); padding: 0 calc(var(--u) * 2.6); display: inline-flex; align-items: center; white-space: nowrap;
+      color: var(--areia); text-decoration: none; font-weight: 600; font-size: calc(var(--u) * 1.9); box-shadow: inset 0 0 0 2px var(--areia); }
+    .foto { position: relative; min-height: 0; overflow: hidden; }
+    .foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 52%; }
+    .foto .portaria { opacity: 0; object-position: 50% 48%; transition: opacity 1.2s var(--ease); }
+    .fim .portaria { opacity: 1; }
+    .nota { position: absolute; right: calc(var(--u) * 1.4); bottom: calc(var(--u) * .9); color: var(--areia); font-size: calc(var(--u) * 1.3); text-shadow: 0 1px 4px rgba(6, 27, 32, .9); }
+
+    .papel { padding: calc(var(--m) * .9) var(--m) calc(var(--m) + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; }
+    h1 { font-weight: 300; font-size: calc(var(--u) * 4.5); line-height: 1; letter-spacing: -.025em; text-wrap: balance; }
+    .sub { margin-top: calc(var(--u) * 1.4); font-size: calc(var(--u) * 2.1); max-width: 56ch; text-wrap: pretty; }
+    .lote { margin-top: calc(var(--u) * 1.6); align-self: flex-start; background: var(--noite); color: var(--sol); font-weight: 600; padding: calc(var(--u) * 1) calc(var(--u) * 1.8); }
+
+    form { margin-top: calc(var(--u) * 2.6); display: grid; gap: calc(var(--u) * 2.2); }
+    .campo label { display: block; font-weight: 600; font-size: calc(var(--u) * 1.9); }
+    .campo input { width: 100%; height: calc(var(--u) * 6.6); border: 0; border-bottom: 3px solid var(--noite); border-radius: 0; background: transparent; font-size: calc(var(--u) * 3.2); font-weight: 400; padding: 0; outline: none; transition: border-color .2s, box-shadow .2s; }
+    .campo input::placeholder { color: rgba(10, 46, 54, .5); }
+    .campo input:focus { border-color: var(--mar); box-shadow: 0 3px 0 var(--mar); }
+    .campo.erro input { border-color: #A1361A; box-shadow: 0 3px 0 #A1361A; }
+    .recentes { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 1); margin-top: calc(var(--u) * 1.4); }
+    .recentes button { min-height: calc(var(--u) * 5.4); padding: 0 calc(var(--u) * 2.2); border: 2px solid var(--noite); background: none; font-weight: 500; cursor: pointer; }
+    .recentes button[aria-pressed="true"] { background: var(--noite); color: var(--areia); }
+    .aceite { display: flex; gap: calc(var(--u) * 1.8); align-items: center; cursor: pointer; min-height: calc(var(--u) * 6); }
+    .aceite input { flex: none; appearance: none; -webkit-appearance: none; width: calc(var(--u) * 4.6); height: calc(var(--u) * 4.6); border: 3px solid var(--noite); display: grid; place-items: center; cursor: pointer; }
+    .aceite input:checked { background: var(--noite); }
+    .aceite input:checked::after { content: ""; width: 30%; height: 60%; border: solid var(--sol); border-width: 0 4px 4px 0; transform: translateY(-10%) rotate(45deg); }
+    .priv { justify-self: start; min-height: 44px; border: 0; background: none; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; margin-top: calc(var(--u) * -2.4); margin-left: calc(var(--u) * 6.4); }
+    .msg { color: #A1361A; font-weight: 600; min-height: 1.45em; margin: calc(var(--u) * -1.8) 0 calc(var(--u) * -1.2); }
+    .btn { display: flex; align-items: center; justify-content: center; min-height: calc(var(--u) * 8.4); padding: 0 calc(var(--u) * 4); border: 0; border-radius: 0; background: var(--sol); color: var(--noite); font-weight: 600; font-size: calc(var(--u) * 2.5); text-decoration: none; white-space: nowrap; cursor: pointer; transition: transform .25s var(--ease); }
+    .btn:active { transform: scale(.98); }
+    .btn[disabled] { opacity: .6; }
+    .btn--noite { background: var(--noite); color: var(--areia); }
+    .btn--linha { background: none; box-shadow: inset 0 0 0 3px var(--noite); }
+    :focus-visible { outline: 3px solid var(--mar); outline-offset: 3px; }
+    .fila { margin-top: calc(var(--u) * 2.4); font-weight: 500; font-size: calc(var(--u) * 1.8); }
+
+    .feito h1 { font-size: calc(var(--u) * 7.4); overflow-wrap: anywhere; }
+    .feito .sub { font-size: calc(var(--u) * 2.5); }
+    .feito__btns { display: grid; gap: calc(var(--u) * 1.6); margin-top: calc(var(--u) * 4.5); }
+    .feito.entra > * { animation: sobe .8s var(--ease) both; } .feito.entra > :nth-child(2) { animation-delay: .1s; } .feito.entra > :nth-child(3) { animation-delay: .2s; }
+    @keyframes sobe { from { opacity: 0; transform: translateY(24px); } }
+
+    dialog { margin: auto; border: 0; width: min(86vw, calc(var(--u) * 78)); max-height: 80vh; background: var(--areia); color: var(--noite); padding: calc(var(--u) * 4); overflow: hidden; }
+    dialog[open] { display: flex; flex-direction: column; }
+    .dados__rola { overflow-y: auto; overscroll-behavior: contain; }
+    dialog::backdrop { background: rgba(6, 27, 32, .75); }
+    dialog h2 { font-weight: 600; font-size: calc(var(--u) * 2.3); margin: calc(var(--u) * 2.6) 0 calc(var(--u) * .8); }
+    dialog p + p { margin-top: calc(var(--u) * 1); }
+    dialog .btn { width: 100%; margin-top: calc(var(--u) * 3); flex: none; }
+
+    /* deitado: a cena à esquerda, o formulário à direita */
+    @media (orientation: landscape) {
+      .t, .t.fim { grid-template-rows: none; grid-template-columns: minmax(0, 36fr) minmax(0, 64fr); }
+      .cena { position: sticky; top: 0; height: 100vh; height: 100svh; }
+      .topo { flex-direction: column; gap: calc(var(--u) * 2.4); padding: calc(var(--u) * 3.6) var(--m) calc(var(--u) * 3); }
+      .marca .em-pe { display: block; height: calc(var(--u) * 27); } .marca .deitado { display: none; }
+      .papel { justify-content: center; padding-block: calc(var(--u) * 1.8); }
+      .sub { margin-top: calc(var(--u) * 1); }
+      form { margin-top: calc(var(--u) * 2.6); gap: calc(var(--u) * 2.4) calc(var(--u) * 3.4); grid-template-columns: 1fr 1fr; }
+      form > :first-child, .aceite, .msg, form > .btn { grid-column: 1 / -1; }
+      .campo input { height: calc(var(--u) * 5.6); font-size: calc(var(--u) * 2.9); }
+      .recentes { margin-top: calc(var(--u) * 1); } .recentes button { min-height: calc(var(--u) * 5); }
+      .btn { min-height: calc(var(--u) * 7.4); }
+      .feito__btns { grid-template-columns: 1fr 1fr; } .feito__btns .btn { padding: 0 calc(var(--u) * 1); font-size: calc(var(--u) * 2.3); }
+    }
+    /* no computador e no celular a página abre do mesmo jeito; só não deixa a letra pequena demais */
+    @media (max-width: 599px) { :root { --u: 7.4px; --m: 22px; } body { font-size: 16px; } .campo label, .aceite, .recentes button { font-size: 16px; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+<body>
+  <main class="t">
+    <div class="cena">
+      <div class="topo">
+        <a class="marca" href="../" aria-label="Boca do Mar, voltar ao site"><img class="deitado" src="logo-deitado.webp" alt=""><img class="em-pe" src="logo-em-pe.webp" alt=""></a>
+        <a class="volta" id="volta" href="../">Voltar ao site</a>
+      </div>
+      <div class="foto">
+        <img src="../media/tour/stops/p1-d.webp" alt="A praia de Alcobaça e, do outro lado da avenida, a entrada do Boca do Mar">
+        <img class="portaria" src="../media/tour/stops/p2-d.webp" alt="">
+        <p class="nota">Perspectiva ilustrativa</p>
+      </div>
+    </div>
+
+    <section class="papel" id="registro" aria-labelledby="titulo">
+      <h1 id="titulo">Boas-vindas ao Boca do Mar</h1>
+      <p class="sub">Três dados, e a conversa continua com o seu corretor.</p>
+      <p class="lote" id="lote" hidden></p>
+      <form id="form" novalidate autocomplete="off">
+        <div class="campo">
+          <label for="corretor">Nome do corretor</label>
+          <input id="corretor" name="corretor" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" maxlength="60" aria-describedby="msg">
+          <div class="recentes" id="recentes" role="group" aria-label="Corretores que já usaram este totem" hidden></div>
+        </div>
+        <div class="campo">
+          <label for="cliente">Nome do cliente</label>
+          <input id="cliente" name="cliente" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" maxlength="80" aria-describedby="msg">
+        </div>
+        <div class="campo">
+          <label for="contato">WhatsApp do cliente, com DDD</label>
+          <input id="contato" name="contato" type="tel" inputmode="tel" autocomplete="off" enterkeyhint="done" placeholder="(73) 99999-9999" maxlength="20" aria-describedby="msg">
+        </div>
+        <label class="aceite"><input type="checkbox" id="aceite"> <span>O cliente autoriza a equipe do Boca do Mar a falar com ele pelo WhatsApp.</span></label>
+        <button class="priv" type="button" id="priv">Como cuidamos dos dados</button>
+        <p class="msg" id="msg" role="alert"></p>
+        <button class="btn" type="submit" id="enviar">Registrar cliente</button>
+      </form>
+      <p class="fila" id="fila" role="status" hidden></p>
+    </section>
+
+    <section class="papel feito" id="feito" aria-labelledby="feito-t" hidden>
+      <h1 id="feito-t" tabindex="-1" style="outline: none"></h1>
+      <p class="sub" id="feito-x"></p>
+      <div class="feito__btns">
+        <a class="btn" id="seguir" href="../">Conhecer o Boca do Mar</a>
+        <button class="btn btn--linha" type="button" id="novo">Registrar outro cliente</button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dados" aria-label="Como cuidamos dos dados">
+    <div class="dados__rola" id="dados-rola" tabindex="0">
+    <h2 style="margin-top: 0">Neste totem</h2>
+    <p>O nome do corretor, o nome e o WhatsApp do cliente e, se houver, o lote escolhido vão para o sistema de atendimento da Pajé. Sem internet, o contato fica guardado neste aparelho e é apagado daqui assim que for enviado. Os nomes dos últimos corretores ficam no totem para agilizar o próximo registro.</p>
+    <div id="dados-site"></div>
+    </div>
+    <button class="btn btn--noite" type="button" id="dados-x">Fechar</button>
+  </dialog>
+
+  <script type="module">
+    import { registra, vigia, pendentes } from './fila.js';
+    const $ = (id) => document.getElementById(id);
+    const guarda = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sem armazenamento */ } };
+    const q = new URLSearchParams(location.search);
+
+    // aberta uma vez no totem, o site inteiro passa a usar esta página (src/modules/totem.js)
+    if (/Android/i.test(navigator.userAgent) && Math.min(screen.width, screen.height) >= 600) guarda('bdm-totem', '1');
+
+    // veio do "Quero este lote"
+    let lote = '';
+    const area = Number(q.get('a'));
+    if (/^[A-S]$/.test(q.get('q') || '') && /^\d{1,3}[A-Z]?$/i.test(q.get('l') || '') && area > 0) {
+      const m2 = area.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      lote = `Quadra ${q.get('q')}, Lote ${q.get('l')}, ${m2} m²`;
+      $('lote').textContent = lote.replace(/, (?=Lote|\d+(\.\d+)?,\d\d m)/g, ' · ');
+      $('lote').hidden = false;
+      $('volta').href = '../#lotes';
+      $('volta').textContent = 'Voltar aos lotes';
+    }
+
+    // celular ou fixo do Brasil, a mesma regra de src/modules/lead.js
+    const digitos = () => $('contato').value.replace(/\D/g, '');
+    const foneOk = (d) => /^[1-9][1-9](9\d{8}|[2-9]\d{7})$/.test(d) && !/^(\d)\1+$/.test(d.slice(2));
+    $('contato').addEventListener('input', () => {
+      const z = $('contato');
+      let d = z.value.replace(/\D/g, '').replace(/^0+/, '');
+      if (/^\s*(\+|00)\s*55/.test(z.value) || (d.length === 13 && d.startsWith('55'))) d = d.replace(/^55/, '');
+      d = d.slice(0, 11);
+      z.value = d.length > 7 ? `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}` : d.length > 2 ? `(${d.slice(0, 2)}) ${d.slice(2)}` : d;
+    });
+
+    const nome = (id) => $(id).value.trim().replace(/\s+/g, ' ');
+    const ok = { corretor: () => nome('corretor').length > 1, cliente: () => nome('cliente').length > 1, contato: () => foneOk(digitos()) };
+    const campos = Object.keys(ok);
+    const anda = () => marca();
+
+    // os últimos corretores deste totem, a um toque
+    const K = 'bdm-totem-corretores';
+    const ultimos = () => { try { return JSON.parse(localStorage.getItem(K)) || []; } catch (e) { return []; } };
+    function marca() { for (const b of $('recentes').children) b.setAttribute('aria-pressed', String(b.textContent === nome('corretor'))); }
+    function recentes() {
+      $('recentes').replaceChildren(...ultimos().map((n) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = n;
+        b.addEventListener('click', () => { $('corretor').value = n; limpaErro(); anda(); if (!ok.cliente()) $('cliente').focus(); });
+        return b;
+      }));
+      $('recentes').hidden = !ultimos().length;
+      marca();
+    }
+
+    const limpaErro = () => { $('msg').textContent = ''; document.querySelectorAll('.erro').forEach((e) => e.classList.remove('erro')); };
+    function erro(texto, id) {
+      limpaErro(); $('msg').textContent = texto;
+      if (id) { if (ok[id]) $(id).closest('.campo').classList.add('erro'); $(id).focus(); }
+    }
+    $('form').addEventListener('input', () => { limpaErro(); anda(); });
+    // o "próximo" do teclado da tela passa para o campo seguinte
+    campos.slice(0, 2).forEach((c, i) => $(c).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $(campos[i + 1]).focus(); } }));
+    // o teclado da tela cobre a metade de baixo: o campo vai para o meio do que sobrou
+    if (matchMedia('(pointer: coarse)').matches) campos.forEach((c) => $(c).addEventListener('focus', () => setTimeout(() => $(c).scrollIntoView({ block: 'center', behavior: 'smooth' }), 350)));
+
+    const avisaFila = (n) => {
+      $('fila').hidden = !n;
+      $('fila').textContent = n ? `${n} ${n === 1 ? 'contato guardado' : 'contatos guardados'} neste totem, esperando a internet para ser ${n === 1 ? 'enviado' : 'enviados'}.`.replace('ser enviados', 'serem enviados') : '';
+    };
+
+    let enviando = false, volta = 0;
+    $('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (enviando) return;
+      if (!ok.corretor()) return erro('Escreva o nome do corretor.', 'corretor');
+      if (!ok.cliente()) return erro('Escreva o nome do cliente.', 'cliente');
+      if (!ok.contato()) return erro('Confira o WhatsApp: DDD e número, como (73) 99999-9999.', 'contato');
+      if (!$('aceite').checked) return erro('Para registrar, marque a autorização do cliente.', 'aceite');
+      enviando = true; $('enviar').disabled = true; $('enviar').textContent = 'Registrando…';
+      document.activeElement.blur();
+      const corretor = nome('corretor'), cliente = nome('cliente');
+      const r = await registra({ corretor, cliente, celular: digitos(), lote });
+      enviando = false; $('enviar').disabled = false; $('enviar').textContent = 'Registrar cliente';
+      if (r === 'falhou') return erro('Não foi possível registrar agora. Confira a internet e toque de novo.');
+      guarda(K, JSON.stringify([corretor, ...ultimos().filter((n) => n.toLowerCase() !== corretor.toLowerCase())].slice(0, 5)));
+      $('feito-t').textContent = `Tudo certo, ${cliente.split(' ')[0]}.`;
+      $('feito-x').textContent = r === 'ok' ? `O seu contato já está com a equipe do Boca do Mar. Quem continua a conversa com você é ${corretor}.`
+        : `O seu contato ficou guardado neste totem e vai para a equipe assim que a internet voltar. Quem continua a conversa com você é ${corretor}.`;
+      limpaForm();
+      $('registro').hidden = true; $('feito').hidden = false; document.querySelector('.t').classList.add('fim'); $('feito').classList.add('entra');
+      scrollTo(0, 0); $('feito-t').focus({ preventScroll: true });
+      // ninguém tocou: volta para a abertura do site, e o nome do cliente sai da tela
+      volta = setTimeout(() => location.replace('../'), 30000);
+    });
+    function limpaForm() { $('form').reset(); limpaErro(); }
+    $('novo').addEventListener('click', () => {
+      clearTimeout(volta);
+      lote = ''; $('lote').hidden = true; $('volta').href = '../'; $('volta').textContent = 'Voltar ao site';
+      history.replaceState(null, '', location.pathname);
+      $('feito').hidden = true; $('registro').hidden = false; document.querySelector('.t').classList.remove('fim');
+      recentes(); anda(); avisaFila(pendentes());
+    });
+
+    // formulário começado e largado: depois de 2 minutos sem toque, os dados do cliente somem e o site volta à abertura
+    let parado = 0;
+    const mexeu = () => { clearTimeout(parado); parado = setTimeout(() => { if (enviando) return mexeu(); if ($('feito').hidden) { limpaForm(); location.replace('../'); } }, 120000); };
+    ['pointerdown', 'keydown', 'input'].forEach((t) => addEventListener(t, mexeu, { passive: true }));
+    mexeu();
+    // voltando pelo histórico, nunca com os dados do cliente anterior
+    addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+
+    // a página de privacidade numa janela, sem sair daqui (e sem os links, que tirariam o totem do site)
+    $('priv').addEventListener('click', async () => {
+      $('dados').showModal(); $('dados-rola').scrollTop = 0;
+      if ($('dados-site').childElementCount) return;
+      try {
+        const d = new DOMParser().parseFromString(await (await fetch('../privacidade/')).text(), 'text/html');
+        d.querySelectorAll('main a').forEach((a) => a.replaceWith(a.textContent));
+        $('dados-site').append(...d.querySelectorAll('main section'));
+      } catch (e) { /* fica o texto do totem */ }
+    });
+    $('dados-x').addEventListener('click', () => $('dados').close());
+
+    recentes(); anda();
+    vigia(avisaFila);
+  </script>
+</body>
+</html>

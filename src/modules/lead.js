@@ -1,3 +1,5 @@
+import { TOTEM, vaiRegistrar } from './totem.js';
+
 // Pedido de contato: nome + WhatsApp + aceite, antes de abrir a conversa. Abre pela visita, pela escolha do lote e pelo
 // botão fixo do WhatsApp (zap.js; pedido de 21/12/2026: o botão levava direto ao WhatsApp, sem passar pelo CRM).
 // O envio grava o lead no CRM Facilita e depois abre o WhatsApp numa aba nova, com a mensagem pronta, e leva esta aba para a página de obrigado (sucesso/),
@@ -92,6 +94,7 @@ export function initLead() {
   });
 
   function open(c = {}) {
+    if (TOTEM) { vaiRegistrar(c.lot); return; }   // no totem do stand, quem registra é o corretor
     ctx = c;
     err.textContent = '';
     if (c.lot) {
